@@ -2185,7 +2185,7 @@ public class PlayerMovement : MonoBehaviour
                 + " x=" + transform.position.x.ToString("F1"));
         }
 
-        if (!IsControlLocked && !isUnderwater && _jumpPressed && isGrounded && !IsJumpBlocked
+        if (!IsControlLocked && !isUnderwater && _jumpPressed && isGrounded && !IsJumpBlocked && !IsDraggingNoJump
             && Time.fixedTime != _lastJumpFixedTime)   // ★1126 同一個物理步只准起跳一次（手把新舊輸入各觸發一次會疊成兩倍跳躍力）
         {
             _lastJumpFixedTime = Time.fixedTime;
@@ -2499,6 +2499,8 @@ public class PlayerMovement : MonoBehaviour
     }
 
     private bool IsHoldingCrate => pulledObject != null && pulledObject.GetComponent<MirrorCrate>() != null;
+    // 拖拉非鏡箱物件（如方石）時禁止陸地跳躍
+    private bool IsDraggingNoJump => pulledObject != null && !IsHoldingCrate;
 
     private void UpdateCrateGrab()
     {
