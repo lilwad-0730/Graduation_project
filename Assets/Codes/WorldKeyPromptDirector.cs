@@ -75,7 +75,9 @@ public class WorldKeyPromptDirector : MonoBehaviour
 
         foreach (ShiftPushRock r in FindObjectsByType<ShiftPushRock>(FindObjectsInactive.Exclude))
         {
-            if (r == null || !_done.Add(r.transform)) continue;
+            if (r == null) continue;
+            if (ShiftRockLineKeyHint.Handles(r)) continue;   // ★1129 方塊石頭改由線條畫動畫（ShiftRockLineKeyHint）負責，不再貼實心提示
+            if (!_done.Add(r.transform)) continue;
             WorldKeyPrompt.Attach(IdOf("shiftRock", r.transform), r.transform,
                 new[] { "key_Shift" }, new[] { "btn_X" },
                 6.5f, 2.0f, 1.6f, 2, GrabPressed, null);
