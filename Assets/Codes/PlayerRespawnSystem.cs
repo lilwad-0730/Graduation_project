@@ -180,6 +180,12 @@ public class PlayerRespawnSystem : MonoBehaviour
     /// <summary>★1002 重生流程在黑屏中、IResettable 全部重置完之後觸發（玩家尚未傳送）。</summary>
     public static event System.Action OnResettablesReset;
 
+    /// <summary>★1204 死亡攔截（荒原死亡套件 DesertDeathKit 用）：TriggerRespawn() 一開始問一次，回傳 true＝模組接手、這次先不重生
+    /// （模組做完會自己再叫 TriggerRespawn）。沒有人掛（null）就跟原本一模一樣。</summary>
+    public static System.Func<bool> DeathInterceptor;
+    /// <summary>★1204 模組做完、自己叫 TriggerRespawn() 前設 true：這一次不再攔。</summary>
+    public static bool BypassDeathInterceptorOnce;
+
     public static string NextSceneSpawnTargetName = "";
     public static Vector3? NextSceneCustomSpawnPos = null;
 
@@ -571,6 +577,16 @@ public class PlayerRespawnSystem : MonoBehaviour
         PlayerRespawnSystem real = ForwardTarget();   // ★1008 不在玩家身上的，轉給玩家身上的
         if (real != null) { real.TriggerRespawn(); return; }
 
+        // ★1204 荒原死亡套件：先問有沒有模組要接手（滿屏的霜、兩個世界）；接手就這次先不重生。沒有人掛就跟原本一樣。
+        if (BypassDeathInterceptorOnce) BypassDeathInterceptorOnce = false;
+        else if (DeathInterceptor != null && !_isRespawning)
+        {
+            bool taken = false;
+            try { taken = DeathInterceptor(); }
+            catch (System.Exception e) { Debug.LogWarning("【重生系統】★1204 DeathInterceptor 出錯，照原本重生：" + e.Message); }
+            if (taken) return;
+        }
+
         this.enabled = true; // 強制開啟，確保重生不會因為被其他腳本停用而死鎖
         if (!_isRespawning)
         {
@@ -686,6 +702,7 @@ public class PlayerRespawnSystem : MonoBehaviour
         {
             Debug.LogWarning($"【救援】{RescueEscalateWindow:F0} 秒內第 2 次卡住（{reason}）→ 改走完整重生，把存檔點之後的機關也重置");
             GameRecoveryGuard.ReportSoftLock("RescueEscalated", reason + "\n（只搬人沒用，已改走完整重生）");
+            BypassDeathInterceptorOnce = true;   // ★1204 救援不是死亡：不走荒原死亡套件（滿屏的霜、兩個世界）
             TriggerRespawn();
             return;
         }

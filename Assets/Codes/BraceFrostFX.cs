@@ -21,6 +21,12 @@ using UnityEngine.UI;
 ///   「被風吹一次」＝一陣風裡她沒躲在掩體、結了霜（被動石化或自己按 S 硬撐都算），一陣風最多算一次。
 ///   重生不會清掉角落的霜。純表現，不影響任何判定。
 ///   整包關掉：windScars 取消勾選；霜要回到原本整片淡掉：slowThaw 取消勾選（兩個都取消＝0905 原本的樣子）。
+/// ★1204（M 12/4「是被風吹五次後才觸發死亡…被風吹到一次就屏幕一角出現霜，緊貼在岩壁後面不算」「一直留到死」）：
+///   「被吹到一次」改成看 PlayerPetrification 的石化次數（被動石化才算；躲在岩壁後面、按 S 硬撐都不算，沿用原本的判定）。
+///   第 1～4 次留左上、右上、左下、右下，留到死；最後一次（＝死，荒原死亡套件把 3 次改成 5 次）整片霜只剩變黑的她。
+///   重生（次數歸零）四個角全清、重新算（被鳥撞到也是：照原本黑屏重生，霜在黑幕裡清掉，M 12/4）。
+///   被風吹第五次死之後的流程（滿屏的霜、兩個世界）在 DesertDeathKit 資料夾，這裡只提供
+///   BeginDeathCover（蓋滿不退）、ResetForDeath（收掉）、Suppressed（兩個世界裡整層不畫）三個接口。
 ///   剪影的做法：第五次時另開一台只拍她的鏡頭（暫時把她的模型換到沒人用的圖層 31），畫到一張貼圖上、塗黑、疊在霜上面；
 ///   霜退掉就把圖層換回去、鏡頭拆掉。剪影畫不出來時（第一次會自己檢查一次）就不畫剪影，霜改淡一點讓她透出來。
 /// </summary>
@@ -43,8 +49,8 @@ public class BraceFrostFX : MonoBehaviour
     [Tooltip("平常的霜：她能動之後，從中間融到四邊要幾秒")]
     public float thawSeconds = 2.0f;
 
-    [Header("★1203 冰晶殘留（被風吹一次，原本這層霜留一角：左上→右上→左下→右下；第五次只剩變黑的她）")]
-    [Tooltip("打勾＝被風吹到（沒躲在掩體、結了霜）一次，霜退掉時這層霜在螢幕一角留下來。取消＝回到原本（霜退乾淨、沒有第五次）")]
+    [Header("★1203／1204 冰晶殘留（被風吹到一次留一角：左上→右上→左下→右下，留到死；死的那一次只剩變黑的她）")]
+    [Tooltip("打勾＝被風吹到一次（被動石化一次；躲在岩壁後面、按 S 硬撐不算），霜退掉時這層霜在螢幕一角留下來，留到死；最後一次（死）整片霜只剩變黑的她。取消＝回到原本（霜退乾淨）")]
     public bool windScars = true;
     [Tooltip("留在角落的霜，最深的地方（角落）有多濃（0～1）；往畫面中心越來越淡")]
     [Range(0f, 1f)] public float scarAlpha = 0.9f;
@@ -60,8 +66,8 @@ public class BraceFrostFX : MonoBehaviour
     public float scarAppearSeconds = 1.0f;
     [Tooltip("連續好幾陣風都在硬撐（霜沒退）時，放開後一個一個留下來的間隔秒數")]
     public float scarStaggerSeconds = 0.3f;
-    [Tooltip("打勾＝角落的霜留一陣子以後也慢慢往角落融掉（M 12/3）。取消＝一直留到離開荒原")]
-    public bool scarsThawAway = true;
+    [Tooltip("打勾＝角落的霜留一陣子以後慢慢往角落融掉（M 12/3 的版本）。取消＝留到死（M 12/4：一直留到死）")]
+    public bool scarsThawAway = false;
     [Tooltip("角落的霜留著幾秒才開始融")]
     public float scarHoldSeconds = 6f;
     [Tooltip("角落的霜往角落慢慢融掉要幾秒（靠畫面中間那一側先融）")]
@@ -99,16 +105,21 @@ public class BraceFrostFX : MonoBehaviour
     private readonly Texture2D[] _scarTex = new Texture2D[4];
     private readonly float[] _scarT = { -1f, -1f, -1f, -1f };   // 出現動畫 0→1；-1＝沒有（還沒留下或已經融掉）
     private readonly float[] _scarAge = new float[4];            // 留下來以後過了幾秒（留著 → 往角落融）
-    private int _hits;             // 被風吹到幾次（一陣風最多一次）
+    private int _hits;             // 被風吹到幾次（＝PlayerPetrification 的石化次數）
+    private int _lastCount;        // ★1204 上一格看到的石化次數
+    private Canvas _canvas;
+    private static BraceFrostFX s_inst;
+    /// <summary>★1204 荒原死亡套件：死掉時整片霜蓋住不退（一直到 ResetForDeath）。</summary>
+    public static bool HoldForDeath;
+    /// <summary>★1204 荒原死亡套件：兩個世界裡整層不畫（這層霜、四個角、整片霜）。</summary>
+    public static bool Suppressed;
     private int _scarsShown;       // 已經留下的角
     private int _pendingScars;     // 被吹到了、等霜退掉才留下的角
     private float _nextScarAt;
-    private bool _gustCounted;
 
     private enum FinalPhase { None, Rising, Holding, Releasing }
     private FinalPhase _final = FinalPhase.None;
     private float _finalLevel, _finalHold, _finalThaw;
-    private bool _finalDone;
     private RawImage _coverImg, _figImg;
     private Texture2D _coverTex;
     private byte[] _coverBase;     // 整片霜每一格原本的透明度
@@ -142,7 +153,9 @@ public class BraceFrostFX : MonoBehaviour
 
     private void Awake()
     {
+        s_inst = this;
         Canvas canvas = gameObject.AddComponent<Canvas>();
+        _canvas = canvas;
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = canvasSortOrder;
         gameObject.AddComponent<CanvasScaler>();
@@ -171,6 +184,8 @@ public class BraceFrostFX : MonoBehaviour
             _pet = FindFirstObjectByType<PlayerPetrification>();
             _nextFind = Time.time + 1f;
         }
+
+        if (_canvas != null && _canvas.enabled == Suppressed) _canvas.enabled = !Suppressed;   // ★1204 兩個世界裡整層不畫
 
         bool active = false, passive = false;
         if (_pet != null)
@@ -220,15 +235,12 @@ public class BraceFrostFX : MonoBehaviour
     {
         float dt = Time.deltaTime;
 
-        // 1. 這陣風有沒有吹到她：風正在吹、她沒躲在掩體、結了霜（石化中）。一陣風最多算一次。
-        WindGustSystem w = WindGustSystem.Instance;
-        bool gust = w != null && w.isActiveAndEnabled && w.CurrentState == WindState.Blowing && w.IsPushActive;
-        if (!gust) _gustCounted = false;
-        else if (!_gustCounted && on && !WindGustSystem.IsPlayerSheltered && !PlayerRespawnSystem.IsAnyRespawning)
-        {
-            _gustCounted = true;
-            RegisterHit();
-        }
+        // 1. ★1204 被吹到幾次＝PlayerPetrification 的石化次數（被動石化才算；躲在岩壁後面、按 S 硬撐都不算，沿用原本的判定）。
+        //    次數變少（重生歸零）＝四個角全清、重新算。
+        int count = _pet != null ? _pet.currentPetrifyCount : 0;
+        if (count < _lastCount) ResetScarsAndFinal("石化次數歸零（重生）");
+        else for (int c = _lastCount + 1; c <= count; c++) RegisterHit(c);
+        _lastCount = count;
 
         // 2. 霜退掉（她又能動）→ 等著的角一個一個留下來
         if (_pendingScars > 0 && !on && Time.time >= _nextScarAt && _scarsShown < 4)
@@ -275,30 +287,83 @@ public class BraceFrostFX : MonoBehaviour
         UpdateFinal(on, dt);
     }
 
-    private void RegisterHit()
+    private void RegisterHit(int c)
     {
-        _hits++;
-        int slot = _scarsShown + _pendingScars;   // 下一個要留的角
-        if (slot < 4)
+        _hits = c;
+        int max = _pet != null ? Mathf.Max(1, _pet.maxPetrifyCount) : 5;
+        if (c >= max)   // 最後一次＝死：整片霜只剩變黑的她（之後交給荒原死亡套件；沒有套件就照原本黑屏重生、霜在黑幕裡退掉）
+        {
+            if (finalCover && _final == FinalPhase.None)
+            {
+                Debug.Log($"❄️【冰晶殘留】被風吹到第 {c} 次（{c}/{max}，死）：霜蓋滿整個畫面，只剩變黑的她。");
+                BeginFinal();
+            }
+            return;
+        }
+        int slot = c - 1;   // 第 1 次＝左上、第 2 次＝右上、第 3 次＝左下、第 4 次＝右下
+        if (slot >= 0 && slot < 4 && slot == _scarsShown + _pendingScars)
         {
             _pendingScars++;
             EnsureScarTexture(slot);              // 她還僵著，先把貼圖做好，霜退掉時直接用
             if (slot == 3 && finalCover) PrepareFinalTextures();
-            Debug.Log($"❄️【冰晶殘留】被風吹到第 {_hits} 次：霜退掉時留在{CornerNames[slot]}角。");
+            Debug.Log($"❄️【冰晶殘留】被風吹到第 {c} 次（{c}/{max}）：霜退掉時留在{CornerNames[slot]}角。");
         }
-        else if (finalCover && (!_finalDone || repeatFinalCover) && _final == FinalPhase.None)
+        else if (slot >= 4)
         {
-            Debug.Log($"❄️【冰晶殘留】被風吹到第 {_hits} 次：霜蓋滿整個畫面，只剩變黑的她。");
-            BeginFinal();
+            Debug.Log($"❄️【冰晶殘留】被風吹到第 {c} 次（{c}/{max}；四個角都滿了）。");
         }
-        else if (_final != FinalPhase.None)
+    }
+
+    /// <summary>★1204 四個角、整片霜全部收掉，重新算（重生、死掉時）。</summary>
+    private void ResetScarsAndFinal(string why)
+    {
+        bool any = _scarsShown > 0 || _pendingScars > 0 || _final != FinalPhase.None;
+        for (int i = 0; i < 4; i++)
         {
-            Debug.Log($"❄️【冰晶殘留】被風吹到第 {_hits} 次（整片霜還蓋著）。");
+            _scarT[i] = -1f;
+            _scarAge[i] = 0f;
+            if (_scarImg[i] != null)
+            {
+                _scarImg[i].gameObject.SetActive(false);
+                _scarImg[i].rectTransform.localScale = Vector3.one;
+            }
         }
-        else
+        _scarsShown = 0;
+        _pendingScars = 0;
+        _hits = 0;
+        if (_final != FinalPhase.None) EndFinal();
+        if (any) Debug.Log($"❄️【冰晶殘留】{why}：四個角、整片霜清掉，重新算。");
+    }
+
+    /// <summary>★1204（荒原死亡套件用）被風吹第五次死的那一刻：整片霜蓋滿、只剩黑色的她，蓋住不退。
+    /// 回傳還要幾秒才蓋滿；荒原沒有這層霜（BraceFrostFX）就回 -1。</summary>
+    public static float BeginDeathCover()
+    {
+        BraceFrostFX f = s_inst;
+        if (f == null || !f.isActiveAndEnabled) return -1f;
+        HoldForDeath = true;
+        if (!f.finalCover) return 0f;
+        if (f._final == FinalPhase.Releasing) f.EndFinal();
+        if (f._final == FinalPhase.None)
         {
-            Debug.Log($"❄️【冰晶殘留】被風吹到第 {_hits} 次（五次已經用完，只結原本的霜）。");
+            f.BeginFinal();
+            Debug.Log("❄️【冰晶殘留】死掉：霜蓋滿整個畫面，只剩變黑的她。");
         }
+        return Mathf.Max(0f, 1f - f._finalLevel) * Mathf.Max(0.05f, f.finalRampSeconds);
+    }
+
+    /// <summary>★1204（荒原死亡套件用）在滿屏的霜底下收掉：整片霜、剪影、四個角、平常的霜都清掉，重新算。</summary>
+    public static void ResetForDeath()
+    {
+        HoldForDeath = false;
+        BraceFrostFX f = s_inst;
+        if (f == null) return;
+        f.ResetScarsAndFinal("死掉");
+        f._level = 0f;
+        f._thaw = 0f;
+        f.SetFrostZoom(0f);
+        if (f._img != null) f._img.color = new Color(f.frostColor.r, f.frostColor.g, f.frostColor.b, 0f);
+        f._lastCount = f._pet != null ? f._pet.currentPetrifyCount : 0;
     }
 
     private void ShowScar(int i)
@@ -351,12 +416,12 @@ public class BraceFrostFX : MonoBehaviour
             case FinalPhase.Rising:
                 _finalHold += dt;
                 _finalLevel = Mathf.MoveTowards(_finalLevel, 1f, dt / Mathf.Max(0.05f, finalRampSeconds));
-                if (PlayerRespawnSystem.IsAnyRespawning) StartFinalRelease();
+                if (PlayerRespawnSystem.IsAnyRespawning && !HoldForDeath) StartFinalRelease();
                 else if (_finalLevel >= 1f) _final = FinalPhase.Holding;
                 break;
             case FinalPhase.Holding:
                 _finalHold += dt;
-                if (PlayerRespawnSystem.IsAnyRespawning || (!on && _finalHold >= finalMinHoldSeconds)) StartFinalRelease();
+                if (!HoldForDeath && (PlayerRespawnSystem.IsAnyRespawning || (!on && _finalHold >= finalMinHoldSeconds))) StartFinalRelease();
                 break;
             case FinalPhase.Releasing:
                 if (slowThaw)
@@ -389,7 +454,6 @@ public class BraceFrostFX : MonoBehaviour
         _final = FinalPhase.None;
         _finalLevel = 0f;
         _finalThaw = 0f;
-        _finalDone = true;
         _level = 0f;           // 平常那層霜跟著一起融完了，不要再融一次
         _thaw = 0f;
         SetFrostZoom(0f);
@@ -958,6 +1022,9 @@ public class BraceFrostFX : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (s_inst == this) s_inst = null;
+        HoldForDeath = false;
+        Suppressed = false;
         EndFigure();
         if (_tex != null) Destroy(_tex);
         for (int i = 0; i < 4; i++) if (_scarTex[i] != null) Destroy(_scarTex[i]);

@@ -751,7 +751,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
             yield break;
         }
 
-        Debug.LogWarning("【石化系統】玩家達到最大石化次數 (3/3)，開始啟動 0.5 秒 DeathSequence...");
+        Debug.LogWarning($"【石化系統】玩家達到最大石化次數 ({currentPetrifyCount}/{maxPetrifyCount})，開始啟動 0.5 秒 DeathSequence...");   // ★1204 次數照設定印（荒原改 5 次）
         yield return new WaitForSeconds(0.5f);
         EnsureComponents();
 
