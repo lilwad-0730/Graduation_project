@@ -390,6 +390,10 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         if (animator != null) animator.speed = 0f;
         ApplyPetrifyVisual(true);
 
+        // ★1206 在空中按住 ⬇/S 硬撐：一樣是石頭，要垂直掉到地面，不能停在半空
+        if (rb != null && airbornePetrifyWindDrift && (playerMovement == null || !playerMovement.isUnderwater))
+            StartCoroutine(AirbornePetrifyDrift());
+
         if (petrifySFX != null)
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(petrifySFX, sfxVolume);
@@ -506,8 +510,9 @@ public class PlayerPetrification : MonoBehaviour, IResettable
 
         if (isPetrified) return;
 
-        // ★1018 在空中被石化：停用移動之前先記下「她是不是離地」，後面決定要不要讓她被風吹一小段
-        bool wasAirborne = playerMovement != null && !playerMovement.isGrounded && !playerMovement.isUnderwater;
+        // ★1206 空中被石化要落地：不再看 isGrounded（起跳那幾幀還沒更新、會誤判成在地上而釘在半空），
+        //   一律交給 AirbornePetrifyDrift 自己往下掃地面；本來就站在地上的話第一步就判定落地，什麼都不動。
+        bool wasAirborne = playerMovement == null || !playerMovement.isUnderwater;
 
         isPetrified = true;
         currentPetrifyCount++;
@@ -556,10 +561,12 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         }
     }
 
-    [Header("★1018 空中被石化：被風吹走一小段")]
+    [Header("★1018／1206 空中被石化：石像垂直落到地面")]
     [Tooltip("打勾＝跳起來被石化時，不再釘在半空，而是像一塊石頭被風吹著往下風飄一小段、同時往下掉到地面。取消＝照舊（釘在原地）")]
     public bool airbornePetrifyWindDrift = true;
-    [Tooltip("剛被石化那一刻被風吹的初速 (公尺/秒)")]
+    [Tooltip("★1206 取消（預設）＝石像純垂直落到地面；打勾＝照舊被風往下風吹一小段")]
+    public bool airborneDriftHorizontal = false;
+    [Tooltip("剛被石化那一刻被風吹的初速 (公尺/秒)；只在上面打勾時有用")]
     public float airborneDriftStartSpeed = 4f;
     [Tooltip("風速衰減率 (每秒)。總位移 ≈ 初速 ÷ 衰減率。4 ÷ 2 ＝ 最多飄約 2 公尺")]
     public float airborneDriftDecay = 2f;
@@ -581,15 +588,19 @@ public class PlayerPetrification : MonoBehaviour, IResettable
             dirX = -Mathf.Sign(Mathf.Abs(playerMovement.FacingDirection.x) > 0.01f ? playerMovement.FacingDirection.x : 1f);
         dirX = dirX >= 0f ? 1f : -1f;
 
-        float vx = dirX * Mathf.Max(0f, airborneDriftStartSpeed);
+        float vx = airborneDriftHorizontal ? dirX * Mathf.Max(0f, airborneDriftStartSpeed) : 0f;
         float vy = 0f;
         bool landed = false;
         WaitForFixedUpdate wait = new WaitForFixedUpdate();
 
-        while (isPetrified && rb != null && rb.isKinematic && !PlayerRespawnSystem.IsAnyRespawning)
+        // ★1206 第 4 次石化會接著重生漸黑：漸黑期間也要繼續掉，不能整段掛在半空。
+        //   重生把她傳送走（位置一下跳很遠）或解除 kinematic 就停手，交還給重生系統。
+        Vector3 lastPos = rb != null ? rb.position : Vector3.zero;
+        while (isPetrified && rb != null && rb.isKinematic)
         {
             float dt = Time.fixedDeltaTime;
             Vector3 pos = rb.position;
+            if ((pos - lastPos).sqrMagnitude > 4f) yield break;   // 被傳送了
 
             if (!landed)
             {
@@ -619,7 +630,9 @@ public class PlayerPetrification : MonoBehaviour, IResettable
                 }
                 vx *= Mathf.Exp(-Mathf.Max(0.1f, airborneDriftDecay) * dt);   // 指數衰減：總位移 ≈ 初速 ÷ 衰減率
                 rb.MovePosition(pos);
+                lastPos = pos;
             }
+            else lastPos = rb.position;
             yield return wait;
         }
     }

@@ -134,7 +134,14 @@ public class WindShelter : MonoBehaviour, IResettable
         float pillarLeft = transform.position.x - 0.5f;
         float pillarRight = transform.position.x + 0.5f;
 
-        if (shelterColliders != null && shelterColliders.Length > 0 && shelterColliders[0] != null)
+        // ★1206 岩柱碰撞箱改成貼圖片的分段方塊（不只一個），保護區用全部實體碰撞箱合起來的範圍
+        if (TryGetSolidBounds(out Bounds solid))
+        {
+            pillarLeft = solid.min.x;
+            pillarRight = solid.max.x;
+            baseY = solid.min.y;
+        }
+        else if (shelterColliders != null && shelterColliders.Length > 0 && shelterColliders[0] != null)
         {
             Bounds b = shelterColliders[0].bounds;
             pillarLeft = b.min.x;
@@ -166,7 +173,46 @@ public class WindShelter : MonoBehaviour, IResettable
     private bool CheckPlayerInShelterZone(Vector3 playerPos)
     {
         GetShelterZoneBounds(out float minX, out float maxX, out float minY, out float maxY);
-        return (playerPos.x >= minX && playerPos.x <= maxX && playerPos.y >= minY && playerPos.y <= maxY);
+        bool inZone = playerPos.x >= minX && playerPos.x <= maxX && playerPos.y >= minY && playerPos.y <= maxY;
+        if (inZone && excludePillarTop && IsStandingOnPillarTop(playerPos)) return false;
+        return inZone;
+    }
+
+    [Header("★1206 站在石柱頂上不算躲風")]
+    [Tooltip("打勾（預設）＝站在石柱正上方會被風吹到、會被石化（保護區只在石柱背後）。取消＝照舊，保護框整個高度都算")]
+    public bool excludePillarTop = true;
+    [Tooltip("腳底離石柱頂多近就算「站在上面」(公尺)，留一點容差")]
+    public float pillarTopTolerance = 0.25f;
+
+    /// <summary>
+    /// ★1206 保護框從石柱底往上 protectHeight 公尺、X 也涵蓋石柱本身，所以站在石柱頂上會被誤判成「躲在背風面」而永遠不會石化。
+    /// 這裡把「石柱正上方、高於柱頂」排除；石柱背後（左側）在框內的高度照舊受保護，跳起來也一樣。
+    /// </summary>
+    private bool IsStandingOnPillarTop(Vector3 playerPos)
+    {
+        // 高過整根岩柱的頂才算「站在上面」；站在下層突出的小平台上，上面的石頭還擋得到風，照舊受保護
+        if (!TryGetSolidBounds(out Bounds solid)) return false;
+        // 主角原點在身體中間（碰撞框中心），要用腳底高度比
+        if (_playerBody == null && playerTrans != null) _playerBody = playerTrans.GetComponent<Collider>();
+        float feetY = _playerBody != null && _playerBody.enabled ? _playerBody.bounds.min.y : playerPos.y;
+        return playerPos.x >= solid.min.x && playerPos.x <= solid.max.x
+            && feetY >= solid.max.y - pillarTopTolerance;
+    }
+    private Collider _playerBody;
+
+    /// <summary>★1206 全部實體（非 Trigger）碰撞箱合起來的範圍。編輯模式（Start 還沒跑）也抓得到，Gizmos 才畫得對。</summary>
+    private bool TryGetSolidBounds(out Bounds solid)
+    {
+        solid = default;
+        Collider[] cols = shelterColliders != null && shelterColliders.Length > 0 ? shelterColliders : GetComponentsInChildren<Collider>(true);
+        bool any = false;
+        foreach (Collider c in cols)
+        {
+            if (c == null || c.isTrigger || !c.enabled || !c.gameObject.activeInHierarchy) continue;
+            if (!any) { solid = c.bounds; any = true; }
+            else solid.Encapsulate(c.bounds);
+        }
+        return any;
     }
 
     private void SetPlayerInside(bool inside)
