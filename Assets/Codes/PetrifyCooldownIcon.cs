@@ -21,7 +21,8 @@ using UnityEngine.SceneManagement;
 ///     （Sprite.Create 取貼圖下方 N%，同樣的像素密度、底部置中對齊，快取 48 格，不產生垃圾），結果一樣但完全不會被別的遮罩影響。
 ///   ・每一層都有一份暗色偏移陰影：亮沙地上金黃色線條很淡，靠這個才清楚；黃昏暗背景上陰影幾乎看不到，不礙事。
 ///   ・不用手掛：場景載入時自動裝（只裝在荒原）。總開關 PetrifyCooldownIcon.Enabled。
-/// 素材：Assets/Resources/Hints/PetrifyBoulder_outline.png（巨石輪廓）、PetrifyKey_S_up／down.png（S 鍵，白色線條，執行時染色）
+/// ★1205 手把：最後一次操作是手把（InputPrompt.IsPad）時，S 鍵換成「搖桿往下」圓鍵（PetrifyKey_Pad_up／down.png，同線條風格、同尺寸、同動畫），切回鍵盤就換回 S。
+/// 素材：Assets/Resources/Hints/PetrifyBoulder_outline.png（巨石輪廓）、PetrifyKey_S_up／down.png（S 鍵，白色線條，執行時染色）、PetrifyKey_Pad_up／down.png（手把版）
 /// </summary>
 public class PetrifyCooldownIcon : MonoBehaviour
 {
@@ -91,7 +92,7 @@ public class PetrifyCooldownIcon : MonoBehaviour
     private Transform _root;
     private SpriteRenderer _glow;
     private SpriteRenderer _shBoulder, _shKey, _greyBoulder, _greyKey, _goldBoulder, _goldKey;
-    private Texture2D _texBoulder, _texUp, _texDown;
+    private Texture2D _texBoulder, _texUp, _texDown, _texPadUp, _texPadDown;
     private float _boulderH, _keyH, _keyBottomY;
     private bool _built, _loadFailed;
 
@@ -233,7 +234,9 @@ public class PetrifyCooldownIcon : MonoBehaviour
             pressed = pu >= 0f && pu < 1f;
         }
         else pressed = false;
-        Texture2D keyTex = pressed ? _texDown : _texUp;
+        // ★1205 手把：依 InputPrompt.IsPad 即時切換成「搖桿往下」圓鍵（跟鏡箱／方塊石頭提示切 X 圓鈕同一套偵測）；沒有手把素材就維持 S 鍵
+        bool usePad = InputPrompt.IsPad && _texPadUp != null && _texPadDown != null;
+        Texture2D keyTex = usePad ? (pressed ? _texPadDown : _texPadUp) : (pressed ? _texDown : _texUp);
         Vector3 keyScale = pressed ? new Vector3(pressSquash.x, pressSquash.y, 1f) : Vector3.one;
 
         // ── 畫 ──
@@ -342,6 +345,8 @@ public class PetrifyCooldownIcon : MonoBehaviour
         _texBoulder = Resources.Load<Texture2D>("Hints/PetrifyBoulder_outline");
         _texUp = Resources.Load<Texture2D>("Hints/PetrifyKey_S_up");
         _texDown = Resources.Load<Texture2D>("Hints/PetrifyKey_S_down");
+        _texPadUp = Resources.Load<Texture2D>("Hints/PetrifyKey_Pad_up");       // ★1205 手把版（搖桿往下）；找不到就一直用 S 鍵
+        _texPadDown = Resources.Load<Texture2D>("Hints/PetrifyKey_Pad_down");
         if (_texBoulder == null || _texUp == null || _texDown == null)
         {
             _loadFailed = true;

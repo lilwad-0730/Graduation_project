@@ -1221,6 +1221,16 @@ public class GuidanceLight : MonoBehaviour, IResettable
     {
         if (waypoints == null || waypoints.Length == 0) return;
 
+        // ★1205 荒原：最後一顆光球放出去（碰到 x150 那顆之後飛去綠洲）就留在綠洲等她，重生不能再把它搬回她身邊。
+        //   原因：這時 currentWaypointIndex＝最後一點、maxWaypointReached 也是最後一點（還沒「抵達」），
+        //   下面會把光球傳送到「離重生點最近的路徑點」（x150）再往綠洲飛，看起來就是重生後多出一顆光球。
+        //   只管荒原；其他關卡完全照舊。光球還沒放出去（索引在最後一點之前）時也照舊。
+        if (IsDesertScene() && waypoints.Length >= 2 && currentWaypointIndex >= waypoints.Length - 1)
+        {
+            Debug.Log($"💡【光絮重置】荒原：光球已飛往綠洲（索引 {currentWaypointIndex}），重生不搬動它，留在綠洲等玩家");
+            return;
+        }
+
         // ★ 要用「重生點」而不是玩家當下的位置：
         //   PlayerRespawnSystem 是先跑完所有 IResettable，之後才把玩家傳送到存檔點，
         //   此刻讀 player.position 拿到的還是死亡當下的位置。

@@ -184,6 +184,8 @@ public class DesertBeatDirector : MonoBehaviour
     public bool birdHitRespawnsPlayer = true;
     [Tooltip("★1013 重生後，存檔點之前（玩家已經過了）還沒攻擊過的鳥是否還會從身後攻擊。取消＝只盤旋不攻擊（預設）。攻擊過的鳥一律永久消失、不刷新")]
     public bool birdsBehindCheckpointCanAttack = false;
+    [Tooltip("★1205 起風前兆（沙塵線，預設 2 秒）最後幾秒鳥還不放行。0＝前兆期間鳥照常放行，只有真的吹風那段才擋（預設，掩體區能攻擊的時間從每週期 2.5 秒變 4.5 秒）；填 2（或前兆秒數）＝整段前兆都擋，回到舊行為。已經在俯衝的鳥不受影響")]
+    [Range(0f, 4f)] public float birdBlockedSecondsBeforeWind = 0f;
     [Tooltip("★1012 最後一座掩體之後的鳥，不受風起風停限制（風吹時也會放行攻擊）。掩體區是「躲風＋躲鳥」，掩體之後只剩「躲鳥」。取消勾選＝全場都受風限制")]
     public bool birdsIgnoreWindAfterLastShelter = true;
     [Tooltip("★1012 不受風限制的起點 = 最後一座掩體的 x + 這個數字（公尺）。想讓更早的鳥也不受限制就填負數")]
@@ -520,6 +522,7 @@ public class DesertBeatDirector : MonoBehaviour
 
     private void ApplyWindFreeZone(System.Text.StringBuilder log)
     {
+        IndividualBirdEnemy.BlockSecondsBeforeWind = Mathf.Max(0f, birdBlockedSecondsBeforeWind);   // ★1205
         IndividualBirdEnemy.WindFreeFromX = float.PositiveInfinity;
         if (!birdsIgnoreWindAfterLastShelter) return;
         float last = float.NegativeInfinity;

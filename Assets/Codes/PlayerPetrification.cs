@@ -83,7 +83,10 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     public bool braceCooldownEnabled = true;
     [Tooltip("★1125 冷卻 CD：要「走路」走滿幾秒才充滿。只算落地、沒石化、沒被演出鎖住、而且有按左右鍵時『往按的方向』真的有走出去的時間，被風吹退、原地踏步不算")]
     [Min(0.1f)]
-    public float braceRechargeWalkSeconds = 7f;
+    // ★1205 試玩回饋：7 秒不夠用。荒原後段沒掩體，風週期 7.5 秒（吹 3、停 4.5），放開 S 後只剩不到 4.5 秒能走路充能，
+    //   7 秒永遠趕不上下一陣風（只能隔一陣撐一次、三陣就石化三次死）。模擬 135～270 公尺空地：7／6／5 秒過關率約 9%，
+    //   4 秒約 84%，3.5 秒約 100%（反應慢的玩家約 94%）。團隊定案取 6：試玩發現荒原後段沒有石化區（x122 以後風只推不石化），4～5 秒都太簡單，連石化功能都用不到。
+    public float braceRechargeWalkSeconds = 6f;
 
     private float _braceCharge = 1f;          // 0～1，1＝可以硬撐
     private bool _braceDeniedHold = false;    // 這一次按住 S 已經被拒絕過（放開前就算冷卻好了也不會自己石化，要重新按）

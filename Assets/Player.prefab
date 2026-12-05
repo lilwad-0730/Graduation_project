@@ -388,5 +388,6 @@ MonoBehaviour:
   petrifyDuration: 2.5
   petrifyColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   respawnGracePeriod: 5
+  braceRechargeWalkSeconds: 6
   currentPetrifyCount: 0
   isPetrified: 0

@@ -9523,7 +9523,7 @@ MonoBehaviour:
   attacksPerRound: 99
   restAfterRoundSeconds: 0
   waveSize: 3
-  waveQuietSeconds: 2.5
+  waveQuietSeconds: 1.8
   birdRetryChance: 0.3
   birdRetryMax: 1
   birdAttackSpeedJitter: 0.1
@@ -9536,7 +9536,7 @@ MonoBehaviour:
   requestKeepRangeMultiplier: 3
   behindPenaltyMeters: 8
   agingMetersPerSecond: 2
-  releaseAheadMeters: 10
+  releaseAheadMeters: 14
   releaseBehindMeters: 10
   enableOasisFinale: 1
   finaleStartDistance: 35
