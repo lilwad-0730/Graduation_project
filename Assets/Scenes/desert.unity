@@ -9517,7 +9517,7 @@ MonoBehaviour:
   desertWalkSpeedMultiplier: 0.9
   lengthenWind: 1
   windBlowSeconds: 3
-  windPauseSeconds: 4.5
+  windPauseSeconds: 5
   attackPattern: CPCPPCCPCPPC
   slotIntervalSeconds: 0.08
   attacksPerRound: 99
@@ -9554,6 +9554,7 @@ MonoBehaviour:
   birdMaxQueueWaitSeconds: 8
   birdHitRespawnsPlayer: 1
   birdsBehindCheckpointCanAttack: 0
+  birdBlockedSecondsBeforeWind: 0
   birdsIgnoreWindAfterLastShelter: 1
   windFreeMargin: 0
   predictionPreciseChance: 0.9
@@ -11436,6 +11437,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1 &329872099
 GameObject:
   m_ObjectHideFlags: 0
@@ -16508,6 +16510,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1 &554873600
 GameObject:
   m_ObjectHideFlags: 0
@@ -19771,6 +19774,7 @@ MonoBehaviour:
   currentMode: 0
   fallingCameraYOffset: 0
   fallingFollowSpeed: 18
+  fallingOrthoScale: 1
   fallingEntryDepth: 4
   enableBoulderCameraWeightFeedback: 1
   boulderCameraDownOffset: 0.6
@@ -19783,6 +19787,9 @@ MonoBehaviour:
   modeSwitchBlendSeconds: 0.6
   fallingSmoothTime: 0.08
   modeSwitchBlendMaxDistance: 18
+  fallCameraTopLockName: connect_0 (1)
+  mergeStackedFallingBackgrounds: 1
+  verboseRuinsCameraLog: 0
 --- !u!1001 &747983362
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21589,6 +21596,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1001 &813475513
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -25214,6 +25222,11 @@ MonoBehaviour:
   fontAsset: {fileID: 11400000, guid: 8427bab51d56e584abc8c18d812578c4, type: 2}
   fontResourcePath: 
   fontSize: 48
+  textShadow: 1
+  textShadowColor: {r: 0, g: 0, b: 0, a: 0.35}
+  textShadowOffset: {x: 0.6, y: -0.6}
+  textShadowSoftness: 0.45
+  textShadowDilate: 0.1
   lineSpacing: 65
   characterSpacing: 2
   blockWidth: 1200
@@ -32735,6 +32748,10 @@ PrefabInstance:
       propertyPath: respawnSFX
       value: 
       objectReference: {fileID: 8300000, guid: a083e6c19b170c340bca488e2d5d2843, type: 3}
+    - target: {fileID: 745830173811474750, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
+      propertyPath: deathFallGravity
+      value: 15
+      objectReference: {fileID: 0}
     - target: {fileID: 4560934038298106848, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
       propertyPath: m_Name
       value: Player
@@ -34099,6 +34116,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1 &1085894508
 GameObject:
   m_ObjectHideFlags: 0
@@ -48163,6 +48181,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!65 &1224943475
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -83491,6 +83510,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1 &2098916316
 GameObject:
   m_ObjectHideFlags: 0

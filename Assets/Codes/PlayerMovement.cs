@@ -845,6 +845,37 @@ public class PlayerMovement : MonoBehaviour
         _jumpGroundedTime = 0f;
     }
 
+    // ★1206 鳥群擊落：死亡墜落期間強制維持「Falling」動作（由重生系統開關）
+    private bool _deathFallAnim;
+    /// <summary>★1206 死亡墜落動作中（每幀的動作選擇會固定在 Falling，不被跳躍／站姿邏輯蓋掉）。</summary>
+    public bool IsDeathFallAnim => _deathFallAnim;
+
+    /// <summary>
+    /// ★1206 開／關「死亡墜落」動作。開：立刻淡入 Falling 並固定住；關：放回一般動作邏輯（會自己淡回站立）。
+    /// 石化中（動作停住、PlayerMovement 被關掉）也有效：動畫速度會恢復成 1，才看得到落下動作。
+    /// </summary>
+    public void SetDeathFallAnim(bool on)
+    {
+        _deathFallAnim = on;
+        if (!on) return;
+
+        CancelJumpAnim();
+        _candleLightAnim = false;
+        _candleLightHold = false;
+        if (animator == null) return;
+        animator.speed = 1f;
+        if (currentAnimState != "Falling")
+        {
+            try
+            {
+                if (fallAnimBlendSeconds > 0.001f) animator.CrossFadeInFixedTime("Falling", fallAnimBlendSeconds, 0);
+                else animator.Play("Falling", 0, 0f);
+            }
+            catch (System.Exception e) { Debug.LogWarning($"[動畫安全保護] 死亡墜落找不到 'Falling'：{e.Message}"); }
+            currentAnimState = "Falling";
+        }
+    }
+
     /// <summary>★1205 陸地跳躍動作：回傳 true＝這一格要播 jumpAnim；false＝跳躍動作結束／被取消，照一般邏輯。</summary>
     private bool TryGetJumpAnim(float moveInputValue, out string jumpAnim)
     {
@@ -1949,6 +1980,9 @@ public class PlayerMovement : MonoBehaviour
                 isStrictLockingX = false;
             }
 
+
+            // ★1206 鳥群擊落的死亡墜落：整段固定播落下動作（SetDeathFallAnim 已經先切進去，這裡只是不讓上面的邏輯蓋掉）
+            if (_deathFallAnim && !isUnderwater) targetAnim = "Falling";
 
             // 【強制接管播放】使用 Play 直接切換指定 State (加入安全保護)
             if (currentAnimState != targetAnim)

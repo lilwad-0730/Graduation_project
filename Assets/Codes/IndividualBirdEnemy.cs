@@ -1824,10 +1824,10 @@ public class IndividualBirdEnemy : MonoBehaviour, IResettable
                         else
                         {
                             BirdAttackScheduler.Stat("HIT");
-                            BirdAttackScheduler.Log("HIT", this, $"Kill→Respawn bodyGap={bodyGap:F2}m pivotDist={distToPlayer:F2}m");
+                            BirdAttackScheduler.Log("HIT", this, $"Kill→墜落出畫面→Respawn bodyGap={bodyGap:F2}m pivotDist={distToPlayer:F2}m");
                             PlayerRespawnSystem respawn = playerTrans.GetComponentInChildren<PlayerRespawnSystem>();
                             if (respawn == null) respawn = playerTrans.GetComponentInParent<PlayerRespawnSystem>();
-                            if (respawn != null) respawn.TriggerRespawn();
+                            if (respawn != null) respawn.TriggerRespawnFallOffScreen();   // ★1206 先垂直掉出畫面再漸黑重生（開關在 PlayerRespawnSystem.birdDeathFallOffScreen）
                         }
                         BounceOff(null);
                         yield break;
@@ -2811,7 +2811,7 @@ public class IndividualBirdEnemy : MonoBehaviour, IResettable
                     if (respawn == null) respawn = hitObj.GetComponentInParent<PlayerRespawnSystem>();
                     if (respawn != null)
                     {
-                        respawn.TriggerRespawn();
+                        respawn.TriggerRespawnFallOffScreen();   // ★1206 同上：碰撞擊殺也先墜落出畫面
                     }
                 }
 

@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public class CheckpointWarmGlowFX : MonoBehaviour
 {
-    public static bool Enabled = true;
+    public static bool Enabled = false;   // 2026-12-06 關掉：玩家常在跳躍中越過存檔點，光圈留在半空看起來像不明物件
 
     // 企劃可調
     public static Color Tint = new Color(1f, 0.8f, 0.48f, 1f);

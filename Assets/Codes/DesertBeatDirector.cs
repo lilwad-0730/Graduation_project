@@ -97,7 +97,7 @@ public class DesertBeatDirector : MonoBehaviour
     public bool lengthenWind = true;
     public float windBlowSeconds = 3.0f;
     // ★1125 風的頻率 ×0.8：週期 6 秒→7.5 秒（吹 3 不變、停 3→4.5）；前兆 2 秒包含在停風裡（停 4.5 ≥ 前兆 2 + 0.5）
-    public float windPauseSeconds = 4.5f;
+    public float windPauseSeconds = 5f;   // 2026-12-06 停 4.5→5：前 3 秒平靜＋後 2 秒前兆（telegraphSeconds）
     private bool _walkSpeedApplied = false;
 
     [Header("★1006 鳥攻擊排程（Request Queue：偵測 → 排隊 → 放行）")]

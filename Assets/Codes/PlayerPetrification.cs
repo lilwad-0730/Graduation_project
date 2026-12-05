@@ -50,14 +50,28 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     [Range(0f, 2f)]
     public float stoneGlowIntensity = 0.4f;
 
-    [Header("⏱️ 石化機制數值調整")]
-    [Tooltip("被石化幾次會觸發死亡重生？(預設 3)")]
-    [Range(1, 10)]
-    public int maxPetrifyCount = 3;
+    [Header("★1206 石像材質（方案 B）")]
+    [Tooltip("打勾＝石化時把角色整套材質換成石像材質（霧面石頭＋顆粒），解除再原樣換回來；取消或找不到材質＝退回舊的整身染灰色")]
+    public bool useStoneMaterial = true;
+    [Tooltip("石像材質（拖 Assets/Resources/Petrify/momo_Stone_Mat）。留空會自己試著從 Resources/Petrify/momo_Stone_Mat 載入")]
+    public Material stoneMaterial;
 
-    [Tooltip("每次石化持續時間 (秒，預設 2.5)")]
+    [Header("⏱️ 石化機制數值調整")]
+    [Tooltip("被石化幾次會觸發死亡重生？(預設 4；★1206 改 4：畫面四角各結一次霜，四角滿＝重生，見 BraceFrostFX)")]
+    [Range(1, 10)]
+    public int maxPetrifyCount = 4;
+
+    [Tooltip("每次石化持續時間 (秒，預設 2.5)。★1206 下面「風停才解除」打勾時只在找不到陣風系統時才用這個秒數")]
     [Range(0.5f, 10f)]
     public float petrifyDuration = 2.5f;
+
+    [Tooltip("★1206 打勾＝被狂風石化後，要等這陣風停了、再過 unpetrifyAfterWindDelay 秒才解除；取消＝照舊固定 petrifyDuration 秒")]
+    public bool unpetrifyAfterWindStops = true;
+    [Tooltip("★1206 風停之後再過幾秒解除石化")]
+    [Range(0f, 5f)]
+    public float unpetrifyAfterWindDelay = 0.5f;
+    [Tooltip("★1206 保險：等風停最多等幾秒（陣風系統卡住時不會永遠石化）")]
+    public float maxWaitForWindStopSeconds = 10f;
 
     [Tooltip("解除石化後，給予玩家移動避難的免疫時間 (秒，預設 5)")]
     [Range(0f, 10f)]
@@ -65,6 +79,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
 
     [Tooltip("開局／重生／場景重置後的免疫時間 (秒，預設 5)。\n重生完剛好遇到吹風的話，沒有這段保護會一重生就直接被石化。\n風一波最多吹 2.5 秒，5 秒蓋得過去；重生時剛好在停風期的話會花掉一部分，不夠再往上加")]
     [Range(0f, 10f)]
+    [UnityEngine.Serialization.FormerlySerializedAs("respawnGracePeriod")]   // ★1206 prefab 存的是舊欄位名，沒有這行舊值讀不到
     public float respawnGraceDuration = 5.0f;
 
     [Header("🏜️ 關卡限制 (Allowed Scenes)")]
@@ -86,7 +101,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     // ★1205 試玩回饋：7 秒不夠用。荒原後段沒掩體，風週期 7.5 秒（吹 3、停 4.5），放開 S 後只剩不到 4.5 秒能走路充能，
     //   7 秒永遠趕不上下一陣風（只能隔一陣撐一次、三陣就石化三次死）。模擬 135～270 公尺空地：7／6／5 秒過關率約 9%，
     //   4 秒約 84%，3.5 秒約 100%（反應慢的玩家約 94%）。團隊定案取 6：試玩發現荒原後段沒有石化區（x122 以後風只推不石化），4～5 秒都太簡單，連石化功能都用不到。
-    public float braceRechargeWalkSeconds = 6f;
+    public float braceRechargeWalkSeconds = 4f;   // 2026-12-06 改 4 秒
 
     private float _braceCharge = 1f;          // 0～1，1＝可以硬撐
     private bool _braceDeniedHold = false;    // 這一次按住 S 已經被拒絕過（放開前就算冷卻好了也不會自己石化，要重新按）
@@ -142,11 +157,18 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     {
         _instance = this;
         if (godMode) _globalGodMode = true;
+        if (isPetrified && Application.isPlaying) ApplyPetrifyVisual(true);   // ★1206 OnDisable 會還原材質，重新啟用時若仍在石化就換回石像
     }
 
     private void OnDestroy()
     {
         if (_instance == this) _instance = null;
+        RestoreStoneSwap();   // ★1206 別把石像外觀帶進下一個場景
+    }
+
+    private void OnDisable()
+    {
+        RestoreStoneSwap();   // ★1206 玩家被關掉（場景切換／重生隱藏）時一律換回原材質
     }
 
     /// <summary>
@@ -523,7 +545,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
             StartCoroutine(AirbornePetrifyDrift());
         }
 
-        // 檢查是否達到 3 次
+        // 檢查是否達到最大次數（★1206 預設 4）
         if (currentPetrifyCount >= maxPetrifyCount)
         {
             StartCoroutine(DeathSequence());
@@ -604,8 +626,23 @@ public class PlayerPetrification : MonoBehaviour, IResettable
 
     private IEnumerator UnpetrifySequence()
     {
-        yield return new WaitForSeconds(petrifyDuration);
-        
+        // ★1206 被狂風石化：等這陣風停了、再過 unpetrifyAfterWindDelay 秒才解除（沒有陣風系統＝照舊固定秒數）
+        WindGustSystem wind = WindGustSystem.Instance;
+        if (unpetrifyAfterWindStops && wind != null)
+        {
+            float waited = 0f;
+            while (wind != null && wind.IsPushActive && waited < maxWaitForWindStopSeconds)
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+            yield return new WaitForSeconds(unpetrifyAfterWindDelay);
+        }
+        else
+        {
+            yield return new WaitForSeconds(petrifyDuration);
+        }
+
         if (currentPetrifyCount >= maxPetrifyCount) yield break;
 
         Unpetrify();
@@ -646,12 +683,97 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         ApplyPetrifyVisual(false);
     }
 
+    // ★1206 石像材質（方案 B）：記下被換掉的原材質陣列（sharedMaterials，不會產生材質副本），解除時原樣換回
+    private readonly Dictionary<Renderer, Material[]> _stoneSwapOriginals = new Dictionary<Renderer, Material[]>();
+    private Material _stoneMatResolved;
+    private bool _stoneMatLookedUp;
+
+    /// <summary>目前能不能用石像材質（有勾、有材質；只在 Play 中換，避免編輯模式弄髒 prefab／場景）。</summary>
+    private bool TryGetStoneMaterial(out Material mat)
+    {
+        mat = null;
+        if (!useStoneMaterial || !Application.isPlaying) return false;
+        mat = stoneMaterial;
+        if (mat == null)
+        {
+            if (!_stoneMatLookedUp)
+            {
+                _stoneMatLookedUp = true;
+                _stoneMatResolved = Resources.Load<Material>("Petrify/momo_Stone_Mat");
+            }
+            mat = _stoneMatResolved;
+        }
+        return mat != null;
+    }
+
+    /// <summary>
+    /// 只換角色身體：SkinnedMeshRenderer／MeshRenderer，而且排除護盾（PlayerShield 的 shieldObject 或名字含 Shield）
+    /// 與半透明材質（特效、護盾球之類）。粒子／拖尾／線條 Renderer 本來就不是 Mesh 類，自然排除。
+    /// </summary>
+    private bool IsStoneSwappable(Renderer r)
+    {
+        if (r == null) return false;
+        if (!(r is SkinnedMeshRenderer) && !(r is MeshRenderer)) return false;
+
+        PlayerShield shield = GetComponentInChildren<PlayerShield>(true);
+        GameObject shieldObj = shield != null ? shield.shieldObject : null;
+        for (Transform t = r.transform; t != null; t = t.parent)
+        {
+            if (shieldObj != null && t.gameObject == shieldObj) return false;
+            if (t.name.IndexOf("Shield", System.StringComparison.OrdinalIgnoreCase) >= 0) return false;
+            if (t == transform) break;
+        }
+
+        Material[] shared = r.sharedMaterials;
+        for (int i = 0; i < shared.Length; i++)
+        {
+            if (shared[i] != null && shared[i].renderQueue >= 3000) return false;   // 半透明＝特效，不當身體
+        }
+        return true;
+    }
+
+    /// <summary>把所有被換成石像材質的 Renderer 原樣換回原材質陣列。可重複呼叫。</summary>
+    private void RestoreStoneSwap()
+    {
+        if (_stoneSwapOriginals.Count == 0) return;
+        foreach (var kv in _stoneSwapOriginals)
+        {
+            if (kv.Key != null) kv.Key.sharedMaterials = kv.Value;
+        }
+        _stoneSwapOriginals.Clear();
+    }
+
     private void ApplyPetrifyVisual(bool petrified)
     {
+        // ★1206 方案 B：有石像材質就用換材質；沒有就整個走底下舊的染灰色流程
+        bool stoneOk = TryGetStoneMaterial(out Material stoneMat);
+        if (!petrified && !stoneOk) RestoreStoneSwap();   // 解除時材質被拿掉／模式被關，仍要把已換掉的還原
         Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
         foreach (var r in renderers)
         {
             if (r == null) continue;
+
+            // ★1206 方案 B：身體 Renderer 走「換石像材質／換回」，不碰 r.materials（會產生副本）也不跑下面的染色
+            if (!(r is SpriteRenderer) && stoneOk && IsStoneSwappable(r))
+            {
+                if (petrified)
+                {
+                    if (!_stoneSwapOriginals.ContainsKey(r))   // 已經換過就不能再記（會把石像材質當成原本的）
+                    {
+                        _stoneSwapOriginals[r] = r.sharedMaterials;
+                        int n = _stoneSwapOriginals[r].Length;
+                        var swapped = new Material[n];
+                        for (int i = 0; i < n; i++) swapped[i] = stoneMat;
+                        r.sharedMaterials = swapped;
+                    }
+                }
+                else if (_stoneSwapOriginals.TryGetValue(r, out Material[] orig))
+                {
+                    r.sharedMaterials = orig;
+                    _stoneSwapOriginals.Remove(r);
+                }
+                continue;
+            }
 
             if (r is SpriteRenderer sr)
             {
@@ -754,7 +876,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
             yield break;
         }
 
-        Debug.LogWarning("【石化系統】玩家達到最大石化次數 (3/3)，開始啟動 0.5 秒 DeathSequence...");
+        Debug.LogWarning($"【石化系統】玩家達到最大石化次數 ({currentPetrifyCount}/{maxPetrifyCount})，開始啟動 0.5 秒 DeathSequence...");
         yield return new WaitForSeconds(0.5f);
         EnsureComponents();
 
