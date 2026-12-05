@@ -818,6 +818,79 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    [Header("★1205 跳躍動作")]
+    [Tooltip("PlayerAnimator 裡起跳動作的 State 名稱（不循環，播完停在最後一格＝滯空姿勢）")]
+    public string jumpAirAnimState = "JumpAir";
+    [Tooltip("PlayerAnimator 裡落地動作的 State 名稱（腳著地 → 蹲下緩衝 → 站起來）")]
+    public string jumpLandAnimState = "JumpLand";
+    [Tooltip("站立／奔跑／落地動作 → 起跳動作的淡入淡出秒數。0.15 讓手腳從站立／奔跑的姿勢順順地接到起跳，太短會像硬切")]
+    public float jumpAirBlendSeconds = 0.15f;
+    [Tooltip("起跳動作 → 落地動作的淡入淡出秒數")]
+    public float jumpLandBlendSeconds = 0.08f;
+    [Tooltip("落地動作 → 站立／奔跑的淡入淡出秒數")]
+    public float jumpLandBlendOutSeconds = 0.2f;
+    [Tooltip("落地時如果按著左右方向：落地動作播過下面設定的比例後，允許直接切去奔跑（不然會用站起來的姿勢滑過地板）。站著不動時一律播完整段")]
+    public bool jumpLandInterruptibleByMove = true;
+    [Tooltip("落地動作播到幾成（0～1）之後，按著方向才允許切去奔跑。0.35＝蹲下緩衝過後")]
+    [Range(0f, 1f)] public float jumpLandMoveInterruptNormalized = 0.35f;
+
+    private bool _jumpAnimActive, _jumpLeftGround, _jumpLanding;
+    private float _jumpGroundedTime;
+
+    private void CancelJumpAnim()
+    {
+        _jumpAnimActive = false;
+        _jumpLeftGround = false;
+        _jumpLanding = false;
+        _jumpGroundedTime = 0f;
+    }
+
+    /// <summary>★1205 陸地跳躍動作：回傳 true＝這一格要播 jumpAnim；false＝跳躍動作結束／被取消，照一般邏輯。</summary>
+    private bool TryGetJumpAnim(float moveInputValue, out string jumpAnim)
+    {
+        jumpAnim = null;
+        if (isPushing) { CancelJumpAnim(); return false; }
+
+        if (!_jumpLanding)
+        {
+            if (!isGrounded)
+            {
+                _jumpLeftGround = true;
+                _jumpGroundedTime = 0f;
+                jumpAnim = jumpAirAnimState;
+                return true;
+            }
+            _jumpGroundedTime += Time.deltaTime;
+            // 離地過、或按了跳卻 0.25 秒都沒離地（頭上有天花板）＝落地
+            if (_jumpLeftGround || _jumpGroundedTime > 0.25f)
+            {
+                _jumpLanding = true;
+                jumpAnim = jumpLandAnimState;
+                return true;
+            }
+            jumpAnim = jumpAirAnimState;   // 剛按跳、物理還沒把她抬起來的前幾格
+            return true;
+        }
+
+        // 落地中
+        if (!isGrounded) { CancelJumpAnim(); return false; }   // 落地途中走出邊緣：交給一般落下邏輯
+        if (animator != null && currentAnimState == jumpLandAnimState && !animator.IsInTransition(0))
+        {
+            AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
+            if (info.IsName(jumpLandAnimState))
+            {
+                if (info.normalizedTime >= 1f) { CancelJumpAnim(); return false; }
+                if (jumpLandInterruptibleByMove && Mathf.Abs(moveInputValue) > 0.1f && info.normalizedTime >= jumpLandMoveInterruptNormalized)
+                {
+                    CancelJumpAnim();
+                    return false;
+                }
+            }
+        }
+        jumpAnim = jumpLandAnimState;
+        return true;
+    }
+
     [Header("★1114 廢墟落地起身動作")]
     [Tooltip("從天空掉到廢墟落地的那一刻播起身動作（趴在地上 → 撐起 → 跌回 → 再站起來），播完才能操作")]
     public bool playStandUpOnRuinsLanding = true;
@@ -1786,9 +1859,11 @@ public class PlayerMovement : MonoBehaviour
                 _candleLightAnim = false;
                 _candleLightHold = false;
                 if (_standUpAnim) CancelStandUp();
+                CancelJumpAnim();   // ★1205
             }
             else if (_standUpAnim)
             {
+                CancelJumpAnim();   // ★1205
                 // ★1114 廢墟落地起身：播完整段才放開操作、回到一般動作
                 // ★1120 起身播完先接「左右查看周遭」，查看完才放開操作
                 if (!_lookAround && Time.time < _standUpEndTime) targetAnim = standUpAnimState;
@@ -1803,17 +1878,35 @@ public class PlayerMovement : MonoBehaviour
             else
             {
                 // 【陸地動畫邏輯】
-                if (isFalling)
+                // ★1205 Falling 只在開場天空墜落（劇情墜落 _controlledFall）播；其他情況（含廢墟裡一般走下平台、跳太久）離地太久都改成跳躍的滯空姿勢，落地播 JumpLand
+                if (isFalling && scriptedFall)
                 {
+                    CancelJumpAnim();   // ★1205 跳太久變成落下：交給原本的落下邏輯，落地也不播 JumpLand
                     targetAnim = "Falling";
-                }
-                else if (isPushing)
-                {
-                    targetAnim = "Pushing";
                 }
                 else
                 {
-                    targetAnim = hasHorizontalSpeed ? "Run" : "Idle";
+                    if (isFalling && (!_jumpAnimActive || _jumpLanding))
+                    {
+                        // ★1205 非劇情墜落：走下平台或跳很遠，也當成跳躍滯空（沒起跳過就補開旗標）
+                        _jumpAnimActive = true;
+                        _jumpLeftGround = true;
+                        _jumpLanding = false;
+                        _jumpGroundedTime = 0f;
+                    }
+
+                    if (_jumpAnimActive && TryGetJumpAnim(moveInput, out string jumpAnim))
+                    {
+                        targetAnim = jumpAnim;
+                    }
+                    else if (isPushing)
+                    {
+                        targetAnim = "Pushing";
+                    }
+                    else
+                    {
+                        targetAnim = hasHorizontalSpeed ? "Run" : "Idle";
+                    }
                 }
 
                 // 點燃燭火：點燃中播點燃動作；點完停在最後一格，玩家一移動才放掉
@@ -1827,6 +1920,7 @@ public class PlayerMovement : MonoBehaviour
                     else
                     {
                         targetAnim = lightCandleAnimState;
+                        CancelJumpAnim();   // ★1205
                     }
                 }
             }
@@ -1864,7 +1958,11 @@ public class PlayerMovement : MonoBehaviour
                     bool involvesFalling = targetAnim == "Falling" || currentAnimState == "Falling";
                     // ★1014 水下 游泳 ↔ 踩水 也用淡入淡出：放開方向鍵時身體從平躺 (~73°) 慢慢抬回直立踩水 (~34°)，不再像兩張 GIF 硬切
                     float blend = 0f;
-                    if (currentAnimState == "Swimming" && targetAnim == "Treading Water") blend = swimToTreadBlendSeconds;
+                    // ★1205 跳躍動作：起跳／落地／落地動作淡回站立奔跑（落下動畫不受影響，維持原本的 fallAnimBlendSeconds）
+                    if (targetAnim == jumpAirAnimState) blend = jumpAirBlendSeconds;
+                    else if (targetAnim == jumpLandAnimState) blend = jumpLandBlendSeconds;
+                    else if (currentAnimState == jumpLandAnimState && targetAnim != "Falling") blend = jumpLandBlendOutSeconds;
+                    else if (currentAnimState == "Swimming" && targetAnim == "Treading Water") blend = swimToTreadBlendSeconds;
                     else if (currentAnimState == "Treading Water" && targetAnim == "Swimming") blend = treadToSwimBlendSeconds;
                     // 奔跑 ↔ 站立 也用淡入淡出，停下來時不會像換圖片一樣瞬間跳成站姿
                     else if (currentAnimState == "Run" && targetAnim == "Idle") blend = runToIdleBlendSeconds;
@@ -2192,6 +2290,11 @@ public class PlayerMovement : MonoBehaviour
             // 陸地標準跳躍
             if (IsHoldingCrate) ReleaseObject();   // ★1116 抓著鏡箱起跳＝放手（不然箱子會跟著她飛起來）
             isJumping = true;
+            // ★1205 起跳動作：Update 端看到這組旗標就切 JumpAir（再跳一次＝重新開始）
+            _jumpAnimActive = true;
+            _jumpLeftGround = false;
+            _jumpLanding = false;
+            _jumpGroundedTime = 0f;
             rb.useGravity = true; // 跳躍時立即還原重力
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z);
             rb.AddForce(Vector3.up * jumpForce, ForceMode.VelocityChange);
@@ -2824,6 +2927,7 @@ public class PlayerMovement : MonoBehaviour
     {
         EndControlledFall("被傳送");   // ★1012 重生／傳送一律把物理還給剛體
         CancelStandUp();               // ★1114 起身中被傳送／重生：不要卡在鎖住操作
+        CancelJumpAnim();              // ★1205 跳躍動作中被傳送／重生：旗標清掉
         scriptedMove = false;          // ★1118 重生／傳送：劇情自動走路一律取消
         transform.position = position;
         if (rb != null)
