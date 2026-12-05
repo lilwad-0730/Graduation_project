@@ -58,6 +58,20 @@ public static class DemoMode
         Debug.LogWarning("【展示模式】已開啟（" + how + "）：可跳關、無敵、F2～F10 快捷鍵；展示期間不寫存檔。");
     }
 
+    private static int _gearClicks;
+    private static float _lastGearClick = -99f;
+
+    /// <summary>★1205 右上角齒輪連點 5 下（每下間隔 1.5 秒內）＝開／關展示模式，跟在設定面板打 demo 一樣。</summary>
+    public static void GearClicked()
+    {
+        float now = Time.unscaledTime;
+        _gearClicks = (now - _lastGearClick <= 1.5f) ? _gearClicks + 1 : 1;
+        _lastGearClick = now;
+        if (_gearClicks < 5) return;
+        _gearClicks = 0;
+        if (Unlocked) Lock(); else Unlock("連點齒輪五下");
+    }
+
     public static void Lock()
     {
         if (!Unlocked) return;
