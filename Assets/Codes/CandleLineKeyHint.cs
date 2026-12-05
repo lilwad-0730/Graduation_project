@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 ///   ・動畫一圈約 1.2 秒：按鍵靜止 → 三個小箭頭由上往下一個接一個流進按鍵 → 按鍵換成「按下去」那張（小壓扁、柔光閃一下）→ 彈回。
 ///   ・玩家走到這根燭火附近才淡入，離開淡出；開始點燃、已點亮、被吃掉、播過場時很快收起來；
 ///     重生後燭火重置成沒點亮，提示會自己再出現。
-///   ・鍵鼠顯示 S 鍵帽；手把顯示 Y 圓鈕（依 InputPrompt.IsPad 即時切換）。
+///   ・鍵鼠顯示 S 鍵帽；手把顯示 B 圓鈕（★1205 原本 Y）（依 InputPrompt.IsPad 即時切換）。
 ///
 /// 不用手掛：場景載入時自動裝（只裝在玻璃館）。
 /// 總開關：CandleLineKeyHint.Enabled＝false → 這個提示不出現，LineHintDirector 會改放回原本那張大圖、
@@ -133,7 +133,7 @@ public class CandleLineKeyHint : MonoBehaviour
             it.candle = c;
             it.collect = c.GetComponent<CandleCollectible>();
             it.rends = c.GetComponentsInChildren<Renderer>();
-            it.view = new LineKeyHintView(transform, "[燭火提示]", "CandleKey_S", "CandleKey_Y", "【燭火按鍵提示】", Random.Range(0f, cycleSeconds));
+            it.view = new LineKeyHintView(transform, "[燭火提示]", "CandleKey_S", "CandleKey_B", "【燭火按鍵提示】", Random.Range(0f, cycleSeconds));
             _items.Add(it);
             n++;
         }

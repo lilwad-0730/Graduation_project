@@ -22,6 +22,8 @@ public class InputHintSwimProbe : MonoBehaviour
     [Tooltip("第一次入水時顯示的字")]
     [TextArea(2, 3)]
     public string hintText = "W／S　上浮與下潛\n連續上浮會脫力，稍等再游";
+    [Tooltip("★1205 手把版文字（上浮＝Y 或搖桿往上、下潛＝搖桿往下）")]
+    public string padHintText = "Y　上浮　搖桿往下　下潛\n連續上浮會脫力，稍等再游";
 
     [Tooltip("顯示幾秒（只算真的看得見的秒數）")]
     public float hintSeconds = 6f;
@@ -43,6 +45,6 @@ public class InputHintSwimProbe : MonoBehaviour
 
         _done = true;
         if (!Enabled) return;   // ★1019 改成背景線條畫（LineHintDirector：Hints/Swim_WS_light）
-        InputHint.Once("swim", hintText, hintSeconds);
+        InputHint.Once("swim", InputPrompt.Pick(hintText, padHintText), hintSeconds);
     }
 }

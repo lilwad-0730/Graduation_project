@@ -232,7 +232,7 @@ public class PlayerShield : MonoBehaviour, IResettable
         }
 
         // 按 Q 發動
-        if (Input.GetKeyDown(shieldKey) || Input.GetKeyDown(KeyCode.Q) || PadInput.ShieldDown)   // ★1115 手把 B
+        if (Input.GetKeyDown(shieldKey) || Input.GetKeyDown(KeyCode.Q))   // ★1205 手把 B 綁定已拿掉（B 改成燭火／硬撐；盾牌本來就被 1008 取消）
         {
             if (petrification != null && petrification.isPetrified)
             {

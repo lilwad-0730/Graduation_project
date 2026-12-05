@@ -22,6 +22,9 @@ public class DesertBraceHint : MonoBehaviour
     [Header("文字")]
     public string braceText = "起風了　按住 S 硬撐";
     public string releaseText = "風停了　放開 S 繼續走";
+    [Tooltip("★1205 手把版文字（硬撐＝B）")]
+    public string padBraceText = "起風了　按住 B 硬撐";
+    public string padReleaseText = "風停了　放開 B 繼續走";
 
     [Header("什麼時候算學會")]
     [Tooltip("吹風時按住 S 撐住超過幾秒，就不再提示")]
@@ -105,7 +108,7 @@ public class DesertBraceHint : MonoBehaviour
         // 「按住 S」：還沒學會，風要來或正在吹
         //   ★1125 硬撐冷卻中（頭上圖示灰色）按 S 沒有作用：不能這時候還叫她「按住 S 硬撐」
         bool braceReady = _pet == null || _pet.BraceReady;
-        if (!_learned && windComing && !bracing && braceReady) InputHint.Show(KeyBrace, braceText);
+        if (!_learned && windComing && !bracing && braceReady) InputHint.Show(KeyBrace, InputPrompt.Pick(braceText, padBraceText));
         else InputHint.Hide(KeyBrace);
 
         // 「放開 S」：風停了還撐著
@@ -115,7 +118,7 @@ public class DesertBraceHint : MonoBehaviour
         {
             _releaseShowing = true;
             _releaseHints++;
-            InputHint.Show(KeyRelease, releaseText);
+            InputHint.Show(KeyRelease, InputPrompt.Pick(releaseText, padReleaseText));
         }
         else if (_releaseShowing && (!bracing || windComing))
         {

@@ -20,18 +20,18 @@ HINTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets',
 SS = 4  # 超取樣倍率
 
 # 每張圖：(檔名, [(找按鍵的粗略範圍 x0,y0,x1,y1, 要畫的圖示), ...])
-# 圖示：'btnA' 'btnX' 'btnY' 或 'stick:left|right|up|down'
+# 圖示：'btnA' 'btnX' 'btnY' 'btnB' 或 'stick:left|right|up|down'
 JOBS = [
     ('Tut_Move',              [((10, 98, 128, 214), 'none'), ((452, 98, 570, 214), 'none')]),
-    ('Tut_Jump',              [((8, 286, 268, 398), 'btnA')]),
+    ('Tut_Jump',              [((8, 286, 268, 398), 'btnY')]),
     ('Tut_Grab',              [((8, 122, 202, 232), 'btnX')]),
     ('Ruins_Push',            [((22, 256, 138, 372), 'stick:right')]),
     ('Ruins_PushShift',       [((6, 244, 250, 376), 'btnX'), ((298, 244, 432, 376), 'stick:right')]),
-    ('Desert_Brace',          [((14, 306, 138, 430), 'stick:down'), ((534, 306, 658, 430), 'stick:down')]),
-    ('Desert_Bird',           [((578, 306, 702, 430), 'stick:down')]),
+    ('Desert_Brace',          [((14, 306, 138, 430), 'btnB'), ((534, 306, 658, 430), 'btnB')]),
+    ('Desert_Bird',           [((578, 306, 702, 430), 'btnB')]),
     ('Swim_WS_light',         [((460, 90, 577, 206), 'none'), ((460, 314, 577, 430), 'none')]),
     ('Glass_CratePush_light', [((25, 247, 253, 368), 'btnX'), ((292, 247, 412, 368), 'stick:right')]),
-    ('Glass_Candles_light',   [((392, 119, 512, 238), 'btnY')]),
+    ('Glass_Candles_light',   [((392, 119, 512, 238), 'btnB')]),
 ]
 
 def find_font(size):

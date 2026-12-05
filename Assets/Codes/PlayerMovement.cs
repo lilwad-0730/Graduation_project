@@ -1448,7 +1448,7 @@ public class PlayerMovement : MonoBehaviour
                                    || Input.GetKeyDown(KeyCode.W)
                                    || Input.GetKeyDown(KeyCode.Space)
                                    || Input.GetKeyDown(KeyCode.UpArrow)
-                                   || PadInput.JumpDown;   // ★1115 手把 A
+                                   || PadInput.JumpDown;   // ★1205 手把 Y
                 if (wantsToMove && !_waitingForRuinsLanding)
                 {
                     // 若非演出/重生狀態且玩家主動按鍵，才解除掉落鎖死
@@ -2122,7 +2122,7 @@ public class PlayerMovement : MonoBehaviour
         // ★1014 水下划水 (實際推進在 FixedUpdate)：
         //   按一下 → 划一下；按住 → 每隔 swimHoldRepeatInterval 自動再划一下，直到體力耗盡
         bool swimUpDown = Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.UpArrow) || PadInput.JumpDown;
-        bool swimUpHeld = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.UpArrow) || PadInput.JumpHeld || PadInput.UpHeld;   // ★1115 手把 A／搖桿上
+        bool swimUpHeld = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.UpArrow) || PadInput.JumpHeld || PadInput.UpHeld;   // ★1205 手把 Y／搖桿上
         if (!swimUpHeld) _swimHoldBlocked = false;
         if (!IsControlLocked && isUnderwater)
         {
@@ -2164,7 +2164,7 @@ public class PlayerMovement : MonoBehaviour
         }
 
         // 陸地跳躍 (非水下、非演出中、非重生中)
-        bool _jumpPressed = Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.Space) || PadInput.JumpDown;   // ★1115 手把 A
+        bool _jumpPressed = Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.Space) || PadInput.JumpDown;   // ★1205 手把 Y
 
         // ★按了跳躍卻沒起跳時，直接指名是哪個條件擋住的
         // (水下按 W 是划水，不是跳躍，不必警告)
