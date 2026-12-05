@@ -1479,6 +1479,7 @@ public class PlayerMovement : MonoBehaviour
             if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) rawInput = 1f;
             else if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) rawInput = -1f;
             else rawInput = PadInput.DpadHorizontal;   // ★1115 手把十字鍵（搖桿本來就走 Horizontal 軸）
+            if (rawInput == 0f) rawInput = PadInput.StickHorizontal;   // ★1205 搖桿備援：舊輸入的軸沒反應時改讀新輸入系統
         }
 
         float moveInput = 0f;

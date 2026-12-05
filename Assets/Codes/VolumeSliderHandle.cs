@@ -10,6 +10,10 @@ public interface IWorldVolumeSlider
     void DragHandle(Vector2 screenPosition, Camera eventCamera);
     /// <summary>放開控點：存檔。</summary>
     void EndHandleDrag();
+    /// <summary>★1205 目前音量 0～1（手把調整用）。</summary>
+    float Value { get; }
+    /// <summary>★1205 手把調整：直接設成這個音量並存檔。</summary>
+    void SetFromPad(float volume);
 }
 
 /// <summary>

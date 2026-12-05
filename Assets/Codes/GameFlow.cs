@@ -108,6 +108,7 @@ public static class GameFlow
         RunIndex++;
         State = FlowState.Playing;
         StoryProgress.ResetForNewRun();   // ★1023 新的一輪：繪本從頭開
+        ProgressSave.ResetForNewRun();    // ★1205 關卡進度也一起重來，「繼續」才不會指著舊進度
         ResetRunState("開始第 " + RunIndex + " 輪");
         Log("新的一輪開始");
     }

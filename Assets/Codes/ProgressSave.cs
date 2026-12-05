@@ -60,6 +60,27 @@ public static class ProgressSave
         return _d;
     }
 
+    /// <summary>
+    /// ★1205 按「開始遊戲」＝重新開始：把這個槽的關卡進度清掉（存檔點、安全位置、異常與崩潰紀錄、世界快照），
+    /// 這樣「繼續」才不會指著上一輪的舊進度、跟剛歸零的繪本頁數對不上。看過的開場漫畫（introSeen）不算進度，保留。
+    /// 展示模式／測試檔指定關卡時不動存檔。
+    /// </summary>
+    public static void ResetForNewRun()
+    {
+        if (!Enabled || TesterMode.StartScene != null) return;
+        Data d = Load();
+        d.scene = ""; d.x = d.y = d.z = 0f;
+        d.states = new List<StateEntry>();
+        d.history = new List<CheckpointRec>();
+        d.crashes = new List<CrashRec>();
+        d.safe = new List<SafeRec>();
+        d.hangs = new List<HangRec>();
+        _prevAbnormal = false;
+        _pendingStates = null; _pendingScene = null;
+        _dirty = true; Flush(true);
+        Debug.Log("【進度存檔】開始新遊戲：舊的關卡進度已清掉");
+    }
+
     // ───────────── ★1110 存檔槽切換（SaveSlot 呼叫）─────────────
     /// <summary>換槽之前：把目前槽還沒寫的進度寫掉，才不會寫到新槽去。</summary>
     internal static void OnSlotChanging() { if (_d != null && Enabled) Flush(); }   // 沒有變動就不寫（預設槽的檔案原封不動）
@@ -141,7 +162,17 @@ public static class ProgressSave
             _d.savedAtTaipei = DateTime.UtcNow.AddHours(8).ToString("yyyy-MM-dd HH:mm:ss");
             _d.storyPage = StoryProgress.UnlockedThrough;
             File.WriteAllText(TmpPath, JsonUtility.ToJson(_d, true), new UTF8Encoding(false));
-            if (File.Exists(MainPath)) File.Replace(TmpPath, MainPath, BakPath);
+            if (File.Exists(MainPath))
+            {
+                try { File.Replace(TmpPath, MainPath, BakPath); }
+                catch (Exception)
+                {
+                    // ★1205 有些平台（例如網頁版的檔案系統）不支援 File.Replace：退回「先複製成 .bak、再覆蓋主檔」，一樣有備份
+                    File.Copy(MainPath, BakPath, true);
+                    File.Copy(TmpPath, MainPath, true);
+                    File.Delete(TmpPath);
+                }
+            }
             else File.Move(TmpPath, MainPath);
             _dirty = false;
             _lastFlush = Time.unscaledTime;
@@ -217,7 +248,11 @@ public static class ProgressSave
         {
             if (!Enabled) return false;
             Data d = Load();
-            return !string.IsNullOrEmpty(d.scene) && IsGameplayScene(d.scene) && Application.CanStreamedLevelBeLoaded(d.scene);
+            if (string.IsNullOrEmpty(d.scene) || !IsGameplayScene(d.scene) || !Application.CanStreamedLevelBeLoaded(d.scene)) return false;
+            // ★1205 剛開始遊戲站在出生點就會記下第一個存檔點，那不算「有進度」：
+            // 第一關只踩過出生點（存檔點不到 2 個）時不顯示「繼續」，主選單就只有「開始遊戲」
+            if (d.scene == "CottonCastle" && (d.history == null || d.history.Count < 2)) return false;
+            return true;
         }
     }
 
@@ -433,6 +468,39 @@ public class ProgressSaveRunner : MonoBehaviour
 /// <summary>主選單的「繼續」按鈕（程式長出來的，樣子跟「故事到目前為止」同一套，擺在它的上方）。</summary>
 public class ContinueMenuButton : MonoBehaviour
 {
+    // ★1205 手把／鍵盤選單要能選到「繼續」：把按鈕的狀態開給主選單總管
+    public static ContinueMenuButton Instance { get; private set; }
+    private void Awake() { Instance = this; }
+    private void OnDestroy() { if (Instance == this) Instance = null; }
+    /// <summary>按鈕現在有沒有顯示（有存檔才顯示）。</summary>
+    public bool Visible { get { return _btnGo != null && _btnGo.activeSelf; } }
+    /// <summary>世界座標版的按鈕框（沒有＝退回的簡易按鈕）。</summary>
+    public GameObject Frame { get { return _world ? _btnGo : null; } }
+    public void Activate() { ProgressSave.Continue(); }
+    private bool _padSelected;
+    private Sprite _normalSprite, _selectedSprite;
+    /// <summary>手把／鍵盤選到這顆：換成跟其他選項一樣的紅框、字變亮。</summary>
+    public void SetSelected(bool on)
+    {
+        _padSelected = on;
+        if (_world && _wSr != null)
+        {
+            if (_normalSprite == null) _normalSprite = _wSr.sprite;
+            if (_selectedSprite == null)
+            {
+                GameObject st = GameObject.Find("menu_slection_start");
+                MenuSpriteHoverEffect h = st != null ? st.GetComponent<MenuSpriteHoverEffect>() : null;
+                _selectedSprite = h != null ? h.hoverSprite : null;
+            }
+            _wSr.sprite = (on && _selectedSprite != null) ? _selectedSprite : _normalSprite;
+        }
+        else if (_btnGo != null)
+        {
+            Image im = _btnGo.GetComponent<Image>();
+            if (im != null) im.color = on ? new Color(0.25f, 0.27f, 0.4f, 0.8f) : new Color(0.05f, 0.07f, 0.16f, 0.55f);
+        }
+    }
+
     private void Start()
     {
         if (BuildWorldButton()) return;   // ★1117 優先用跟其他選單一樣的美術框；找不到才退回舊的簡易按鈕
@@ -493,9 +561,10 @@ public class ContinueMenuButton : MonoBehaviour
         Vector3 wp = cam.ScreenToWorldPoint(new Vector3(mp.x, mp.y, Mathf.Abs(cam.transform.position.z)));
         Bounds b = _wSr.bounds;
         bool over = b.Contains(new Vector3(wp.x, wp.y, b.center.z));
-        float k = Mathf.Lerp(_wSr.transform.localScale.x / _wScale.x, over ? 1.04f : 1f, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+        bool lit = over || _padSelected;
+        float k = Mathf.Lerp(_wSr.transform.localScale.x / _wScale.x, lit ? 1.04f : 1f, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
         _wSr.transform.localScale = _wScale * k;
-        if (_wTmp != null) _wTmp.color = over ? Color.Lerp(_wTxtColor, Color.white, 0.6f) : _wTxtColor;
+        if (_wTmp != null) _wTmp.color = lit ? Color.Lerp(_wTxtColor, Color.white, 0.6f) : _wTxtColor;
         if (over && Input.GetMouseButtonDown(0)) ProgressSave.Continue();
     }
 

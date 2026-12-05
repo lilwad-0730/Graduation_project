@@ -42,6 +42,17 @@ public static class PadInput
         }
     }
 
+    /// <summary>★1205 左搖桿左右（新輸入系統直接讀，-1～1，有死區）。原本只靠舊輸入的 Horizontal 軸，那條路斷掉時搖桿就整個沒反應，這裡當備援。</summary>
+    public static float StickHorizontal
+    {
+        get
+        {
+            Gamepad p = Pad; if (p == null) return 0f;
+            float x = p.leftStick.x.ReadValue();
+            return Mathf.Abs(x) < 0.25f ? 0f : x;
+        }
+    }
+
     // ── 跳／確定 ──
     // ★1205 跳改成 Y（buttonNorth）；另外多接舊輸入的 joystick button 3（Xbox 的 Y），認不到標準手把時也能跳
     public static bool JumpDown => (Pad != null && Pad.buttonNorth.wasPressedThisFrame) || LegacyPad(Input.GetKeyDown(KeyCode.JoystickButton3));
@@ -89,6 +100,43 @@ public static class PadInput
         }
     }
     private static int _prevDir, _stepResult, _stepFrame = -1;
+
+    // ── ★1205 選單用（設定頁／名單頁的手把操作）──
+    /// <summary>選單左右（搖桿或十字鍵，-1～1）。</summary>
+    public static float MenuAxisX
+    {
+        get
+        {
+            Gamepad p = Pad; if (p == null) return 0f;
+            if (p.dpad.right.isPressed) return 1f;
+            if (p.dpad.left.isPressed) return -1f;
+            return p.leftStick.x.ReadValue();
+        }
+    }
+    /// <summary>選單上下（往上是正，搖桿或十字鍵）。</summary>
+    public static float MenuAxisY
+    {
+        get
+        {
+            Gamepad p = Pad; if (p == null) return 0f;
+            if (p.dpad.up.isPressed) return 1f;
+            if (p.dpad.down.isPressed) return -1f;
+            return p.leftStick.y.ReadValue();
+        }
+    }
+    /// <summary>選單返回：X、B 或 Start（遊戲裡 X 是抓取、B 是燭火／硬撐，選單裡沒有這些動作，所以不衝突）。</summary>
+    public static bool MenuBackDown => BackDown || (Pad != null && (Pad.buttonWest.wasPressedThisFrame || Pad.buttonEast.wasPressedThisFrame));
+    /// <summary>設定頁切分頁：LB＝-1、RB＝+1。</summary>
+    public static int MenuTabStep
+    {
+        get
+        {
+            Gamepad p = Pad; if (p == null) return 0;
+            if (p.leftShoulder.wasPressedThisFrame) return -1;
+            if (p.rightShoulder.wasPressedThisFrame) return 1;
+            return 0;
+        }
+    }
 
     /// <summary>任何手把動作正在進行（給「玩家有沒有在操作」這類判斷用）。</summary>
     public static bool AnyHeld
