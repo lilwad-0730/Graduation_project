@@ -9,7 +9,8 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class DesertFiveHits : MonoBehaviour
 {
-    public static bool Enabled = true;
+    /// <summary>★1206 M：「結合風吹四次就死掉」→ 關掉，次數照 Player.prefab 的 maxPetrifyCount（4）。要改回 5 次再打開。</summary>
+    public static bool Enabled = false;
     /// <summary>被吹到幾次才死。</summary>
     public static int Hits = 5;
 

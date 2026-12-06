@@ -23,6 +23,8 @@ using UnityEngine.UI;
 ///   DesertLimboShadow    下面世界她的黑影（站得越高越大）
 ///   DesertLimboBirds     下面世界的鳥影
 ///   素材：Assets/Resources/DesertLimbo/（換圖不用改程式；沒有圖就用灰色方塊）
+/// ★1206 M：「結合風吹四次就死掉繼續我們的」→ 被風吹第 4 次（組員的四角冰藍霜四角全滿）死就走這套：滿屏的霜（取代黑屏）→ 兩個世界 → 回復活點。
+///   次數照 Player.prefab 的 maxPetrifyCount（4），DesertFiveHits 已關；四個角的霜用組員 12/6 的 BraceFrostFX。
 /// 整包關掉：DesertDeathKit.Enabled = false，或刪掉整個 DesertDeathKit 資料夾
 ///   （PlayerRespawnSystem 的接口沒有人掛，就跟原本一模一樣）。
 /// 測試模式（有 WoNiTa_TESTER.txt）在荒原按 F1：直接死一次，走完整個流程（錄影用）。
@@ -31,6 +33,7 @@ using UnityEngine.UI;
 [DefaultExecutionOrder(-50)]
 public class DesertDeathKit : MonoBehaviour
 {
+    /// <summary>★1206 M：「結合風吹四次就死掉繼續我們的」→ 打開；第 4 次被風石化死就走這套。</summary>
     public static bool Enabled = true;
     /// <summary>false（預設，M 12/4）＝只有被風吹第五次死才接手；被鳥撞到、掉進坑裡照原本黑屏重生。true＝所有死法都走這套。</summary>
     public static bool InterceptOtherDeaths = false;
