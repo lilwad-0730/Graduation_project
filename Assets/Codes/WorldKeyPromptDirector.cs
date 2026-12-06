@@ -113,7 +113,7 @@ public class WorldKeyPromptDirector : MonoBehaviour
             if (!_done.Add(cd.transform)) continue;
             CandleAuraGlow cc = cd;
             WorldKeyPrompt.Attach(IdOf("candle", cd.transform), cd.transform,
-                new[] { "key_S" }, new[] { "btn_Y" },
+                new[] { "key_S" }, new[] { "btn_B" },
                 7f, 1.9f, 2.5f, 1, CandlePressed, () => cc == null || cc.IsLit);
             n++;
         }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -110,6 +111,66 @@ public class LineHintSign : MonoBehaviour
     private float _turnU;
     private Color _artTint;
 
+    // ── ★1125 手把版的 3D 搖桿動畫：手把版圖在搖桿的位置是空的，改由這裡放逐格動畫（只有「移動」的左右、水下的上下需要）──
+    private struct OverlaySpec
+    {
+        public string dir; public int x0, y0, x1, y1;       // dir：left/right/up/down；矩形＝原本鍵盤按鍵在圖上的像素範圍
+        public OverlaySpec(string d, int a, int b, int c, int e) { dir = d; x0 = a; y0 = b; x1 = c; y1 = e; }
+    }
+    private static readonly Dictionary<string, OverlaySpec[]> Overlays = new Dictionary<string, OverlaySpec[]>
+    {
+        { "Hints/Tut_Move",      new[] { new OverlaySpec("left", 18, 105, 119, 206), new OverlaySpec("right", 452, 105, 562, 206) } },
+        { "Hints/Swim_WS_light", new[] { new OverlaySpec("up", 468, 98, 569, 199), new OverlaySpec("down", 468, 322, 569, 423) } },
+    };
+    private class OverlayRuntime { public SpriteRenderer sr; public PromptSheets.Sheet sheet; }
+    private readonly List<OverlayRuntime> _overlays = new List<OverlayRuntime>();
+
+    private void BuildOverlays(Texture2D tex)
+    {
+        OverlaySpec[] specs;
+        if (!Overlays.TryGetValue(resourcePath, out specs)) return;
+        string prefix = resourcePath.EndsWith("_light") ? "line_light_stick_" : "line_stick_";
+        float ppu = tex.width / Mathf.Max(0.1f, worldWidth);
+        foreach (OverlaySpec o in specs)
+        {
+            PromptSheets.Sheet sh = PromptSheets.Get(prefix + o.dir);
+            if (sh == null) continue;
+            float cxPx = (o.x0 + o.x1) * 0.5f, cyPx = (o.y0 + o.y1) * 0.5f;
+            float hPx = o.y1 - o.y0;
+            float frameWorld = hPx * 2.0f / ppu;                 // 一格的世界大小：搖桿的底座約跟原本按鍵一樣寬
+            GameObject go = new GameObject("Stick_" + o.dir);
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3((cxPx - tex.width * 0.5f) / ppu,
+                                                     (tex.height * 0.5f - cyPx) / ppu + frameWorld * 0.06f, -0.001f);
+            go.transform.localScale = Vector3.one * (frameWorld / sh.size);
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = sortingOrder + 1;
+            sr.sprite = sh.frames[0];
+            sr.color = new Color(tint.r, tint.g, tint.b, 0f);
+            _overlays.Add(new OverlayRuntime { sr = sr, sheet = sh });
+        }
+    }
+
+    private void UpdateOverlays()
+    {
+        if (_overlays.Count == 0) return;
+        float a = (_sr != null && _padShown) ? _sr.color.a : 0f;
+        float t = Time.unscaledTime + _phase;
+        foreach (OverlayRuntime o in _overlays)
+        {
+            if (o.sr == null) continue;
+            int f = (int)(t * o.sheet.fps) % o.sheet.frames.Length;
+            o.sr.sprite = o.sheet.frames[f];
+            o.sr.color = new Color(tint.r, tint.g, tint.b, a);
+            o.sr.enabled = a > 0.002f;
+        }
+    }
+
+    // ── ★1124 鍵鼠／手把 兩種圖 ──
+    private Texture2D _texKb, _texPad;
+    private bool _padShown;                         // 目前畫的是手把版
+    private Sprite _artRightSprite, _artLeftSprite; // 翻頁用：目前印在紙上的左右半（換圖時要換掉）
+
     private static Texture2D _glowTex, _paperTex, _spineTex, _whiteTex;
 
     /// <summary>在 pos 生一張線條畫提示（z 由呼叫端決定，要比她大）。</summary>
@@ -142,6 +203,15 @@ public class LineHintSign : MonoBehaviour
             enabled = false;
             return;
         }
+        // ★1124 手把版：同名加 _Pad 的圖（鍵盤按鍵換成搖桿／按鈕，其他完全一樣、尺寸相同）。沒有就一直用原圖。
+        _texKb = tex;
+        Texture2D padTex = Resources.Load<Texture2D>(resourcePath + "_Pad");
+        if (padTex != null && padTex.width == tex.width && padTex.height == tex.height) _texPad = padTex;
+        else if (padTex != null) Debug.LogWarning("【線條畫提示】" + resourcePath + "_Pad 尺寸跟原圖不同，不使用手把版。");
+        if (style == Style.PageTurn && Overlays.ContainsKey(resourcePath)) _texPad = null;   // 翻頁樣式放不了搖桿動畫，維持鍵盤版
+        _padShown = InputPrompt.IsPad && _texPad != null;
+        if (_padShown) tex = _texPad;
+
         _drawW = worldWidth;
         _drawH = worldWidth * tex.height / Mathf.Max(1, tex.width);
         _basePos = transform.position;
@@ -155,6 +225,7 @@ public class LineHintSign : MonoBehaviour
             _sr.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), ppu);
             _sr.sortingOrder = sortingOrder;
             _sr.color = new Color(tint.r, tint.g, tint.b, 0f);
+            BuildOverlays(tex);
         }
 
         if (glow)
@@ -196,6 +267,7 @@ public class LineHintSign : MonoBehaviour
     private void Update()
     {
         if (_sr == null && _pageL == null) return;
+        ApplyInputMode();
         if (_player == null && Time.unscaledTime >= _nextPlayerLookup)
         {
             _nextPlayerLookup = Time.unscaledTime + 0.5f;
@@ -240,6 +312,7 @@ public class LineHintSign : MonoBehaviour
             float lineA = _presence * Mathf.Lerp(lineDim, 1f, _lit);
             _sr.color = new Color(tint.r, tint.g, tint.b, tint.a * lineA);
             _sr.enabled = lineA > 0.002f;
+            UpdateOverlays();
         }
 
         if (_glowSr != null)
@@ -258,6 +331,37 @@ public class LineHintSign : MonoBehaviour
         if (logEvents && litNow != _wasLit)
             Debug.Log("【線條畫提示】" + name + (litNow ? " 亮起（她走到圖前面）" : " 變暗"));
         _wasLit = litNow;
+    }
+
+    /// <summary>★1124 玩家改用手把／鍵盤時，把圖換成對應的版本（同尺寸，位置、淡入淡出、亮起狀態都不動）。</summary>
+    private void ApplyInputMode()
+    {
+        if (_texPad == null) return;                       // 這張圖沒有手把版（沒有鍵盤按鍵）
+        bool wantPad = InputPrompt.IsPad;
+        if (wantPad == _padShown) return;
+        _padShown = wantPad;
+        Texture2D tex = wantPad ? _texPad : _texKb;
+        float ppu = tex.width / Mathf.Max(0.1f, worldWidth);
+        if (style == Style.PageTurn)
+        {
+            Sprite left = Sprite.Create(tex, new Rect(0, 0, tex.width / 2, tex.height), new Vector2(0.5f, 0.5f), ppu);
+            Sprite right = Sprite.Create(tex, new Rect(tex.width / 2, 0, tex.width - tex.width / 2, tex.height), new Vector2(0.5f, 0.5f), ppu);
+            if (_artL != null) _artL.sprite = left;
+            if (_artR != null) _artR.sprite = right;
+            if (_turnFrontArt != null) _turnFrontArt.sprite = right;
+            if (_turnBackArt != null) _turnBackArt.sprite = left;
+            if (_artLeftSprite != null) Destroy(_artLeftSprite);
+            if (_artRightSprite != null) Destroy(_artRightSprite);
+            _artLeftSprite = left;
+            _artRightSprite = right;
+        }
+        else if (_sr != null)
+        {
+            Sprite old = _sr.sprite;
+            _sr.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), ppu);
+            if (old != null) Destroy(old);
+        }
+        if (logEvents) Debug.Log("【線條畫提示】" + name + " 換成" + (wantPad ? "手把版" : "鍵盤版"));
     }
 
     // ═══════════════════════════════ ★1020 翻頁 ═══════════════════════════════
@@ -288,6 +392,8 @@ public class LineHintSign : MonoBehaviour
 
         Sprite left = Sprite.Create(tex, new Rect(0, 0, tex.width / 2, tex.height), new Vector2(0.5f, 0.5f), ppu);
         Sprite right = Sprite.Create(tex, new Rect(tex.width / 2, 0, tex.width - tex.width / 2, tex.height), new Vector2(0.5f, 0.5f), ppu);
+        _artLeftSprite = left;
+        _artRightSprite = right;
         _artL = MakeSprite(root, "ArtL", left, new Vector3(-W * 0.25f, 0f, -0.002f), sortingOrder - 4);
         _artR = MakeSprite(root, "ArtR", right, new Vector3(W * 0.25f, 0f, -0.002f), sortingOrder - 4);
 

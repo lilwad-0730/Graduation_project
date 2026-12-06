@@ -61,6 +61,7 @@ public class PlayerRespawnSystem : MonoBehaviour
             }
             Rigidbody rb = GetPlayerRigidbody();
             if (rb != null) { rb.isKinematic = false; rb.useGravity = !IsUnderwaterLevel(); }
+            EndDeathFall();   // ★1206 墜落中被強制收尾：碰撞一定要還回來
             PlayerMovement pm = GetMovement();
             if (pm != null) { pm.enabled = true; pm.freezeHorizontal = false; pm.isCutsceneFrozen = false; }
         }
@@ -511,7 +512,7 @@ public class PlayerRespawnSystem : MonoBehaviour
         // ===================================
         if (_isWaitingForPlayerMove)
         {
-            if (Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f || (_playerRb != null && Mathf.Abs(_playerRb.linearVelocity.x) > 0.5f))
+            if (Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f || Mathf.Abs(PadInput.DpadHorizontal) > 0.1f || Mathf.Abs(PadInput.StickHorizontal) > 0.1f || (_playerRb != null && Mathf.Abs(_playerRb.linearVelocity.x) > 0.5f))
             {
                 _isWaitingForPlayerMove = false;
                 if (_textFadeCoroutine != null) StopCoroutine(_textFadeCoroutine);
@@ -599,6 +600,119 @@ public class PlayerRespawnSystem : MonoBehaviour
             }
             Debug.Log($"【重生系統】TriggerRespawn() 正式啟動！將重生至存檔點：{_activeRespawnPos}");
             StartCoroutine(RespawnSequence(_activeRespawnPos));
+        }
+    }
+
+    // ───────────── ★1206 鳥群擊落：墜落出畫面再黑幕 ─────────────
+    [Header("★1206 鳥群擊落：墜落出畫面")]
+    [Tooltip("被鳥打死時，先播落下動作、垂直穿過地板掉出畫面下緣，之後才開始漸黑重生。關掉＝照舊（原地直接漸黑）")]
+    public bool birdDeathFallOffScreen = true;
+    [Tooltip("死亡墜落的重力加速度（公尺／秒²）。越大掉得越快")]
+    public float deathFallGravity = 30f;
+    [Tooltip("死亡墜落一開始的向下速度（公尺／秒），避免起步太慢像飄著")]
+    public float deathFallStartSpeed = 1.5f;
+    [Tooltip("死亡墜落最長幾秒（保險：鏡頭或邊界算錯時，時間到就直接進漸黑）")]
+    public float deathFallMaxSeconds = 1.6f;
+
+    private bool _fallOffScreenThisDeath;
+    private bool _deathFallActive;
+    private RigidbodyInterpolation _deathFallSavedInterp;
+
+    /// <summary>
+    /// ★1206 鳥群擊落專用：跟 TriggerRespawn() 一樣重生，但漸黑之前先讓她垂直掉出畫面下緣。
+    /// 關閉開關、水下關卡時直接走一般 TriggerRespawn()。
+    /// </summary>
+    public void TriggerRespawnFallOffScreen()
+    {
+        PlayerRespawnSystem real = ForwardTarget();
+        if (real != null) { real.TriggerRespawnFallOffScreen(); return; }
+
+        if (!birdDeathFallOffScreen || IsUnderwaterLevel()) { TriggerRespawn(); return; }
+
+        this.enabled = true;
+        if (_isRespawning) return;
+
+        _fallOffScreenThisDeath = true;
+        if (BoulderChallengeController.TryGetChallengeRespawnPos(out Vector3 challengePos))
+        {
+            Debug.Log($"【重生系統】鳥群擊落（巨石挑戰中），墜落後重生至 Challenge Player Spawn：{challengePos}");
+            StartCoroutine(RespawnSequence(challengePos));
+            return;
+        }
+        Debug.Log($"【重生系統】鳥群擊落：墜落出畫面後重生至存檔點：{_activeRespawnPos}");
+        StartCoroutine(RespawnSequence(_activeRespawnPos));
+    }
+
+    /// <summary>★1206 死亡墜落開始：剛體改運動學、關碰撞（穿過地板、不觸發 DeathZone／存檔點）、動作固定在 Falling。</summary>
+    private void BeginDeathFall()
+    {
+        _deathFallActive = true;
+        if (_playerRb != null)
+        {
+            if (!_playerRb.isKinematic) { _playerRb.linearVelocity = Vector3.zero; _playerRb.angularVelocity = Vector3.zero; }
+            _playerRb.isKinematic = true;
+            _playerRb.detectCollisions = false;
+            _deathFallSavedInterp = _playerRb.interpolation;
+            _playerRb.interpolation = RigidbodyInterpolation.None;   // 直接搬位置，不要被內插拉回舊位置
+        }
+        PlayerMovement pm = GetMovement();
+        if (pm != null) pm.SetDeathFallAnim(true);
+    }
+
+    /// <summary>★1206 死亡墜落收尾：還原碰撞、內插、動作旗標。可重複呼叫（傳送、強制收尾、保險都會叫）。</summary>
+    private void EndDeathFall()
+    {
+        _fallOffScreenThisDeath = false;
+        if (!_deathFallActive) return;
+        _deathFallActive = false;
+        SafeStep("死亡墜落收尾", () =>
+        {
+            Rigidbody rb = GetPlayerRigidbody();
+            if (rb != null) { rb.detectCollisions = true; rb.interpolation = _deathFallSavedInterp; }
+            PlayerMovement pm = GetMovement();
+            if (pm != null) pm.SetDeathFallAnim(false);
+        });
+    }
+
+    /// <summary>★1206 主角畫面上的最高點是否已經低於鏡頭下緣（用 Renderer 範圍，沒有就用碰撞框）。</summary>
+    private bool IsPlayerBelowScreen(Camera cam)
+    {
+        if (cam == null) return true;   // 沒鏡頭＝沒辦法判斷，交給時間上限
+        bool has = false;
+        Bounds b = new Bounds(transform.position, Vector3.zero);
+        foreach (Renderer r in GetComponentsInChildren<Renderer>())
+        {
+            if (r == null || !r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+            if (!has) { b = r.bounds; has = true; } else b.Encapsulate(r.bounds);
+        }
+        if (!has)
+        {
+            Collider c = GetPlayerCollider();
+            if (c != null) b = c.bounds;
+        }
+        float topY = b.max.y;
+        return cam.WorldToViewportPoint(new Vector3(b.center.x, topY, b.center.z)).y < -0.05f;
+    }
+
+    /// <summary>★1206 垂直往下加速掉，X、Z 不動，直到掉出鏡頭下緣或超過時間上限。用不受暫停影響的時間。</summary>
+    private IEnumerator DeathFallOffScreen()
+    {
+        BeginDeathFall();
+        Camera cam = _mainCam != null ? _mainCam : Camera.main;
+        Vector3 pos = _playerRb != null ? _playerRb.position : transform.position;
+        float vy = -Mathf.Abs(deathFallStartSpeed);
+        float elapsed = 0f;
+        float maxSec = Mathf.Max(0.1f, deathFallMaxSeconds);
+
+        while (elapsed < maxSec && !IsPlayerBelowScreen(cam))
+        {
+            float dt = Time.unscaledDeltaTime;
+            elapsed += dt;
+            vy -= Mathf.Abs(deathFallGravity) * dt;
+            pos.y += vy * dt;
+            transform.position = pos;
+            if (_playerRb != null) _playerRb.position = pos;
+            yield return null;
         }
     }
 
@@ -773,6 +887,12 @@ public class PlayerRespawnSystem : MonoBehaviour
             Debug.Log($"💀【死亡系統】觸發死亡，播放死亡音效: {deathSFX.name}");
         }
 
+        // ★1206 鳥群擊落：先垂直掉出畫面下緣，才開始漸黑與悶音（音效已在擊落當下播過）
+        if (_fallOffScreenThisDeath)
+        {
+            yield return DeathFallOffScreen();
+        }
+
         // 取得關卡專屬大氣深淵色與啟動聽覺沉水濾波
         Color abyssColor = enableAtmosphericAbyssColor ? GetAtmosphericAbyssColor() : Color.black;
         SafeStep("死亡悶音", () => SetAudioMuffle(true, fadeDuration));
@@ -803,6 +923,15 @@ public class PlayerRespawnSystem : MonoBehaviour
             PlayerPetrification petrify = GetPetrification();
             if (petrify != null) petrify.ClearAllNegativeEffects();
         });
+
+        // ★1206 ClearAllNegativeEffects 會把剛體解成非運動學（還有重力）；死亡墜落的她還在畫面下方、碰撞也還關著，傳送之前維持不動
+        if (_deathFallActive && _playerRb != null)
+        {
+            SafeStep("死亡墜落保持不動", () =>
+            {
+                _playerRb.isKinematic = true;
+            });
+        }
 
         // --- 呼叫全場景所有 IResettable 物件進行重置 (包含鏡牆演出、光球、黑影怪物、燭火、可破壞地板等) ---
         // ★1011 廢墟：在企劃放的重生點重生，只重置狼（光球、石牆、巨石進度都不復原）
@@ -873,6 +1002,7 @@ public class PlayerRespawnSystem : MonoBehaviour
             if (moved) { Debug.Log($"【重生系統】重生點 {targetPos.ToString("F2")} 被包在固體裡，改放最近的空位 {free.ToString("F2")}"); targetPos = free; }
         });
 
+        EndDeathFall();   // ★1206 傳送前還原碰撞、內插與動作旗標（沒有墜落時什麼都不做）
         transform.position = targetPos;
         if (_playerRb != null)
         {

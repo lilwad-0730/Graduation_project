@@ -33,5 +33,6 @@ public sealed class CameraFocusOnClick : MonoBehaviour
         float verticalSize = targetBounds.extents.y;
         float horizontalSize = targetBounds.extents.x / safeAspect;
         targetCamera.orthographicSize = Mathf.Max(verticalSize, horizontalSize) * padding;
+        MenuPage.OnFocus(gameObject.name);   // ★1205 記下現在在主選單的哪一頁（手把操作用）
     }
 }

@@ -35,9 +35,12 @@ public class TesterKeys : MonoBehaviour
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { Install(scene); }
 
+    /// <summary>★1205 展示模式中途解鎖時呼叫：在目前的場景補裝快捷鍵（已經有就不重複裝）。</summary>
+    public static void EnsureInstalled() { Install(SceneManager.GetActiveScene()); }
+
     private static void Install(Scene scene)
     {
-        if (!scene.IsValid() || !TesterMode.Enabled) return;
+        if (!scene.IsValid() || !(TesterMode.Enabled || DemoMode.Unlocked)) return;   // ★1205 展示模式解鎖時也裝
         if (FindAnyObjectByType<TesterKeys>() != null) return;
         GameObject go = new GameObject("★1016_TesterKeys");
         SceneManager.MoveGameObjectToScene(go, scene);

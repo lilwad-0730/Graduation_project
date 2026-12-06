@@ -9,6 +9,7 @@ public sealed class SettingsPopupButton : MonoBehaviour
 
     private void OnMouseDown()
     {
+        if (showPopup) DemoMode.GearClicked();   // ★1205 連點齒輪五下開／關展示模式
         SetPopupVisible(showPopup);
     }
 

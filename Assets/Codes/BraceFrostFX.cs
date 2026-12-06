@@ -1,147 +1,65 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 /// <summary>
 /// ★0905 硬撐的「表現」（不是代價）：按住 ⬇/S 石化時，畫面邊緣慢慢結一層淡淡的霜；放開就退掉。
-/// 被動石化（風暴盒裡僵住）也結霜，而且更重一點——她不是選擇不動，是動不了。
-/// Celeste 第四章的呼吸：撐＝閉氣、放開＝吐氣。純表現，不影響任何判定；沒有閉氣上限（被動石化三次死亡已經是代價）。
-/// 顏色是骨白，不用冷藍——冷藍在本作是「他」的顏色（GDD §11）。
+/// Celeste 第四章的呼吸：撐＝閉氣、放開＝吐氣。純表現，不影響任何判定；沒有閉氣上限。
+/// ★1206 被動石化（風暴盒裡僵住）改成「石化計數器」：每被風石化一次，畫面就多結一個角的霜，而且會一直留著；
+///   第 1 次＝1 個角、第 2 次＝2 個、第 3 次＝3 個、第 4 次＝四角全滿，然後重生（PlayerPetrification.maxPetrifyCount 預設 4）；
+///   重生後計數歸零，四角的霜一起退掉。被動石化不再亮起全螢幕的霜（全螢幕那層只給按住 S 的硬撐）。
+/// 顏色：硬撐的全螢幕霜維持骨白；風石化的四角霜依美術要求（★1206）改成明顯的冰藍底霧＋白色冰晶紋路（霜紋程序化生成），
+///   四角塊也加大、外緣用長尾柔化，不再有方塊邊界；中央畫面維持乾淨。
 /// 由 DesertBeatDirector 自動生成；Canvas 排序 500，壓在提示條（9000）與文字卡（10000）底下。
-///
-/// ★1203 冰晶殘留（12/3 會議，M 的筆記；當晚 M 補充：不另外畫冰晶，用荒原原本就有的這層霜截一角來遮；
-///   所有的霜都從畫面中間先融、往四邊退；角落的霜也慢慢融掉）：
-///   她能動了以後，霜從畫面中間先融、往四邊退（slowThaw，平常的霜也是）。被風吹到的那一次，融到一角就留在那一角——
-///   截原本那層霜的那個角（放大一點），越靠近畫面中心越透明、越模糊，越靠近角落越深；留一陣子再往角落慢慢融掉（scarsThawAway）。
-///   依序 左上 → 右上 → 左下 → 右下；第五次這層霜蓋滿整個畫面（從四邊往中間結滿），只剩變黑的她（剪影）；
-///   她能動了，整片霜從畫面中間先融開、往四邊退，融到她身上她才從黑色變回來。共五次。
-///   「被風吹一次」＝一陣風裡她沒躲在掩體、結了霜（被動石化或自己按 S 硬撐都算），一陣風最多算一次。
-///   重生不會清掉角落的霜。純表現，不影響任何判定。
-///   整包關掉：windScars 取消勾選；霜要回到原本整片淡掉：slowThaw 取消勾選（兩個都取消＝0905 原本的樣子）。
-/// ★1204（M 12/4「是被風吹五次後才觸發死亡…被風吹到一次就屏幕一角出現霜，緊貼在岩壁後面不算」「一直留到死」）：
-///   「被吹到一次」改成看 PlayerPetrification 的石化次數（被動石化才算；躲在岩壁後面、按 S 硬撐都不算，沿用原本的判定）。
-///   第 1～4 次留左上、右上、左下、右下，留到死；最後一次（＝死，荒原死亡套件把 3 次改成 5 次）整片霜只剩變黑的她。
-///   重生（次數歸零）四個角全清、重新算（被鳥撞到也是：照原本黑屏重生，霜在黑幕裡清掉，M 12/4）。
-///   被風吹第五次死之後的流程（滿屏的霜、兩個世界）在 DesertDeathKit 資料夾，這裡只提供
-///   BeginDeathCover（蓋滿不退）、ResetForDeath（收掉）、Suppressed（兩個世界裡整層不畫）三個接口。
-///   剪影的做法：第五次時另開一台只拍她的鏡頭（暫時把她的模型換到沒人用的圖層 31），畫到一張貼圖上、塗黑、疊在霜上面；
-///   霜退掉就把圖層換回去、鏡頭拆掉。剪影畫不出來時（第一次會自己檢查一次）就不畫剪影，霜改淡一點讓她透出來。
+/// ★1206 合併（Claude）：保留荒原死亡套件（DesertDeathKit 資料夾）要用的三個入口 Suppressed、ResetForDeath、BeginDeathCover，
+///   照四角計數版改寫；霜的樣子、四角的順序與次數全部照上面 ★1206 的做法，不改。
 /// </summary>
 [DisallowMultipleComponent]
 public class BraceFrostFX : MonoBehaviour
 {
+    public enum Corner { TopLeft, TopRight, BottomRight, BottomLeft }
+
     [Range(0f, 1f)] public float maxAlpha = 0.5f;
     [Tooltip("按住幾秒結到最深")]
     public float rampSeconds = 2.2f;
-    [Tooltip("放開幾秒退乾淨（slowThaw 取消勾選時用；打勾時看 thawSeconds）")]
+    [Tooltip("放開幾秒退乾淨")]
     public float releaseSeconds = 0.45f;
     public Color frostColor = new Color(0.93f, 0.90f, 0.86f, 1f);
-    [Tooltip("被動石化（僵住）時的加重倍率")]
-    public float passivePetrifyBoost = 1.25f;
     public int canvasSortOrder = 500;
 
-    [Header("★1203 霜慢慢融（M 12/3：所有的霜都從畫面中間先融、往四邊退）")]
-    [Tooltip("打勾＝她能動之後，霜從畫面中間先融、往四邊退（平常的霜、角落的霜、第五次整片霜都是）。取消＝原本那樣整片淡掉（releaseSeconds）")]
-    public bool slowThaw = true;
-    [Tooltip("平常的霜：她能動之後，從中間融到四邊要幾秒")]
-    public float thawSeconds = 2.0f;
-
-    [Header("★1203／1204 冰晶殘留（被風吹到一次留一角：左上→右上→左下→右下，留到死；死的那一次只剩變黑的她）")]
-    [Tooltip("打勾＝被風吹到一次（被動石化一次；躲在岩壁後面、按 S 硬撐不算），霜退掉時這層霜在螢幕一角留下來，留到死；最後一次（死）整片霜只剩變黑的她。取消＝回到原本（霜退乾淨）")]
-    public bool windScars = true;
-    [Tooltip("留在角落的霜，最深的地方（角落）有多濃（0～1）；往畫面中心越來越淡")]
-    [Range(0f, 1f)] public float scarAlpha = 0.9f;
-    [Tooltip("每個角留下來的霜占畫面寬、高的比例（往中心淡到看不見為止）")]
-    public Vector2 scarSize = new Vector2(0.42f, 0.56f);
-    [Tooltip("截原本那層霜的角落要放大幾倍（1＝原樣大小；越大，留下來的那一角越大片）")]
-    [Range(1f, 4f)] public float scarCropZoom = 2.2f;
-    [Tooltip("越靠近角落越深：1＝跟原本的霜一樣，越小越深（0.5＝明顯加深）")]
-    [Range(0.2f, 1f)] public float scarDeepen = 0.5f;
-    [Tooltip("越靠近畫面中心越模糊：往中心最多糊幾格（角落貼圖 384×288 的格子）")]
-    [Range(0, 16)] public int scarBlurTexels = 6;
-    [Tooltip("霜留下來的動畫秒數（霜從中間往四邊融的時候，這一角慢慢留下來）")]
-    public float scarAppearSeconds = 1.0f;
-    [Tooltip("連續好幾陣風都在硬撐（霜沒退）時，放開後一個一個留下來的間隔秒數")]
-    public float scarStaggerSeconds = 0.3f;
-    [Tooltip("打勾＝角落的霜留一陣子以後慢慢往角落融掉（M 12/3 的版本）。取消＝留到死（M 12/4：一直留到死）")]
-    public bool scarsThawAway = false;
-    [Tooltip("角落的霜留著幾秒才開始融")]
-    public float scarHoldSeconds = 6f;
-    [Tooltip("角落的霜往角落慢慢融掉要幾秒（靠畫面中間那一側先融）")]
-    public float scarThawSeconds = 14f;
-
-    [Tooltip("打勾＝第五次這層霜蓋滿整個畫面，只剩變黑的她")]
-    public bool finalCover = true;
-    [Range(0f, 1f)] public float finalCoverAlpha = 0.97f;
-    [Tooltip("第五次：霜蓋滿整個畫面要幾秒")]
-    public float finalRampSeconds = 0.8f;
-    [Tooltip("第五次：最少蓋住幾秒（她很快就能動，也要看得到這一刻）")]
-    public float finalMinHoldSeconds = 2.0f;
-    [Tooltip("第五次：她能動之後，整片霜融掉要幾秒（slowThaw：從畫面中間先融、往四邊退，融到她身上她才從黑色變回來）")]
-    public float finalReleaseSeconds = 4.0f;
-    [Tooltip("剪影（變黑的她）的顏色")]
-    public Color figureColor = new Color(0.035f, 0.035f, 0.045f, 1f);
-    [Tooltip("打勾＝第五次以後每被風吹到一次都蓋滿整個畫面。取消＝只有第五次（照 12/3 會議「共五次」）")]
-    public bool repeatFinalCover = false;
-    [Tooltip("畫剪影時暫時借用的圖層。專案的 Tags and Layers 只命名到 6，31 沒有人用")]
-    [Range(8, 31)] public int figureLayer = 31;
-    [Tooltip("剪影鏡頭的寬最多幾像素（全螢幕太大時等比例縮小）")]
-    public int figureMaxWidth = 1920;
+    [Header("★1206 被動石化計數：四角結霜")]
+    [Tooltip("四角霜的顏色（乘在貼圖上）：冰藍底霧＋白色冰晶紋路，跟硬撐的骨白全螢幕霜區隔（★1206 美術要求更藍）；冰紋的白上限就是這個顏色")]
+    public Color cornerFrostColor = new Color(0.66f, 0.84f, 1.00f, 1f);
+    [Tooltip("第 1、2、3、4 次被風石化依序結霜的角落（預設從左上順時針）")]
+    public Corner[] cornerOrder = { Corner.TopLeft, Corner.TopRight, Corner.BottomRight, Corner.BottomLeft };
+    [Tooltip("每個角落霜塊的邊長，占螢幕高度的比例（寬高相同，所以 16:9 也是角落一塊、不會變條狀；★1206 加大到 0.62，外緣長尾柔化，同側上下兩塊在 16:9 可能輕微重疊）")]
+    [Range(0.15f, 1f)] public float cornerSizeFraction = 0.62f;
+    [Tooltip("四角霜最大不透明度（★1206 外緣變柔後整體看起來較淡，所以從 0.6 提到 0.7）")]
+    [Range(0f, 1f)] public float cornerMaxAlpha = 0.7f;
+    [Tooltip("一個角結滿要幾秒（要比 DeathSequence 的 0.5 秒短，第 4 角才看得到）")]
+    public float cornerGrowSeconds = 0.4f;
+    [Tooltip("重生後一個角退乾淨要幾秒")]
+    public float cornerClearSeconds = 0.45f;
+    [Tooltip("剛被石化（還僵著）時，最新那個角的亮度倍率；石化結束後慢慢回到 1")]
+    public float newestCornerBoost = 1.15f;
 
     private PlayerPetrification _pet;
     private RawImage _img;
     private Texture2D _tex;
     private float _level = 0f;
-    private float _thaw = 0f;      // ★1203 平常的霜融到哪裡：0＝還沒融，1＝融完（從中間往四邊）
-    private float _boost = 1f;     // ★1203 融的時候沿用結霜時的加重倍率（一放開不會突然變淡）
     private float _nextFind = 0f;
 
-    // ── ★1203 狀態 ──
-    private static readonly string[] CornerNames = { "左上", "右上", "左下", "右下" };
-    private readonly RawImage[] _scarImg = new RawImage[4];
-    private readonly Texture2D[] _scarTex = new Texture2D[4];
-    private readonly float[] _scarT = { -1f, -1f, -1f, -1f };   // 出現動畫 0→1；-1＝沒有（還沒留下或已經融掉）
-    private readonly float[] _scarAge = new float[4];            // 留下來以後過了幾秒（留著 → 往角落融）
-    private int _hits;             // 被風吹到幾次（＝PlayerPetrification 的石化次數）
-    private int _lastCount;        // ★1204 上一格看到的石化次數
-    private Canvas _canvas;
+    private const int CornerCount = 4;
+    private RawImage[] _corner = new RawImage[CornerCount];   // 依 cornerOrder 的順序（第 i 次石化對應 _corner[i]）
+    private float[] _cLevel = new float[CornerCount];
+    private Texture2D _cornerTex;
+    private float _newestBoost = 1f;
+    private int _lastW = -1, _lastH = -1;
+
+    // ★1206 合併：荒原死亡套件用
     private static BraceFrostFX s_inst;
-    /// <summary>★1204 荒原死亡套件：死掉時整片霜蓋住不退（一直到 ResetForDeath）。</summary>
-    public static bool HoldForDeath;
-    /// <summary>★1204 荒原死亡套件：兩個世界裡整層不畫（這層霜、四個角、整片霜）。</summary>
+    private Canvas _canvas;
+    /// <summary>荒原死亡套件：兩個世界裡整層不畫（硬撐的霜、四個角）。</summary>
     public static bool Suppressed;
-    private int _scarsShown;       // 已經留下的角
-    private int _pendingScars;     // 被吹到了、等霜退掉才留下的角
-    private float _nextScarAt;
-
-    private enum FinalPhase { None, Rising, Holding, Releasing }
-    private FinalPhase _final = FinalPhase.None;
-    private float _finalLevel, _finalHold, _finalThaw;
-    private RawImage _coverImg, _figImg;
-    private Texture2D _coverTex;
-    private byte[] _coverBase;     // 整片霜每一格原本的透明度
-    private float[] _coverDist;    // 每一格離畫面中間多遠（以畫面高為 1；加一點霜紋，融的邊不是正圓）
-    private Color32[] _coverWork;
-    private float _coverMaxDist = 1.1f, _coverAspect = 16f / 9f;
-    private Color32[] _frostPx;   // 原本那層霜的像素（截角落用，第一次要用時才讀）
-
-    // 剪影鏡頭
-    private Camera _figCam, _figMain;
-    private RenderTexture _figRT;
-    private readonly List<GameObject> _figGos = new List<GameObject>();
-    private readonly List<int> _figLayers = new List<int>();
-    private readonly List<Renderer> _figRends = new List<Renderer>();
-    private bool _figOk, _figChecking, _figSubscribed;
-    private int _figSerial;
-    private bool _capValid;
-    private Vector3 _capPos;
-    private Quaternion _capRot;
-    private bool _capOrtho;
-    private float _capSize, _capFov, _capNear, _capFar, _capAspect;
-    private Matrix4x4 _capView, _capProj;
 
     public static BraceFrostFX Install()
     {
@@ -174,7 +92,42 @@ public class BraceFrostFX : MonoBehaviour
         rt.offsetMin = Vector2.zero;
         rt.offsetMax = Vector2.zero;
 
-        BuildScarLayers();   // ★1203 疊在霜上面：四個角 → 整片霜 → 剪影（先藏著）
+        // ★1206 四個角落的霜：同一張貼圖（亮在左下角），用 uvRect 翻轉給其他三個角
+        _cornerTex = BuildCornerFrost(CornerTexSize);   // ★1206 512²：冰晶紋路需要解析度
+        for (int i = 0; i < CornerCount; i++)
+        {
+            Corner c = (cornerOrder != null && i < cornerOrder.Length) ? cornerOrder[i] : (Corner)i;
+            GameObject cg = new GameObject("CornerFrost_" + c);
+            cg.transform.SetParent(transform, false);
+            RawImage ri = cg.AddComponent<RawImage>();
+            ri.raycastTarget = false;
+            ri.texture = _cornerTex;
+            ri.color = new Color(cornerFrostColor.r, cornerFrostColor.g, cornerFrostColor.b, 0f);
+
+            bool right = c == Corner.TopRight || c == Corner.BottomRight;
+            bool top = c == Corner.TopLeft || c == Corner.TopRight;
+            // 貼圖 (0,0) 在 RawImage 左下；寬度給負值＝左右翻、高度給負值＝上下翻
+            ri.uvRect = new Rect(right ? 1f : 0f, top ? 1f : 0f, right ? -1f : 1f, top ? -1f : 1f);
+
+            RectTransform crt = ri.rectTransform;
+            Vector2 anchor = new Vector2(right ? 1f : 0f, top ? 1f : 0f);
+            crt.anchorMin = anchor;
+            crt.anchorMax = anchor;
+            crt.pivot = anchor;
+            crt.anchoredPosition = Vector2.zero;
+            _corner[i] = ri;
+        }
+        UpdateCornerSize();
+    }
+
+    private void UpdateCornerSize()
+    {
+        _lastW = Screen.width; _lastH = Screen.height;
+        Canvas canvas = GetComponent<Canvas>();
+        float scale = (canvas != null && canvas.scaleFactor > 0.01f) ? canvas.scaleFactor : 1f;
+        float side = Screen.height * cornerSizeFraction / scale;
+        for (int i = 0; i < CornerCount; i++)
+            if (_corner[i] != null) _corner[i].rectTransform.sizeDelta = new Vector2(side, side);
     }
 
     private void Update()
@@ -185,616 +138,266 @@ public class BraceFrostFX : MonoBehaviour
             _nextFind = Time.time + 1f;
         }
 
-        if (_canvas != null && _canvas.enabled == Suppressed) _canvas.enabled = !Suppressed;   // ★1204 兩個世界裡整層不畫
+        if (_canvas != null && _canvas.enabled == Suppressed) _canvas.enabled = !Suppressed;   // ★1206 合併：兩個世界裡整層不畫
 
         bool active = false, passive = false;
+        int frosted = 0;
         if (_pet != null)
         {
             active = _pet.IsBracing;
             passive = _pet.isPetrified && !_pet.IsBracing;
+            frosted = Mathf.Clamp(_pet.currentPetrifyCount, 0, CornerCount);
         }
-        bool on = active || passive;
 
-        if (on)
-        {
-            _level = Mathf.MoveTowards(_level, 1f, Time.deltaTime / Mathf.Max(0.05f, rampSeconds));
-            _thaw = Mathf.MoveTowards(_thaw, 0f, Time.deltaTime / Mathf.Max(0.05f, rampSeconds * 0.5f));   // ★1203 融到一半又僵住：霜從四邊長回來
-            _boost = passive ? passivePetrifyBoost : 1f;
-        }
-        else if (_level > 0f)
-        {
-            if (slowThaw)
-            {
-                // ★1203 她能動了：霜從畫面中間先融、往四邊退（整層霜往外推出畫面），最後一點點才淡掉
-                _thaw = Mathf.MoveTowards(_thaw, 1f, Time.deltaTime / Mathf.Max(0.05f, thawSeconds));
-                if (_thaw >= 1f) { _level = 0f; _thaw = 0f; }
-            }
-            else
-            {
-                _boost = 1f;
-                _thaw = 0f;
-                _level = Mathf.MoveTowards(_level, 0f, Time.deltaTime / Mathf.Max(0.05f, releaseSeconds));
-            }
-        }
+        // 全螢幕那層：只給按住 S 的硬撐（★1206 被動石化不再亮它）
+        float target = active ? 1f : 0f;
+        float speed = active ? 1f / Mathf.Max(0.05f, rampSeconds) : 1f / Mathf.Max(0.05f, releaseSeconds);
+        _level = Mathf.MoveTowards(_level, target, Time.deltaTime * speed);
 
         if (_img != null)
         {
-            float a = maxAlpha * _level * _level * _boost * (1f - SS(0.75f, 1f, _thaw));
+            float a = maxAlpha * _level * _level;
             _img.color = new Color(frostColor.r, frostColor.g, frostColor.b, Mathf.Clamp01(a));
-            SetFrostZoom(_thaw);
         }
 
-        // ★1203 冰晶殘留
-        if (windScars) UpdateWindScars(on);
-        else HideScars();
-    }
-
-    // ═══════════════════════ ★1203 冰晶殘留 ═══════════════════════
-
-    private void UpdateWindScars(bool on)
-    {
-        float dt = Time.deltaTime;
-
-        // 1. ★1204 被吹到幾次＝PlayerPetrification 的石化次數（被動石化才算；躲在岩壁後面、按 S 硬撐都不算，沿用原本的判定）。
-        //    次數變少（重生歸零）＝四個角全清、重新算。
-        int count = _pet != null ? _pet.currentPetrifyCount : 0;
-        if (count < _lastCount) ResetScarsAndFinal("石化次數歸零（重生）");
-        else for (int c = _lastCount + 1; c <= count; c++) RegisterHit(c);
-        _lastCount = count;
-
-        // 2. 霜退掉（她又能動）→ 等著的角一個一個留下來
-        if (_pendingScars > 0 && !on && Time.time >= _nextScarAt && _scarsShown < 4)
+        // ★1206 四角計數：第 i 次石化 → 第 i 個角結霜並留著；計數歸零（重生）→ 一起退掉
+        if (Screen.width != _lastW || Screen.height != _lastH) UpdateCornerSize();
+        _newestBoost = Mathf.MoveTowards(_newestBoost, passive ? newestCornerBoost : 1f, Time.deltaTime * 0.5f);
+        float grow = Time.deltaTime / Mathf.Max(0.05f, cornerGrowSeconds);
+        float clear = Time.deltaTime / Mathf.Max(0.05f, cornerClearSeconds);
+        for (int i = 0; i < CornerCount; i++)
         {
-            ShowScar(_scarsShown);
-            _scarsShown++;
-            _pendingScars--;
-            _nextScarAt = Time.time + Mathf.Max(0f, scarStaggerSeconds);
-        }
-
-        // 3. 角落的霜：霜從中間往四邊融的時候這一角慢慢留下來；留一陣子以後再往角落慢慢融掉（靠畫面中間那一側先融）
-        for (int i = 0; i < 4; i++)
-        {
-            RawImage img = _scarImg[i];
-            if (img == null || _scarT[i] < 0f) continue;
-            if (!img.gameObject.activeSelf) img.gameObject.SetActive(true);
-            float alpha, scale = 1f;
-            if (_scarT[i] < 1f)
-            {
-                _scarT[i] = Mathf.Min(1f, _scarT[i] + dt / Mathf.Max(0.05f, scarAppearSeconds));
-                float t = _scarT[i];
-                alpha = scarAlpha * t * t * (3f - 2f * t);
-            }
-            else if (scarsThawAway)
-            {
-                _scarAge[i] += dt;
-                float m = Mathf.Clamp01((_scarAge[i] - Mathf.Max(0f, scarHoldSeconds)) / Mathf.Max(0.05f, scarThawSeconds));
-                if (m >= 1f)
-                {
-                    _scarT[i] = -1f;
-                    img.gameObject.SetActive(false);
-                    Debug.Log($"❄️【冰晶殘留】{CornerNames[i]}角的霜融掉了。");
-                    continue;
-                }
-                scale = Mathf.Lerp(1f, 0.12f, SS(0f, 1f, m));   // 往角落縮（樞紐在角落）：靠畫面中間那一側先融
-                alpha = scarAlpha * (1f - SS(0.55f, 1f, m));
-            }
-            else alpha = scarAlpha;
-            img.color = new Color(frostColor.r, frostColor.g, frostColor.b, alpha);
-            img.rectTransform.localScale = new Vector3(scale, scale, 1f);
-        }
-
-        // 4. 第五次
-        UpdateFinal(on, dt);
-    }
-
-    private void RegisterHit(int c)
-    {
-        _hits = c;
-        int max = _pet != null ? Mathf.Max(1, _pet.maxPetrifyCount) : 5;
-        if (c >= max)   // 最後一次＝死：整片霜只剩變黑的她（之後交給荒原死亡套件；沒有套件就照原本黑屏重生、霜在黑幕裡退掉）
-        {
-            if (finalCover && _final == FinalPhase.None)
-            {
-                Debug.Log($"❄️【冰晶殘留】被風吹到第 {c} 次（{c}/{max}，死）：霜蓋滿整個畫面，只剩變黑的她。");
-                BeginFinal();
-            }
-            return;
-        }
-        int slot = c - 1;   // 第 1 次＝左上、第 2 次＝右上、第 3 次＝左下、第 4 次＝右下
-        if (slot >= 0 && slot < 4 && slot == _scarsShown + _pendingScars)
-        {
-            _pendingScars++;
-            EnsureScarTexture(slot);              // 她還僵著，先把貼圖做好，霜退掉時直接用
-            if (slot == 3 && finalCover) PrepareFinalTextures();
-            Debug.Log($"❄️【冰晶殘留】被風吹到第 {c} 次（{c}/{max}）：霜退掉時留在{CornerNames[slot]}角。");
-        }
-        else if (slot >= 4)
-        {
-            Debug.Log($"❄️【冰晶殘留】被風吹到第 {c} 次（{c}/{max}；四個角都滿了）。");
+            if (_corner[i] == null) continue;
+            bool lit = i < frosted;
+            _cLevel[i] = Mathf.MoveTowards(_cLevel[i], lit ? 1f : 0f, lit ? grow : clear);
+            float l = _cLevel[i];
+            float smooth = l * l * (3f - 2f * l);
+            float ca = cornerMaxAlpha * smooth * (i == frosted - 1 ? _newestBoost : 1f);
+            _corner[i].color = new Color(cornerFrostColor.r, cornerFrostColor.g, cornerFrostColor.b, Mathf.Clamp01(ca));
         }
     }
 
-    /// <summary>★1204 四個角、整片霜全部收掉，重新算（重生、死掉時）。</summary>
-    private void ResetScarsAndFinal(string why)
-    {
-        bool any = _scarsShown > 0 || _pendingScars > 0 || _final != FinalPhase.None;
-        for (int i = 0; i < 4; i++)
-        {
-            _scarT[i] = -1f;
-            _scarAge[i] = 0f;
-            if (_scarImg[i] != null)
-            {
-                _scarImg[i].gameObject.SetActive(false);
-                _scarImg[i].rectTransform.localScale = Vector3.one;
-            }
-        }
-        _scarsShown = 0;
-        _pendingScars = 0;
-        _hits = 0;
-        if (_final != FinalPhase.None) EndFinal();
-        if (any) Debug.Log($"❄️【冰晶殘留】{why}：四個角、整片霜清掉，重新算。");
-    }
+    /// <summary>★1206 合併（荒原死亡套件用）：四角計數版沒有「整片霜蓋滿、只剩黑色的她」那一段，回 -1；
+    /// 死亡套件就停一下，直接接滿屏的霜。</summary>
+    public static float BeginDeathCover() { return -1f; }
 
-    /// <summary>★1204（荒原死亡套件用）被風吹第五次死的那一刻：整片霜蓋滿、只剩黑色的她，蓋住不退。
-    /// 回傳還要幾秒才蓋滿；荒原沒有這層霜（BraceFrostFX）就回 -1。</summary>
-    public static float BeginDeathCover()
-    {
-        BraceFrostFX f = s_inst;
-        if (f == null || !f.isActiveAndEnabled) return -1f;
-        HoldForDeath = true;
-        if (!f.finalCover) return 0f;
-        if (f._final == FinalPhase.Releasing) f.EndFinal();
-        if (f._final == FinalPhase.None)
-        {
-            f.BeginFinal();
-            Debug.Log("❄️【冰晶殘留】死掉：霜蓋滿整個畫面，只剩變黑的她。");
-        }
-        return Mathf.Max(0f, 1f - f._finalLevel) * Mathf.Max(0.05f, f.finalRampSeconds);
-    }
-
-    /// <summary>★1204（荒原死亡套件用）在滿屏的霜底下收掉：整片霜、剪影、四個角、平常的霜都清掉，重新算。</summary>
+    /// <summary>★1206 合併（荒原死亡套件用）：滿屏的霜底下把硬撐的霜、四個角一次清掉。
+    /// 之後照石化次數重新算（重生或進兩個世界時次數歸零，四個角就不會再亮）。</summary>
     public static void ResetForDeath()
     {
-        HoldForDeath = false;
         BraceFrostFX f = s_inst;
         if (f == null) return;
-        f.ResetScarsAndFinal("死掉");
         f._level = 0f;
-        f._thaw = 0f;
-        f.SetFrostZoom(0f);
+        f._newestBoost = 1f;
         if (f._img != null) f._img.color = new Color(f.frostColor.r, f.frostColor.g, f.frostColor.b, 0f);
-        f._lastCount = f._pet != null ? f._pet.currentPetrifyCount : 0;
-    }
-
-    private void ShowScar(int i)
-    {
-        if (i < 0 || i > 3 || _scarImg[i] == null) return;
-        EnsureScarTexture(i);
-        _scarImg[i].texture = _scarTex[i];
-        _scarT[i] = 0f;
-        _scarAge[i] = 0f;
-        _scarImg[i].rectTransform.localScale = Vector3.one;
-        _scarImg[i].color = new Color(frostColor.r, frostColor.g, frostColor.b, 0f);
-        _scarImg[i].gameObject.SetActive(true);
-        Debug.Log($"❄️【冰晶殘留】霜退了，{CornerNames[i]}角的霜留下來（{i + 1}／4）。");
-    }
-
-    private void HideScars()
-    {
-        for (int i = 0; i < 4; i++)
-            if (_scarImg[i] != null && _scarImg[i].gameObject.activeSelf) _scarImg[i].gameObject.SetActive(false);
-        if (_final != FinalPhase.None) EndFinal();
-    }
-
-    private void EnsureScarTexture(int i)
-    {
-        if (i >= 0 && i < 4 && _scarTex[i] == null) _scarTex[i] = BuildCornerFromFrost(i);
-    }
-
-    private void PrepareFinalTextures()
-    {
-        if (_coverTex == null) { _coverTex = BuildCoverFill(); if (_coverImg != null) _coverImg.texture = _coverTex; }
-    }
-
-    // ── 第五次：整片霜＋剪影 ──
-
-    private void BeginFinal()
-    {
-        PrepareFinalTextures();
-        UpdateCoverThaw(-1f);   // 整片蓋滿（上一次融過的話重設）
-        _final = FinalPhase.Rising;
-        _finalLevel = 0f;
-        _finalHold = 0f;
-        _finalThaw = 0f;
-        BeginFigure();
-    }
-
-    private void UpdateFinal(bool on, float dt)
-    {
-        switch (_final)
+        for (int i = 0; i < CornerCount; i++)
         {
-            case FinalPhase.Rising:
-                _finalHold += dt;
-                _finalLevel = Mathf.MoveTowards(_finalLevel, 1f, dt / Mathf.Max(0.05f, finalRampSeconds));
-                if (PlayerRespawnSystem.IsAnyRespawning && !HoldForDeath) StartFinalRelease();
-                else if (_finalLevel >= 1f) _final = FinalPhase.Holding;
-                break;
-            case FinalPhase.Holding:
-                _finalHold += dt;
-                if (!HoldForDeath && (PlayerRespawnSystem.IsAnyRespawning || (!on && _finalHold >= finalMinHoldSeconds))) StartFinalRelease();
-                break;
-            case FinalPhase.Releasing:
-                if (slowThaw)
-                {
-                    _finalThaw = Mathf.MoveTowards(_finalThaw, 1f, dt / Mathf.Max(0.05f, finalReleaseSeconds));
-                    if (_finalThaw >= 1f) { EndFinal(); return; }
-                }
-                else
-                {
-                    _finalLevel = Mathf.MoveTowards(_finalLevel, 0f, dt / Mathf.Max(0.05f, finalReleaseSeconds));
-                    if (_finalLevel <= 0f) { EndFinal(); return; }
-                }
-                break;
-            default:
-                return;
+            f._cLevel[i] = 0f;
+            if (f._corner[i] != null) f._corner[i].color = new Color(f.cornerFrostColor.r, f.cornerFrostColor.g, f.cornerFrostColor.b, 0f);
         }
-        ApplyFinalVisuals();
     }
 
-    private void StartFinalRelease()
-    {
-        if (_final == FinalPhase.Releasing) return;
-        _final = FinalPhase.Releasing;
-        Debug.Log(slowThaw ? $"❄️【冰晶殘留】她能動了：整片霜從畫面中間先融、往四邊退（{finalReleaseSeconds:F1} 秒）。"
-                           : "❄️【冰晶殘留】她能動了：整片霜退掉。");
-    }
+    // ★1206 角落霜貼圖的程序化生成（確定性、不用外部素材；所有像素尺寸常數都是照 512 調的）
+    private const int CornerTexSize = 512;
 
-    private void EndFinal()
+    /// <summary>
+    /// 角落霜塊（★1206 美術要求：冰藍底霧＋白色冰晶紋路，像窗玻璃上的霜從角落長出來）。
+    /// 貼圖的左下角（u=v=0）是角落，半徑 r 以貼圖邊長為 1；只畫這一張，其他三角用 RawImage.uvRect 的負寬／負高翻出來。
+    /// 組成：①冰藍霧（柔和放射）②脊狀多層噪聲的細冰紋（ridged fbm）③從角落長出的羊齒狀冰枝（含側枝）④稀疏亮點。
+    /// 外緣用長尾平滑淡出（r 0.30→0.95，再平方），r≥0.95 一定全透明，所以貼圖邊緣沒有方塊切邊。
+    /// 注意：RGB 會再乘 RawImage.color（cornerFrostColor），所以「白」的上限就是 cornerFrostColor 本身。
+    /// </summary>
+    private static Texture2D BuildCornerFrost(int size)
     {
-        _final = FinalPhase.None;
-        _finalLevel = 0f;
-        _finalThaw = 0f;
-        _level = 0f;           // 平常那層霜跟著一起融完了，不要再融一次
-        _thaw = 0f;
-        SetFrostZoom(0f);
-        EndFigure();
-        if (_coverImg != null) _coverImg.gameObject.SetActive(false);
-        if (_figImg != null) _figImg.gameObject.SetActive(false);
-    }
+        const int S = CornerTexSize;
+        Texture2D tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+        tex.name = "Procedural_FrostCorner";
+        tex.hideFlags = HideFlags.HideAndDontSave;
+        tex.wrapMode = TextureWrapMode.Clamp;
 
-    private void ApplyFinalVisuals()
-    {
-        bool figShown = _figOk && _figImg != null && _figRT != null;
-        float coverMax = (figShown || _figChecking) ? finalCoverAlpha : Mathf.Min(finalCoverAlpha, 0.8f);   // 沒有剪影時霜淡一點，讓她透出來
+        // 冰枝與亮點先畫在兩張浮點圖上（取最大值合成）
+        float[] spikes = new float[S * S];
+        float[] spark = new float[S * S];
+        uint rng = unchecked(1206u * 2654435761u);
 
-        if (_final == FinalPhase.Releasing && slowThaw)
+        // 羊齒狀冰枝：從角落往外、略微彎曲，沿途長出 ±50~70 度的側枝（最多兩層）
+        const int spikeCount = 11;
+        for (int i = 0; i < spikeCount; i++)
         {
-            // 她能動了：從畫面中間先融開，一圈一圈往四邊退；融到邊上時，四邊那層霜也一起往外推出去；融到她身上她才從黑色變回來
-            float p = _finalThaw;
-            float rho = Mathf.Lerp(-ThawSoftEdge, _coverMaxDist + ThawSoftEdge, p);
-            UpdateCoverThaw(rho);
-            if (_coverImg != null)
+            float th = (i + RngRange(ref rng, 0.1f, 0.9f)) / spikeCount * (Mathf.PI * 0.5f);
+            float len = S * RngRange(ref rng, 0.45f, 0.85f);
+            float w = RngRange(ref rng, 1.5f, 2.1f);
+            float inten = RngRange(ref rng, 0.8f, 1.0f);
+            GrowFrostBranch(spikes, ref rng, 0f, 0f, th, len, w, inten, 0);
+        }
+
+        // 稀疏亮點：偏向角落、越遠越稀；少數幾顆帶小十字閃光
+        int placed = 0, tries = 0;
+        while (placed < 150 && tries < 2000)
+        {
+            tries++;
+            float px = RngRange(ref rng, 0f, S), py = RngRange(ref rng, 0f, S);
+            float pr = Mathf.Sqrt(px * px + py * py) / S;
+            if (pr > 0.8f || RngNext(ref rng) > Mathf.Pow(1f - pr / 0.8f, 0.8f)) continue;
+            float sz = RngRange(ref rng, 0.9f, 1.6f), br = RngRange(ref rng, 0.6f, 1.0f);
+            DrawFrostSeg(spark, S, px, py, px, py, sz, br);
+            if (br > 0.9f)
             {
-                if (!_coverImg.gameObject.activeSelf) _coverImg.gameObject.SetActive(true);
-                _coverImg.color = new Color(frostColor.r, frostColor.g, frostColor.b, coverMax);
+                DrawFrostSeg(spark, S, px - 3f, py, px + 3f, py, 0.6f, br * 0.7f);
+                DrawFrostSeg(spark, S, px, py - 3f, px, py + 3f, 0.6f, br * 0.7f);
             }
-            if (_img != null)
+            placed++;
+        }
+
+        Color32[] px32 = new Color32[S * S];
+        for (int y = 0; y < S; y++)
+        {
+            float v = (y + 0.5f) / S;      // 0＝底（角落）
+            for (int x = 0; x < S; x++)
             {
-                float ea = 1f - SS(0.85f, 1f, p);
-                if (ea > _img.color.a) _img.color = new Color(frostColor.r, frostColor.g, frostColor.b, ea);
-                SetFrostZoom(SS(0.45f, 1f, p));
-            }
-            if (_figImg != null)
-            {
-                if (_figImg.gameObject.activeSelf != figShown) _figImg.gameObject.SetActive(figShown);
-                if (figShown)
+                float u = (x + 0.5f) / S;   // 0＝左（角落）
+                // 輕微扭曲座標，讓外緣與紋路不是死板的圓
+                float wu = u + FrostNoise(u * 3f + 11.3f, v * 3f + 5.7f, 1) * 0.05f;
+                float wv = v + FrostNoise(u * 3f + 31.1f, v * 3f + 17.9f, 2) * 0.05f;
+                float r = Mathf.Sqrt(wu * wu + wv * wv);
+                float f = 1f - FrostSmoothStep(0.30f, 0.95f, r);
+                float fade = f * f;                 // r≥0.95 → 0；扭曲最多 ±0.035，貼圖邊（u 或 v＝1）必定 r≥0.965 → 全透明
+                int idx = y * S + x;
+                if (fade <= 0f)
                 {
-                    float d = HerScreenDist();
-                    float f = d < 0f ? 1f - SS(0.3f, 0.7f, p) : SS(rho - ThawSoftEdge, rho + ThawSoftEdge, d);
-                    _figImg.color = new Color(figureColor.r, figureColor.g, figureColor.b, figureColor.a * f);
+                    px32[idx] = new Color32(179, 224, 255, 0);
+                    continue;
                 }
+                float inner = 1f - FrostSmoothStep(0f, 0.5f, r);
+
+                // ① 冰藍底霧
+                float nl = Mathf.Clamp01(0.5f + FrostNoise(u * 4f + 3.3f, v * 4f + 9.1f, 3) * 0.9f);
+                float haze = 0.30f + 0.16f * nl;
+
+                // ② 脊狀細冰紋（3 層 ridged noise，指數 7 讓線很細）
+                float veins = 0f, amp = 1f, tot = 0f, freq = 6f;
+                for (int o = 0; o < 3; o++)
+                {
+                    float g = FrostNoise(wu * freq + 7.7f * o, wv * freq + 3.1f * o, 10 + o);
+                    float ridge = Mathf.Clamp01(1f - Mathf.Abs(g) * 2.4f);
+                    veins += amp * Mathf.Pow(ridge, 7f);
+                    tot += amp;
+                    amp *= 0.55f; freq *= 2.1f;
+                }
+                veins = Mathf.Clamp01(veins / tot * 1.7f) * (1f - FrostSmoothStep(0.35f, 0.85f, r));
+
+                // 合成：霧＋冰紋＋冰枝＋亮點，整體乘上放射長尾
+                float a = Mathf.Clamp01(haze + veins * 0.60f + spikes[idx] * 1.0f + spark[idx] * 0.9f) * fade;
+                // 冰紋／冰枝／亮點往白推，霧留冰藍
+                float white = Mathf.Clamp01(veins * 1.1f + spikes[idx] * 1.3f + spark[idx] * 1.5f + 0.25f * inner * inner);
+                float rr = 0.70f + (1f - 0.70f) * white;
+                float gg = 0.88f + (1f - 0.88f) * white;
+                px32[idx] = new Color32(
+                    (byte)Mathf.RoundToInt(255f * rr),
+                    (byte)Mathf.RoundToInt(255f * gg),
+                    255,
+                    (byte)Mathf.RoundToInt(255f * a));
             }
-            return;
         }
+        tex.SetPixels32(px32);
+        tex.Apply();
+        return tex;
+    }
 
-        // 結冰：原本那層霜先加到最深（四邊），中間再跟著蓋滿（slowThaw 取消時，退的時候反過來：中間先淡、四邊最後）
-        float edge = SS(0f, 0.5f, _finalLevel);
-        float fill = SS(0.3f, 1f, _finalLevel);
-        if (_img != null)
+    // ---- 角落霜貼圖用的小工具（確定性：自帶雜湊與 xorshift，不依賴 UnityEngine.Random 狀態）----
+
+    private static float RngNext(ref uint s)
+    {
+        s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+        return (s & 0xFFFFFFu) / 16777216f;
+    }
+
+    private static float RngRange(ref uint s, float a, float b) { return a + (b - a) * RngNext(ref s); }
+
+    private static float FrostSmoothStep(float a, float b, float x)
+    {
+        float t = Mathf.Clamp01((x - a) / (b - a));
+        return t * t * (3f - 2f * t);
+    }
+
+    private static uint FrostHash(int xi, int yi, int seed)
+    {
+        unchecked
         {
-            if (edge > _img.color.a) _img.color = new Color(frostColor.r, frostColor.g, frostColor.b, edge);
-            SetFrostZoom(0f);
-        }
-        if (_coverImg != null)
-        {
-            if (!_coverImg.gameObject.activeSelf) _coverImg.gameObject.SetActive(true);
-            _coverImg.color = new Color(frostColor.r, frostColor.g, frostColor.b, coverMax * fill);
-        }
-        if (_figImg != null)
-        {
-            if (_figImg.gameObject.activeSelf != figShown) _figImg.gameObject.SetActive(figShown);
-            if (figShown) _figImg.color = new Color(figureColor.r, figureColor.g, figureColor.b, figureColor.a * fill);
+            uint h = ((uint)xi * 0x27d4eb2du) ^ ((uint)yi * 0x165667b1u) ^ ((uint)seed * 0x9e3779b1u);
+            h ^= h >> 15; h *= 0x85ebca6bu; h ^= h >> 13; h *= 0xc2b2ae35u; h ^= h >> 16;
+            return h;
         }
     }
 
-    /// <summary>★1203 她（模型的中心）離畫面中間多遠：以畫面高為 1，跟整片霜融開的半徑同一個量法。算不出來回 -1。</summary>
-    private float HerScreenDist()
+    /// <summary>2D 梯度噪聲，值域約 -0.7～0.7（自己實作，確定性、不走原生呼叫）。</summary>
+    private static float FrostNoise(float x, float y, int seed)
     {
-        if (_pet == null) return -1f;
-        Vector3 c = _pet.transform.position;
-        bool any = false;
-        Bounds b = new Bounds();
-        for (int i = 0; i < _figRends.Count; i++)
-        {
-            Renderer r = _figRends[i];
-            if (r == null) continue;
-            if (!any) { b = r.bounds; any = true; }
-            else b.Encapsulate(r.bounds);
-        }
-        if (any) c = b.center;
-        float vx, vy;
-        if (_capValid)   // 用主鏡頭上一次真正畫的位置（跟剪影同一個）
-        {
-            Vector3 cs = _capView.MultiplyPoint(c);
-            Vector4 cp = _capProj * new Vector4(cs.x, cs.y, cs.z, 1f);
-            if (cp.w <= 0f) return -1f;
-            vx = cp.x / cp.w * 0.5f + 0.5f;
-            vy = cp.y / cp.w * 0.5f + 0.5f;
-        }
-        else
-        {
-            Camera main = _figMain != null ? _figMain : Camera.main;
-            if (main == null) return -1f;
-            Vector3 v = main.WorldToViewportPoint(c);
-            if (v.z <= 0f) return -1f;
-            vx = v.x;
-            vy = v.y;
-        }
-        float dx = (vx - 0.5f) * _coverAspect, dy = vy - 0.5f;
-        return Mathf.Sqrt(dx * dx + dy * dy);
+        int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y);
+        float fx = x - ix, fy = y - iy;
+        float n00 = FrostGrad(ix, iy, seed, fx, fy);
+        float n10 = FrostGrad(ix + 1, iy, seed, fx - 1f, fy);
+        float n01 = FrostGrad(ix, iy + 1, seed, fx, fy - 1f);
+        float n11 = FrostGrad(ix + 1, iy + 1, seed, fx - 1f, fy - 1f);
+        float sx = fx * fx * fx * (fx * (fx * 6f - 15f) + 10f);
+        float sy = fy * fy * fy * (fy * (fy * 6f - 15f) + 10f);
+        return (n00 + (n10 - n00) * sx) * (1f - sy) + (n01 + (n11 - n01) * sx) * sy;
     }
 
-    // ── 剪影：只拍她的鏡頭 ──
-
-    private void BeginFigure()
+    private static float FrostGrad(int ix, int iy, int seed, float dx, float dy)
     {
-        EndFigure();
-        _figOk = false;
-        _figChecking = false;
-        Camera main = Camera.main;
-        if (main == null || _pet == null || _figImg == null)
-        {
-            Debug.LogWarning("❄️【冰晶殘留】找不到主鏡頭或她，第五次不畫剪影（霜淡一點讓她透出來）。");
-            return;
-        }
-
-        // 只拿她的模型（SkinnedMeshRenderer）；身上有碰撞體的物件不碰，免得動到物理判定
-        foreach (SkinnedMeshRenderer r in _pet.GetComponentsInChildren<SkinnedMeshRenderer>(false))
-        {
-            if (r == null || !r.enabled) continue;
-            GameObject g = r.gameObject;
-            if (g.GetComponent<Collider>() != null || _figGos.Contains(g)) continue;
-            _figGos.Add(g);
-            _figLayers.Add(g.layer);
-            _figRends.Add(r);
-        }
-        if (_figGos.Count == 0)
-        {
-            Debug.LogWarning("❄️【冰晶殘留】她身上找不到可以畫剪影的模型，第五次不畫剪影。");
-            return;
-        }
-
-        int pw = Mathf.Max(64, main.pixelWidth), ph = Mathf.Max(64, main.pixelHeight);
-        if (figureMaxWidth > 64 && pw > figureMaxWidth)
-        {
-            ph = Mathf.Max(64, Mathf.RoundToInt(ph * (figureMaxWidth / (float)pw)));
-            pw = figureMaxWidth;
-        }
-        _figRT = new RenderTexture(pw, ph, 24, RenderTextureFormat.ARGB32);
-        _figRT.name = "FrostFigureRT (自動生成)";
-        _figRT.antiAliasing = 1;
-        _figRT.Create();
-
-        GameObject cg = new GameObject("FrostFigureCam (自動生成)");
-        _figCam = cg.AddComponent<Camera>();
-        _figCam.clearFlags = CameraClearFlags.SolidColor;
-        _figCam.backgroundColor = new Color(0f, 0f, 0f, 0f);
-        _figCam.cullingMask = 1 << figureLayer;
-        _figCam.allowHDR = false;          // HDR 的中間貼圖沒有透明度，剪影會變成整片
-        _figCam.allowMSAA = false;
-        _figCam.useOcclusionCulling = false;
-        _figCam.depth = main.depth - 1f;   // 在主鏡頭之前畫（主鏡頭仍是最後一台），用上一格主鏡頭的位置
-        _figCam.targetTexture = _figRT;
-        UniversalAdditionalCameraData ud = _figCam.GetUniversalAdditionalCameraData();
-        if (ud != null)
-        {
-            ud.renderType = CameraRenderType.Base;
-            ud.renderPostProcessing = false;
-            ud.renderShadows = false;
-            ud.antialiasing = AntialiasingMode.None;
-            ud.requiresColorOption = CameraOverrideOption.Off;
-            ud.requiresDepthOption = CameraOverrideOption.Off;
-        }
-
-        _figMain = main;
-        CaptureMainView(main);
-        ApplyCapturedView();
-        if (!_figSubscribed)
-        {
-            RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
-            _figSubscribed = true;
-        }
-        for (int i = 0; i < _figGos.Count; i++) _figGos[i].layer = figureLayer;
-
-        _figImg.texture = _figRT;
-        RectTransform rt = _figImg.rectTransform;
-        Rect vr = main.rect;
-        rt.anchorMin = new Vector2(vr.xMin, vr.yMin);
-        rt.anchorMax = new Vector2(vr.xMax, vr.yMax);
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
-
-        _figChecking = true;
-        StartCoroutine(CheckFigure(++_figSerial));
-        Debug.Log($"❄️【冰晶殘留】剪影鏡頭開了（{pw}×{ph}，她的模型 {_figGos.Count} 個暫時換到圖層 {figureLayer}）。");
+        float ang = (FrostHash(ix, iy, seed) & 0xFFFFFFu) / 16777216f * (Mathf.PI * 2f);
+        return Mathf.Cos(ang) * dx + Mathf.Sin(ang) * dy;
     }
 
-    private void EndFigure()
+    /// <summary>在浮點圖上畫一段高斯膠囊線（取最大值合成）。w＝線寬（像素），inten＝強度。</summary>
+    private static void DrawFrostSeg(float[] buf, int S, float x0, float y0, float x1, float y1, float w, float inten)
     {
-        if (_figSubscribed)
+        int pad = (int)(w * 3f) + 2;
+        int xa = Mathf.Max(0, (int)Mathf.Min(x0, x1) - pad), xb = Mathf.Min(S - 1, (int)Mathf.Max(x0, x1) + pad);
+        int ya = Mathf.Max(0, (int)Mathf.Min(y0, y1) - pad), yb = Mathf.Min(S - 1, (int)Mathf.Max(y0, y1) + pad);
+        if (xa > xb || ya > yb) return;
+        float dx = x1 - x0, dy = y1 - y0;
+        float l2 = dx * dx + dy * dy;
+        float inv = 1f / (w * w);
+        for (int y = ya; y <= yb; y++)
         {
-            RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
-            _figSubscribed = false;
-        }
-        for (int i = 0; i < _figGos.Count; i++)
-            if (_figGos[i] != null) _figGos[i].layer = _figLayers[i];
-        _figGos.Clear();
-        _figLayers.Clear();
-        _figRends.Clear();
-        if (_figCam != null)
-        {
-            _figCam.targetTexture = null;
-            Destroy(_figCam.gameObject);
-            _figCam = null;
-        }
-        if (_figRT != null)
-        {
-            _figRT.Release();
-            Destroy(_figRT);
-            _figRT = null;
-        }
-        if (_figImg != null) _figImg.texture = null;
-        _figMain = null;
-        _capValid = false;
-        _figOk = false;
-        _figChecking = false;
-    }
-
-    /// <summary>主鏡頭開始畫的時候記下它真正用的位置與鏡頭（Cinemachine 邊界、緊張時鏡頭拉近都是這時候才改的）；
-    /// 剪影鏡頭開始畫的時候套上去。剪影鏡頭排在主鏡頭前面，所以用的是上一格的主鏡頭（她僵著，看不出差別）。</summary>
-    private void OnBeginCameraRendering(ScriptableRenderContext ctx, Camera cam)
-    {
-        if (cam == null) return;
-        if (cam == _figMain) CaptureMainView(cam);
-        else if (cam == _figCam && _capValid) ApplyCapturedView();
-    }
-
-    private void CaptureMainView(Camera cam)
-    {
-        Transform t = cam.transform;
-        _capPos = t.position;
-        _capRot = t.rotation;
-        _capOrtho = cam.orthographic;
-        _capSize = cam.orthographicSize;
-        _capFov = cam.fieldOfView;
-        _capNear = cam.nearClipPlane;
-        _capFar = cam.farClipPlane;
-        _capAspect = cam.aspect;
-        _capView = cam.worldToCameraMatrix;
-        _capProj = cam.projectionMatrix;
-        _capValid = true;
-    }
-
-    private void ApplyCapturedView()
-    {
-        if (_figCam == null || !_capValid) return;
-        _figCam.transform.SetPositionAndRotation(_capPos, _capRot);
-        _figCam.orthographic = _capOrtho;
-        _figCam.orthographicSize = _capSize;
-        _figCam.fieldOfView = _capFov;
-        _figCam.nearClipPlane = _capNear;
-        _figCam.farClipPlane = _capFar;
-        _figCam.aspect = _capAspect;
-        _figCam.worldToCameraMatrix = _capView;
-        _figCam.projectionMatrix = _capProj;
-    }
-
-    /// <summary>剪影畫出來後檢查一次：有她、而且背景是透明的才用；不然退回「不畫剪影、霜淡一點」。</summary>
-    private IEnumerator CheckFigure(int serial)
-    {
-        yield return null;
-        yield return null;
-        yield return new WaitForEndOfFrame();
-        if (serial != _figSerial || _figRT == null) yield break;
-
-        int solid = 0, total = 0;
-        RenderTexture prev = RenderTexture.active;
-        Texture2D t = null;
-        try
-        {
-            t = new Texture2D(_figRT.width, _figRT.height, TextureFormat.RGBA32, false);
-            RenderTexture.active = _figRT;
-            t.ReadPixels(new Rect(0, 0, _figRT.width, _figRT.height), 0, 0, false);
-            Color32[] px = t.GetPixels32();
-            total = px.Length;
-            for (int i = 0; i < px.Length; i++) if (px[i].a > 127) solid++;
-        }
-        catch (System.Exception e)
-        {
-            Debug.LogWarning("❄️【冰晶殘留】剪影檢查失敗：" + e.Message);
-            solid = 0;
-        }
-        finally
-        {
-            RenderTexture.active = prev;
-            if (t != null) Destroy(t);
-        }
-
-        float frac = total > 0 ? solid / (float)total : 0f;
-        _figOk = solid >= 20 && frac < 0.3f;
-        _figChecking = false;
-        if (_figOk)
-            Debug.Log($"❄️【冰晶殘留】剪影檢查通過（她占畫面 {frac * 100f:F2}%）。");
-        else
-        {
-            Debug.LogWarning($"❄️【冰晶殘留】剪影畫不出來（不透明像素 {solid}／{total}），改成不畫剪影、霜淡一點讓她透出來。");
-            EndFigure();
+            float fy = y + 0.5f;
+            for (int x = xa; x <= xb; x++)
+            {
+                float fx = x + 0.5f;
+                float t = l2 > 1e-6f ? Mathf.Clamp01(((fx - x0) * dx + (fy - y0) * dy) / l2) : 0f;
+                float ex = fx - (x0 + dx * t), ey = fy - (y0 + dy * t);
+                float val = inten * Mathf.Exp(-(ex * ex + ey * ey) * inv);
+                int i = y * S + x;
+                if (val > buf[i]) buf[i] = val;
+            }
         }
     }
 
-    // ── 版面 ──
-
-    private void BuildScarLayers()
+    /// <summary>從 (x,y) 沿 theta 長出一條冰枝（漸細、漸弱、略彎），途中隨機長側枝（depth 0 主枝、1 側枝、2 小枝）。</summary>
+    private static void GrowFrostBranch(float[] buf, ref uint rng, float x, float y, float theta, float length, float w, float inten, int depth)
     {
-        // 四個角：每個角的貼圖就是畫面上那一角的樣子（截原本那層霜的那一角），方向跟畫面一樣，不用翻
-        Vector2[] pivots = { new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(1f, 0f) };
-        float sx = ScarSizeX, sy = ScarSizeY;
-        for (int i = 0; i < 4; i++)
+        const int S = CornerTexSize;
+        const float step = 5f;
+        int n = (int)(length / step);
+        for (int i = 0; i < n; i++)
         {
-            RawImage img = MakeLayer("Scar_" + CornerNames[i]);
-            RectTransform rt = img.rectTransform;
-            Vector2 p = pivots[i];
-            rt.anchorMin = new Vector2(p.x > 0.5f ? 1f - sx : 0f, p.y > 0.5f ? 1f - sy : 0f);
-            rt.anchorMax = new Vector2(p.x > 0.5f ? 1f : sx, p.y > 0.5f ? 1f : sy);
-            rt.pivot = p;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-            img.uvRect = new Rect(0f, 0f, 1f, 1f);
-            _scarImg[i] = img;
+            float s = i / (float)Mathf.Max(1, n);
+            float taper = 1f - 0.75f * s;
+            theta += (RngNext(ref rng) - 0.5f) * 0.16f;
+            float nx = x + Mathf.Cos(theta) * step, ny = y + Mathf.Sin(theta) * step;
+            if (Mathf.Sqrt(nx * nx + ny * ny) > 0.93f * S) break;
+            DrawFrostSeg(buf, S, x, y, nx, ny, w * (0.55f + 0.45f * taper), inten * (0.4f + 0.6f * taper));
+            if (depth < 2 && s > 0.06f && s < 0.9f && RngNext(ref rng) < (depth == 0 ? 0.20f : 0.12f))
+            {
+                float side = RngNext(ref rng) < 0.5f ? 1f : -1f;
+                float bt = theta + side * RngRange(ref rng, 0.85f, 1.2f);
+                float bl = length * RngRange(ref rng, 0.16f, 0.34f) * (1f - 0.6f * s);
+                GrowFrostBranch(buf, ref rng, nx, ny, bt, bl, w * 0.72f, inten * 0.8f, depth + 1);
+            }
+            x = nx; y = ny;
         }
-        _coverImg = MakeLayer("FinalCover");
-        StretchFull(_coverImg.rectTransform);
-        _figImg = MakeLayer("FinalFigure");
-        StretchFull(_figImg.rectTransform);
-    }
-
-    private RawImage MakeLayer(string name)
-    {
-        GameObject g = new GameObject(name);
-        g.transform.SetParent(transform, false);
-        RawImage img = g.AddComponent<RawImage>();
-        img.raycastTarget = false;
-        img.color = new Color(1f, 1f, 1f, 0f);
-        g.SetActive(false);
-        return img;
-    }
-
-    private static void StretchFull(RectTransform rt)
-    {
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
     }
 
     /// <summary>邊緣結霜：中央透明，往四角越來越白，加一點不規則的霜紋。</summary>
@@ -824,210 +427,11 @@ public class BraceFrostFX : MonoBehaviour
         return tex;
     }
 
-    // ═══════════════════════ ★1203 截原本那層霜的角落 ═══════════════════════
-
-    private const int CornerW = 384, CornerH = 288;   // 跟角落區塊差不多同比例（畫面 42%×56% 在 16:9 上約 4:3）
-
-    private float ScarSizeX { get { return Mathf.Clamp(scarSize.x, 0.05f, 0.5f); } }
-    private float ScarSizeY { get { return Mathf.Clamp(scarSize.y, 0.05f, 0.6f); } }
-
-    private static float SS(float e0, float e1, float x)
-    {
-        float t = Mathf.Clamp01((x - e0) / (e1 - e0));
-        return t * t * (3f - 2f * t);
-    }
-
-    /// <summary>原本那層霜（_tex，整張拉滿畫面）在畫面座標 (u,v)（0～1，原點左下）的透明度；雙線性取樣，跟畫面上看到的一樣。</summary>
-    private float FrostAlphaAt(float u, float v)
-    {
-        if (_tex == null) return 0f;
-        if (_frostPx == null) _frostPx = _tex.GetPixels32();
-        int w = _tex.width, h = _tex.height;
-        float fx = Mathf.Clamp(u * w - 0.5f, 0f, w - 1f), fy = Mathf.Clamp(v * h - 0.5f, 0f, h - 1f);
-        int x0 = (int)fx, y0 = (int)fy;
-        int x1 = Mathf.Min(x0 + 1, w - 1), y1 = Mathf.Min(y0 + 1, h - 1);
-        float tx = fx - x0, ty = fy - y0;
-        float a0 = Mathf.Lerp(_frostPx[y0 * w + x0].a, _frostPx[y0 * w + x1].a, tx);
-        float a1 = Mathf.Lerp(_frostPx[y1 * w + x0].a, _frostPx[y1 * w + x1].a, tx);
-        return Mathf.Lerp(a0, a1, ty) / 255f;
-    }
-
-    /// <summary>
-    /// 一個角留下來的霜：截原本那層霜的那一角（以畫面角落為中心放大 scarCropZoom 倍），不另外畫冰晶。
-    /// 越靠近角落越深（scarDeepen）；越靠近畫面中心越模糊（scarBlurTexels）、越透明，到區塊邊緣淡到 0（不會有切邊）。
-    /// 貼圖方向跟畫面一樣（左下是 (0,0)），直接貼在那一角。
-    /// </summary>
-    private Texture2D BuildCornerFromFrost(int i)
-    {
-        bool right = i == 1 || i == 3, top = i == 0 || i == 1;
-        float sx = ScarSizeX, sy = ScarSizeY;
-        float zoom = Mathf.Max(1f, scarCropZoom);
-        float deepen = Mathf.Clamp(scarDeepen, 0.2f, 1f);
-        float cu = right ? 1f : 0f, cv = top ? 1f : 0f;   // 畫面的那個角
-        const int W = CornerW, H = CornerH;
-        int n = W * H;
-        float[] a = new float[n];
-        float[] dist = new float[n];
-        for (int y = 0; y < H; y++)
-        {
-            float fy = (y + 0.5f) / H;
-            float dv = top ? 1f - fy : fy;               // 0＝畫面的上／下緣，1＝區塊靠畫面中心的那一邊
-            float sv = top ? 1f - dv * sy : dv * sy;     // 這一格在畫面上的位置
-            for (int x = 0; x < W; x++)
-            {
-                float fx = (x + 0.5f) / W;
-                float du = right ? 1f - fx : fx;
-                float su = right ? 1f - du * sx : du * sx;
-                float f = FrostAlphaAt(cu + (su - cu) / zoom, cv + (sv - cv) / zoom);
-                int k = y * W + x;
-                a[k] = deepen < 0.999f ? Mathf.Pow(f, deepen) : f;
-                dist[k] = Mathf.Sqrt(du * du + dv * dv);   // 0＝角落，1 以上＝靠畫面中心
-            }
-        }
-        float[] blur = BoxBlur(a, W, H, scarBlurTexels, 2);
-        Color32[] px = new Color32[n];
-        for (int k = 0; k < n; k++)
-        {
-            float d = dist[k];
-            float v = Mathf.Lerp(a[k], blur[k], SS(0f, 0.9f, d)) * (1f - SS(0.18f, 1f, d));
-            px[k] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(v)));
-        }
-        return MakeTexture(W, H, px, "FrostCorner_" + CornerNames[i]);
-    }
-
-    /// <summary>方框模糊（橫、直各一次算一輪），邊緣用最邊上的值。r＝半徑（格）。</summary>
-    private static float[] BoxBlur(float[] src, int w, int h, int r, int passes)
-    {
-        float[] a = (float[])src.Clone();
-        if (r <= 0 || passes <= 0) return a;
-        float[] b = new float[a.Length];
-        float inv = 1f / (2 * r + 1);
-        for (int p = 0; p < passes; p++)
-        {
-            for (int y = 0; y < h; y++)
-            {
-                int row = y * w;
-                float sum = 0f;
-                for (int k = -r; k <= r; k++) sum += a[row + Mathf.Clamp(k, 0, w - 1)];
-                for (int x = 0; x < w; x++)
-                {
-                    b[row + x] = sum * inv;
-                    sum += a[row + Mathf.Min(x + r + 1, w - 1)] - a[row + Mathf.Max(x - r, 0)];
-                }
-            }
-            for (int x = 0; x < w; x++)
-            {
-                float sum = 0f;
-                for (int k = -r; k <= r; k++) sum += b[Mathf.Clamp(k, 0, h - 1) * w + x];
-                for (int y = 0; y < h; y++)
-                {
-                    a[y * w + x] = sum * inv;
-                    sum += b[Mathf.Min(y + r + 1, h - 1) * w + x] - b[Mathf.Max(y - r, 0) * w + x];
-                }
-            }
-        }
-        return a;
-    }
-
-    // ═══════════════════════ ★1203 霜慢慢融（從畫面中間先融、往四邊退） ═══════════════════════
-
-    private const float FrostClearZoom = 0.36f;   // 原本那層霜在中心 0.38 以內是透明的：只看中間 0.36＝整個畫面都融了
-    private const float ThawSoftEdge = 0.07f;     // 第五次融開的那一圈邊有多軟（以畫面高為 1）
-
-    /// <summary>平常那層霜往外推：t＝0 原樣；t 越大，中間清掉的範圍越大，霜往四邊退，t＝1 整層推出畫面。</summary>
-    private void SetFrostZoom(float t)
-    {
-        if (_img == null) return;
-        float w = Mathf.Lerp(1f, FrostClearZoom, SS(0f, 1f, t));
-        _img.uvRect = new Rect(0.5f - w * 0.5f, 0.5f - w * 0.5f, w, w);
-    }
-
-    /// <summary>第五次的整片霜：離畫面中間 rho 以內的融掉（邊軟、帶一點霜紋），外面的還結著。rho＜0＝整片蓋滿。</summary>
-    private void UpdateCoverThaw(float rho)
-    {
-        if (_coverTex == null || _coverBase == null || _coverDist == null) return;
-        int n = _coverBase.Length;
-        if (_coverWork == null || _coverWork.Length != n) _coverWork = new Color32[n];
-        float lo = rho - ThawSoftEdge, inv = 1f / (2f * ThawSoftEdge);
-        for (int k = 0; k < n; k++)
-        {
-            float t = (_coverDist[k] - lo) * inv;
-            float m = t <= 0f ? 0f : (t >= 1f ? 1f : t * t * (3f - 2f * t));
-            _coverWork[k] = new Color32(255, 255, 255, (byte)(_coverBase[k] * m + 0.5f));
-        }
-        _coverTex.SetPixels32(_coverWork);
-        _coverTex.Apply(false);
-    }
-
-    /// <summary>
-    /// 第五次的整片霜：跟原本那層霜同一個霜紋（BuildVignette 同一組 Perlin 座標），只是中間也結滿，接近不透明。
-    /// 跟畫面同比例；順便記下每一格離畫面中間多遠（融的時候用）。
-    /// </summary>
-    private Texture2D BuildCoverFill()
-    {
-        float asp = ViewAspect();
-        const int W = 256;
-        int H = Mathf.Clamp(Mathf.RoundToInt(W / asp), 64, 256);
-        int n = W * H;
-        Color32[] px = new Color32[n];
-        _coverBase = new byte[n];
-        _coverDist = new float[n];
-        _coverAspect = asp;
-        float maxD = 0f;
-        for (int y = 0; y < H; y++)
-        {
-            float fv = (y + 0.5f) / H, v = fv * 2f - 1f;
-            for (int x = 0; x < W; x++)
-            {
-                float fu = (x + 0.5f) / W, u = fu * 2f - 1f;
-                float frost = Mathf.PerlinNoise(u * 6.3f + 3.1f, v * 6.3f + 7.7f);   // 霜紋（跟 BuildVignette 一樣）
-                byte a = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(0.82f + 0.36f * frost));
-                int k = y * W + x;
-                px[k] = new Color32(255, 255, 255, a);
-                _coverBase[k] = a;
-                float dx = (fu - 0.5f) * asp, dy = fv - 0.5f;
-                float d = Mathf.Sqrt(dx * dx + dy * dy) + 0.14f * (Mathf.PerlinNoise(u * 4.1f + 21.3f, v * 4.1f + 5.9f) - 0.5f);   // 融的邊不要是正圓
-                _coverDist[k] = d;
-                if (d > maxD) maxD = d;
-            }
-        }
-        _coverMaxDist = maxD;
-        return MakeTexture(W, H, px, "Procedural_FrostFill");
-    }
-
-    /// <summary>畫面寬高比（主鏡頭；拿不到就用螢幕）。</summary>
-    private static float ViewAspect()
-    {
-        Camera c = Camera.main;
-        if (c != null && c.pixelHeight > 0) return Mathf.Clamp(c.pixelWidth / (float)c.pixelHeight, 1f, 3f);
-        if (Screen.height > 0) return Mathf.Clamp(Screen.width / (float)Screen.height, 1f, 3f);
-        return 16f / 9f;
-    }
-
-    private static Texture2D MakeTexture(int w, int h, Color32[] px, string name)
-    {
-        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-        tex.name = name;
-        tex.hideFlags = HideFlags.HideAndDontSave;
-        tex.wrapMode = TextureWrapMode.Clamp;
-        tex.SetPixels32(px);
-        tex.Apply();
-        return tex;
-    }
-
-    private void OnDisable()
-    {
-        EndFigure();   // 她的圖層一定要換回去
-    }
-
     private void OnDestroy()
     {
         if (s_inst == this) s_inst = null;
-        HoldForDeath = false;
         Suppressed = false;
-        EndFigure();
         if (_tex != null) Destroy(_tex);
-        for (int i = 0; i < 4; i++) if (_scarTex[i] != null) Destroy(_scarTex[i]);
-        if (_coverTex != null) Destroy(_coverTex);
+        if (_cornerTex != null) Destroy(_cornerTex);
     }
 }

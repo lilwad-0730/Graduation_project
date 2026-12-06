@@ -50,6 +50,8 @@ public class MainMenuController : MonoBehaviour
         public GameObject go;
         public MenuSpriteHoverEffect hover;
         public System.Action activate;
+        public System.Func<Bounds?> bounds;   // 沒有 GameObject 的項目（繪本人物）自己給範圍
+        public System.Action<bool> select;   // ★1205 沒有 MenuSpriteHoverEffect 的項目（繼續）自己決定怎麼亮
     }
     private readonly System.Collections.Generic.List<Item> _items = new System.Collections.Generic.List<Item>();
     private int _kbIndex = -1;          // 鍵盤目前選到哪一個（-1＝沒用鍵盤）
@@ -75,6 +77,7 @@ public class MainMenuController : MonoBehaviour
         // 在選單初始化之前先清好上一輪的狀態（場景載入事件比 Awake 晚）
         GameFlow.EnterMainMenu();
         OwnsClicks = true;
+        MenuPage.Current = MenuPage.Kind.Main;
     }
 
     private void Start()
@@ -91,6 +94,57 @@ public class MainMenuController : MonoBehaviour
 
         BuildItems();
         ReportHealth();
+        MenuPadNavigator nav = gameObject.AddComponent<MenuPadNavigator>();   // ★1205 設定頁／名單頁的手把操作與提示
+        nav.Init(this);
+    }
+
+    public void PlaySelectSfx() { PlaySfx(selectSfx, 0.5f); }
+    public void PlayConfirmSfx() { PlaySfx(confirmSfx, 0.8f); }
+
+    /// <summary>現在選到的項目（沒選＝false）。手把提示要貼在它旁邊。</summary>
+    public bool TryGetSelectedBounds(out Bounds b)
+    {
+        b = default;
+        if (_kbIndex < 0 || _kbIndex >= _items.Count) return false;
+        if (_items[_kbIndex].bounds != null) { Bounds? ob = _items[_kbIndex].bounds(); if (ob.HasValue) { b = ob.Value; return true; } return false; }
+        GameObject go = _items[_kbIndex].go;
+        return go != null && go.activeInHierarchy && TryGetBounds(go, out b);
+    }
+
+    /// <summary>「繼續」按鈕有存檔才會出現、沒有就消失：跟著把它加進／移出可選的清單（排在最上面）。</summary>
+    private void SyncContinueItem()
+    {
+        SyncStoryItem();
+        ContinueMenuButton cb = ContinueMenuButton.Instance;
+        bool want = cb != null && cb.Visible;
+        int ci = _items.FindIndex(i => i.key == "continue");
+        if (want && ci < 0)
+        {
+            _items.Insert(0, new Item { key = "continue", go = cb.Frame, activate = cb.Activate, select = cb.SetSelected });
+            if (_kbIndex >= 0) _kbIndex++;
+        }
+        else if (!want && ci >= 0)
+        {
+            if (_items[ci].select != null) _items[ci].select(false);
+            _items.RemoveAt(ci);
+            if (_kbIndex == ci) _kbIndex = -1; else if (_kbIndex > ci) _kbIndex--;
+        }
+    }
+
+    /// <summary>★1205 右邊的人（繪本）：有位置、鏡頭在首頁時加到清單最後面，不能選就移掉。</summary>
+    private void SyncStoryItem()
+    {
+        MenuCharacterStoryBook sb = MenuCharacterStoryBook.Instance;
+        bool want = sb != null && sb.PadAvailable;
+        int si = _items.FindIndex(i => i.key == "story");
+        if (want && si < 0)
+            _items.Add(new Item { key = "story", activate = sb.PadActivate, select = sb.SetPadSelected, bounds = () => { Bounds sbb; return sb != null && sb.TryGetWorldBounds(out sbb) ? (Bounds?)sbb : null; } });
+        else if (!want && si >= 0)
+        {
+            if (_items[si].select != null) _items[si].select(false);
+            _items.RemoveAt(si);
+            if (_kbIndex == si) _kbIndex = -1; else if (_kbIndex > si) _kbIndex--;
+        }
     }
 
     /// <summary>
@@ -164,25 +218,27 @@ public class MainMenuController : MonoBehaviour
         InputHeartbeat();
 
         if (_items.Count == 0) return;
+        if (MenuPage.Current != MenuPage.Kind.Main) return;   // ★1205 在設定頁／名單頁時，上下確定交給 MenuPadNavigator，這裡不能再動主選單的選取
+        SyncContinueItem();
+
+        // ★1205 用手把時一進選單就停在第一項，提示才有地方貼（用滑鼠或鍵盤時不會自動選）
+        if (InputPrompt.IsPad && _kbIndex < 0 && !Input.GetMouseButton(0)) SetKeyboardSelection(0);
 
         // 滑鼠一動就把鍵盤選取的高亮收掉，避免畫面上同時有兩個被選中
-        if (_kbIndex >= 0 && (Mathf.Abs(Input.GetAxisRaw("Mouse X")) > 0.01f || Mathf.Abs(Input.GetAxisRaw("Mouse Y")) > 0.01f))
+        if (_kbIndex >= 0 && !InputPrompt.IsPad && (Mathf.Abs(Input.GetAxisRaw("Mouse X")) > 0.01f || Mathf.Abs(Input.GetAxisRaw("Mouse Y")) > 0.01f))
         {
             ClearKeyboardSelection();
         }
 
-        int padStep = PadInput.MenuStep;   // ★1115 手把：搖桿／十字鍵上下、A 確定、Start 返回
+        int padStep = PadInput.MenuStep;   // ★1115 手把：搖桿／十字鍵上下、A 或 Y 確定、Start 返回
         if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S) || padStep > 0) MoveSelection(+1);
         else if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) || padStep < 0) MoveSelection(-1);
-        else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space) || PadInput.JumpDown)
+        else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space) || PadInput.MenuConfirmDown)
         {
             if (_kbIndex < 0) MoveSelection(+1);   // 還沒選過就先選第一個，再按一次確定
             else ActivateSelected();
         }
-        else if (Input.GetKeyDown(KeyCode.Escape) || PadInput.BackDown)
-        {
-            if (_backFocus != null) _backFocus.Focus();
-        }
+        // ★1205 主選單首頁按返回不做事（原本會把鏡頭「返回」到不存在的上一頁）；設定頁／名單頁的返回由 MenuPadNavigator 處理
     }
 
     /// <summary>
@@ -307,13 +363,18 @@ public class MainMenuController : MonoBehaviour
         for (int i = 0; i < _items.Count; i++)
         {
             if (_items[i].hover != null) _items[i].hover.SetSelected(i == index);
+            if (_items[i].select != null) _items[i].select(i == index);
         }
         _kbIndex = index;
     }
 
     private void ClearKeyboardSelection()
     {
-        foreach (Item it in _items) if (it.hover != null) it.hover.SetSelected(false);
+        foreach (Item it in _items)
+        {
+            if (it.hover != null) it.hover.SetSelected(false);
+            if (it.select != null) it.select(false);
+        }
         _kbIndex = -1;
     }
 

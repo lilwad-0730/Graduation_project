@@ -3402,6 +3402,19 @@ MonoBehaviour:
   maxQueueWaitSeconds: 8
   useLegacyBehaviorType: 0
   hostileEyes: 1
+--- !u!134 &198517118
+PhysicsMaterial:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ' (Instance) (Instance) (Instance) (Instance)'
+  serializedVersion: 2
+  m_DynamicFriction: 0.6
+  m_StaticFriction: 0.6
+  m_Bounciness: 0
+  m_FrictionCombine: 0
+  m_BounceCombine: 0
 --- !u!1 &209746466 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 100124, guid: 0646ceebc81f52a4e8a676e94ab46092, type: 3}
@@ -8613,6 +8626,19 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 100124, guid: 0646ceebc81f52a4e8a676e94ab46092, type: 3}
   m_PrefabInstance: {fileID: 747983362}
   m_PrefabAsset: {fileID: 0}
+--- !u!134 &265520996
+PhysicsMaterial:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  serializedVersion: 2
+  m_DynamicFriction: 0.6
+  m_StaticFriction: 0.6
+  m_Bounciness: 0
+  m_FrictionCombine: 0
+  m_BounceCombine: 0
 --- !u!1001 &267584701
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -9517,13 +9543,13 @@ MonoBehaviour:
   desertWalkSpeedMultiplier: 0.9
   lengthenWind: 1
   windBlowSeconds: 3
-  windPauseSeconds: 4.5
+  windPauseSeconds: 5
   attackPattern: CPCPPCCPCPPC
   slotIntervalSeconds: 0.08
   attacksPerRound: 99
   restAfterRoundSeconds: 0
   waveSize: 3
-  waveQuietSeconds: 2.5
+  waveQuietSeconds: 1.8
   birdRetryChance: 0.3
   birdRetryMax: 1
   birdAttackSpeedJitter: 0.1
@@ -9536,7 +9562,7 @@ MonoBehaviour:
   requestKeepRangeMultiplier: 3
   behindPenaltyMeters: 8
   agingMetersPerSecond: 2
-  releaseAheadMeters: 10
+  releaseAheadMeters: 14
   releaseBehindMeters: 10
   enableOasisFinale: 1
   finaleStartDistance: 35
@@ -9554,6 +9580,7 @@ MonoBehaviour:
   birdMaxQueueWaitSeconds: 8
   birdHitRespawnsPlayer: 1
   birdsBehindCheckpointCanAttack: 0
+  birdBlockedSecondsBeforeWind: 0
   birdsIgnoreWindAfterLastShelter: 1
   windFreeMargin: 0
   predictionPreciseChance: 0.9
@@ -10755,7 +10782,7 @@ Transform:
   m_GameObject: {fileID: 308089449}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 13.518463, y: 5.29, z: -10}
+  m_LocalPosition: {x: 16.518463, y: 5.29, z: -10}
   m_LocalScale: {x: 0.24425057, y: 0.24425057, z: 0.24425057}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11436,6 +11463,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1 &329872099
 GameObject:
   m_ObjectHideFlags: 0
@@ -11782,6 +11810,7 @@ GameObject:
   - component: {fileID: 341364200}
   - component: {fileID: 341364199}
   - component: {fileID: 341364198}
+  - component: {fileID: 341364204}
   m_Layer: 0
   m_Name: rock pillar_0 (5)
   m_TagString: Untagged
@@ -11798,8 +11827,8 @@ Transform:
   m_GameObject: {fileID: 341364196}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 68.1221, y: 0.00789, z: 0}
-  m_LocalScale: {x: 0.392654, y: 0.392654, z: 0.392654}
+  m_LocalPosition: {x: 68.1221, y: 0.06816149, z: 0}
+  m_LocalScale: {x: 0.40624395, y: 0.40624395, z: 0.40624395}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1144596182}
@@ -11826,6 +11855,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 5.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &341364199
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -11845,8 +11876,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.29, y: 8.85, z: 0.2}
-  m_Center: {x: 0.105, y: 0, z: 0}
+  m_Size: {x: 1.4258482, y: 7.0942507, z: 0.2}
+  m_Center: {x: -0.000000059604645, y: -0.8878746, z: 0}
 --- !u!212 &341364200
 SpriteRenderer:
   serializedVersion: 2
@@ -11906,6 +11937,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &341364204
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 341364196}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.7407594, y: 1.7757494, z: 0.2}
+  m_Center: {x: -0.15745562, y: 3.5471253, z: 0}
 --- !u!1 &347544275
 GameObject:
   m_ObjectHideFlags: 0
@@ -11918,6 +11970,7 @@ GameObject:
   - component: {fileID: 347544276}
   - component: {fileID: 347544278}
   - component: {fileID: 347544279}
+  - component: {fileID: 347544283}
   m_Layer: 0
   m_Name: rock pillar_0 (1)
   m_TagString: Untagged
@@ -11993,8 +12046,8 @@ Transform:
   m_GameObject: {fileID: 347544275}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 7.4679, y: -0.10578, z: 0}
-  m_LocalScale: {x: 0.3669664, y: 0.3669664, z: 0.3669664}
+  m_LocalPosition: {x: 7.4679, y: 0.068288326, z: 0}
+  m_LocalScale: {x: 0.40621525, y: 0.40621525, z: 0.40621525}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1144596182}
@@ -12018,8 +12071,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.29, y: 8.85, z: 0.2}
-  m_Center: {x: 0.105, y: 0, z: 0}
+  m_Size: {x: 1.4258482, y: 7.0942507, z: 0.2}
+  m_Center: {x: -0.000000059604645, y: -0.8878746, z: 0}
 --- !u!114 &347544279
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12042,6 +12095,29 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 5.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
+--- !u!65 &347544283
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 347544275}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.7407594, y: 1.7757494, z: 0.2}
+  m_Center: {x: -0.15745562, y: 3.5471253, z: 0}
 --- !u!1 &351257669 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 100124, guid: 0646ceebc81f52a4e8a676e94ab46092, type: 3}
@@ -13233,9 +13309,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 401288205}
-  - component: {fileID: 401288204}
-  - component: {fileID: 401288206}
   - component: {fileID: 401288207}
+  - component: {fileID: 401288213}
+  - component: {fileID: 401288212}
+  - component: {fileID: 401288211}
   m_Layer: 0
   m_Name: rock pillar_0
   m_TagString: Untagged
@@ -13243,7 +13320,88 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!212 &401288204
+--- !u!4 &401288205
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 401288203}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.028858662, z: 0}
+  m_LocalScale: {x: 0.20254669, y: 0.20254669, z: 0.20254669}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1144596182}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &401288207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 401288203}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 522aca6739ab7064b9a918156147bdec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WindShelter
+  isTrueShelter: 1
+  collapseDelay: 0.8
+  collapseEscapeGrace: 1.5
+  collapseWarning: 1
+  collapseWarningShake: 0.06
+  collapseWarningDarken: 0.72
+  protectBehindDistance: 2.5
+  protectFrontDistance: 0
+  protectHeight: 5.5
+  offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
+--- !u!65 &401288211
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 401288203}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.09, y: 3.33, z: 0.2}
+  m_Center: {x: -1.1199999, y: 6.6500006, z: 0}
+--- !u!65 &401288212
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 401288203}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 4.21, y: 13.31, z: 0.2}
+  m_Center: {x: -0.68000007, y: -1.6699996, z: 0}
+--- !u!212 &401288213
 SpriteRenderer:
   serializedVersion: 2
   m_ObjectHideFlags: 0
@@ -13302,64 +13460,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!4 &401288205
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 401288203}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.20601319, y: 0.20601319, z: 0.20601319}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1144596182}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &401288206
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 401288203}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 6.38, y: 16.65, z: 0.2}
-  m_Center: {x: -0.235, y: 0, z: 0}
---- !u!114 &401288207
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 401288203}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 522aca6739ab7064b9a918156147bdec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WindShelter
-  isTrueShelter: 1
-  collapseDelay: 0.8
-  collapseEscapeGrace: 1.5
-  collapseWarning: 1
-  collapseWarningShake: 0.06
-  collapseWarningDarken: 0.72
-  protectBehindDistance: 2.5
-  protectFrontDistance: 0
-  protectHeight: 5.5
-  offsetY: 0
 --- !u!1 &405446342
 GameObject:
   m_ObjectHideFlags: 0
@@ -13728,6 +13828,7 @@ GameObject:
   - component: {fileID: 433070027}
   - component: {fileID: 433070026}
   - component: {fileID: 433070025}
+  - component: {fileID: 433070031}
   m_Layer: 0
   m_Name: rock pillar_0 (8)
   m_TagString: Untagged
@@ -13744,8 +13845,8 @@ Transform:
   m_GameObject: {fileID: 433070023}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 111.6221, y: -0.00835, z: 0}
-  m_LocalScale: {x: 0.388984, y: 0.388984, z: 0.388984}
+  m_LocalPosition: {x: 111.6221, y: 0.06818056, z: 0}
+  m_LocalScale: {x: 0.40624, y: 0.40624, z: 0.40624}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1144596182}
@@ -13772,6 +13873,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 5.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &433070026
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -13791,8 +13894,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.29, y: 8.85, z: 0.2}
-  m_Center: {x: -0.105, y: 0, z: 0}
+  m_Size: {x: 1.4258482, y: 7.0942507, z: 0.2}
+  m_Center: {x: 0.000000059604645, y: -0.8878746, z: 0}
 --- !u!212 &433070027
 SpriteRenderer:
   serializedVersion: 2
@@ -13852,6 +13955,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &433070031
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 433070023}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.7407594, y: 1.7757494, z: 0.2}
+  m_Center: {x: 0.15745562, y: 3.5471253, z: 0}
 --- !u!1 &435796720
 GameObject:
   m_ObjectHideFlags: 0
@@ -16508,6 +16632,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1 &554873600
 GameObject:
   m_ObjectHideFlags: 0
@@ -16715,6 +16840,7 @@ GameObject:
   - component: {fileID: 579535225}
   - component: {fileID: 579535224}
   - component: {fileID: 579535223}
+  - component: {fileID: 579535230}
   m_Layer: 0
   m_Name: rock pillar_0 (9)
   m_TagString: Untagged
@@ -16731,8 +16857,8 @@ Transform:
   m_GameObject: {fileID: 579535221}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 64.6021, y: 0.03297, z: 0}
-  m_LocalScale: {x: 0.383939, y: 0.383939, z: 0.383939}
+  m_LocalPosition: {x: 64.6021, y: 0.1680932, z: 0}
+  m_LocalScale: {x: 0.4147188, y: 0.4147188, z: 0.4147188}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 828347928}
@@ -16783,6 +16909,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 4.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &579535225
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16802,8 +16930,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.51, y: 8.77, z: 0.2}
-  m_Center: {x: 0.02, y: 0, z: 0}
+  m_Size: {x: 1.1832422, y: 7.013711, z: 0.2}
+  m_Center: {x: -0.19291994, y: -0.8831444, z: 0}
 --- !u!212 &579535226
 SpriteRenderer:
   serializedVersion: 2
@@ -16863,19 +16991,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!134 &580733624
-PhysicsMaterial:
+--- !u!65 &579535230
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: ' (Instance) (Instance) (Instance)'
-  serializedVersion: 2
-  m_DynamicFriction: 0.6
-  m_StaticFriction: 0.6
-  m_Bounciness: 0
-  m_FrictionCombine: 0
-  m_BounceCombine: 0
+  m_GameObject: {fileID: 579535221}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5433593, y: 1.7577145, z: 0.2}
+  m_Center: {x: -0.37297848, y: 3.5025682, z: 0}
 --- !u!1 &581397019 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 100124, guid: 0646ceebc81f52a4e8a676e94ab46092, type: 3}
@@ -18183,6 +18319,7 @@ GameObject:
   - component: {fileID: 636829704}
   - component: {fileID: 636829703}
   - component: {fileID: 636829702}
+  - component: {fileID: 636829709}
   m_Layer: 0
   m_Name: rock pillar_0 (4)
   m_TagString: Untagged
@@ -18251,6 +18388,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 4.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &636829704
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -18270,8 +18409,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.51, y: 8.77, z: 0.2}
-  m_Center: {x: 0.02, y: 0, z: 0}
+  m_Size: {x: 1.52, y: 7.01, z: 0.2}
+  m_Center: {x: 0.31500006, y: -0.8800001, z: 0}
 --- !u!212 &636829705
 SpriteRenderer:
   serializedVersion: 2
@@ -18331,6 +18470,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &636829709
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 636829700}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.52, y: 1.7600002, z: 0.2}
+  m_Center: {x: 0.31500006, y: 3.505, z: 0}
 --- !u!1 &639753582
 GameObject:
   m_ObjectHideFlags: 0
@@ -18343,6 +18503,7 @@ GameObject:
   - component: {fileID: 639753586}
   - component: {fileID: 639753585}
   - component: {fileID: 639753584}
+  - component: {fileID: 639753590}
   m_Layer: 0
   m_Name: rock pillar_0 (4)
   m_TagString: Untagged
@@ -18359,8 +18520,8 @@ Transform:
   m_GameObject: {fileID: 639753582}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 52, y: -0.04082, z: 0}
-  m_LocalScale: {x: 0.381645, y: 0.381645, z: 0.381645}
+  m_LocalPosition: {x: 52, y: 0.07012749, z: 0}
+  m_LocalScale: {x: 0.40671787, y: 0.40671787, z: 0.40671787}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1144596182}
@@ -18387,6 +18548,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 5.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &639753585
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -18406,8 +18569,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.29, y: 8.85, z: 0.2}
-  m_Center: {x: 0.105, y: 0, z: 0}
+  m_Size: {x: 1.6099999, y: 7.08, z: 0.2}
+  m_Center: {x: 0.14499992, y: -0.8850002, z: 0}
 --- !u!212 &639753586
 SpriteRenderer:
   serializedVersion: 2
@@ -18467,6 +18630,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &639753590
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 639753582}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.55, y: 1.7700002, z: 0.2}
+  m_Center: {x: -0.32500005, y: 3.54, z: 0}
 --- !u!1 &643076216
 GameObject:
   m_ObjectHideFlags: 0
@@ -18480,6 +18664,7 @@ GameObject:
   - component: {fileID: 643076220}
   - component: {fileID: 643076219}
   - component: {fileID: 643076218}
+  - component: {fileID: 643076225}
   m_Layer: 0
   m_Name: rock pillar_0 (12)
   m_TagString: Untagged
@@ -18548,6 +18733,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 4.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &643076220
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -18567,8 +18754,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.51, y: 8.77, z: 0.2}
-  m_Center: {x: -0.02, y: 0, z: 0}
+  m_Size: {x: 1.52, y: 7.01, z: 0.2}
+  m_Center: {x: -0.31500006, y: -0.8800001, z: 0}
 --- !u!212 &643076221
 SpriteRenderer:
   serializedVersion: 2
@@ -18628,6 +18815,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &643076225
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 643076216}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.52, y: 1.7600002, z: 0.2}
+  m_Center: {x: -0.31500006, y: 3.505, z: 0}
 --- !u!4 &651209167 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7682668383081482100, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
@@ -18918,7 +19126,7 @@ BoxCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 684168925}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 265520996}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -19771,6 +19979,7 @@ MonoBehaviour:
   currentMode: 0
   fallingCameraYOffset: 0
   fallingFollowSpeed: 18
+  fallingOrthoScale: 1
   fallingEntryDepth: 4
   enableBoulderCameraWeightFeedback: 1
   boulderCameraDownOffset: 0.6
@@ -19783,6 +19992,9 @@ MonoBehaviour:
   modeSwitchBlendSeconds: 0.6
   fallingSmoothTime: 0.08
   modeSwitchBlendMaxDistance: 18
+  fallCameraTopLockName: connect_0 (1)
+  mergeStackedFallingBackgrounds: 1
+  verboseRuinsCameraLog: 0
 --- !u!1001 &747983362
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21589,6 +21801,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1001 &813475513
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -24907,6 +25120,7 @@ GameObject:
   - component: {fileID: 879180881}
   - component: {fileID: 879180880}
   - component: {fileID: 879180879}
+  - component: {fileID: 879180886}
   m_Layer: 0
   m_Name: rock pillar_0 (7)
   m_TagString: Untagged
@@ -24923,8 +25137,8 @@ Transform:
   m_GameObject: {fileID: 879180877}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 44.5321, y: -0.04955, z: 0}
-  m_LocalScale: {x: 0.365119, y: 0.365119, z: 0.365119}
+  m_LocalPosition: {x: 44.5321, y: 0.16814327, z: 0}
+  m_LocalScale: {x: 0.41470748, y: 0.41470748, z: 0.41470748}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 828347928}
@@ -24975,6 +25189,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 4.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &879180881
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -24994,8 +25210,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.51, y: 8.77, z: 0.2}
-  m_Center: {x: 0.02, y: 0, z: 0}
+  m_Size: {x: 1.1832422, y: 7.013711, z: 0.2}
+  m_Center: {x: 0.19291994, y: -0.8831444, z: 0}
 --- !u!212 &879180882
 SpriteRenderer:
   serializedVersion: 2
@@ -25055,6 +25271,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &879180886
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 879180877}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5433593, y: 1.7577145, z: 0.2}
+  m_Center: {x: 0.37297848, y: 3.5025682, z: 0}
 --- !u!1 &906596110
 GameObject:
   m_ObjectHideFlags: 0
@@ -25214,6 +25451,11 @@ MonoBehaviour:
   fontAsset: {fileID: 11400000, guid: 8427bab51d56e584abc8c18d812578c4, type: 2}
   fontResourcePath: 
   fontSize: 48
+  textShadow: 1
+  textShadowColor: {r: 0, g: 0, b: 0, a: 0.35}
+  textShadowOffset: {x: 0.6, y: -0.6}
+  textShadowSoftness: 0.45
+  textShadowDilate: 0.1
   lineSpacing: 65
   characterSpacing: 2
   blockWidth: 1200
@@ -25731,6 +25973,7 @@ GameObject:
   - component: {fileID: 918943787}
   - component: {fileID: 918943788}
   - component: {fileID: 918943789}
+  - component: {fileID: 918943793}
   m_Layer: 0
   m_Name: rock pillar_0 (2)
   m_TagString: Untagged
@@ -25806,8 +26049,8 @@ Transform:
   m_GameObject: {fileID: 918943784}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.13208, z: 0}
-  m_LocalScale: {x: 0.346298, y: 0.346298, z: 0.346298}
+  m_LocalPosition: {x: 0, y: 0.16727829, z: 0}
+  m_LocalScale: {x: 0.41456667, y: 0.41456667, z: 0.41456667}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 828347928}
@@ -25831,8 +26074,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.51, y: 8.77, z: 0.2}
-  m_Center: {x: 0.02, y: 0, z: 0}
+  m_Size: {x: 1.52, y: 7.01, z: 0.2}
+  m_Center: {x: 0.31500006, y: -0.8800001, z: 0}
 --- !u!114 &918943788
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25855,6 +26098,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 4.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!114 &918943789
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25879,6 +26124,27 @@ MonoBehaviour:
   followUpSandSFX: {fileID: 8300000, guid: 3b07ea6e2049e1142976b54c3cdfba16, type: 3}
   sandSFXDelay: 0.6
   sandSFXVolume: 0.85
+--- !u!65 &918943793
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 918943784}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.52, y: 1.7600002, z: 0.2}
+  m_Center: {x: 0.31500006, y: 3.505, z: 0}
 --- !u!1 &923000266 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 100124, guid: 0646ceebc81f52a4e8a676e94ab46092, type: 3}
@@ -25896,6 +26162,7 @@ GameObject:
   - component: {fileID: 937310462}
   - component: {fileID: 937310461}
   - component: {fileID: 937310460}
+  - component: {fileID: 937310466}
   m_Layer: 0
   m_Name: rock pillar_0 (9)
   m_TagString: Untagged
@@ -25912,8 +26179,8 @@ Transform:
   m_GameObject: {fileID: 937310458}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 132.08209, y: -0.17073, z: 0}
-  m_LocalScale: {x: 0.352288, y: 0.352288, z: 0.352288}
+  m_LocalPosition: {x: 132.08209, y: 0.0701251, z: 0}
+  m_LocalScale: {x: 0.40671852, y: 0.40671852, z: 0.40671852}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1144596182}
@@ -25940,6 +26207,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 5.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &937310461
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -25959,8 +26228,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.29, y: 8.85, z: 0.2}
-  m_Center: {x: -0.105, y: 0, z: 0}
+  m_Size: {x: 1.6099999, y: 7.08, z: 0.2}
+  m_Center: {x: -0.14499992, y: -0.8850002, z: 0}
 --- !u!212 &937310462
 SpriteRenderer:
   serializedVersion: 2
@@ -26020,6 +26289,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &937310466
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 937310458}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.55, y: 1.7700002, z: 0.2}
+  m_Center: {x: 0.32500005, y: 3.54, z: 0}
 --- !u!1 &943072865 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 100124, guid: 0646ceebc81f52a4e8a676e94ab46092, type: 3}
@@ -26494,6 +26784,7 @@ GameObject:
   - component: {fileID: 950837343}
   - component: {fileID: 950837342}
   - component: {fileID: 950837341}
+  - component: {fileID: 950837347}
   m_Layer: 0
   m_Name: rock pillar_0 (2)
   m_TagString: Untagged
@@ -26510,8 +26801,8 @@ Transform:
   m_GameObject: {fileID: 950837339}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 23.59, y: 0.02413, z: 0}
-  m_LocalScale: {x: 0.396324, y: 0.396324, z: 0.396324}
+  m_LocalPosition: {x: 23.59, y: 0.070124626, z: 0}
+  m_LocalScale: {x: 0.40671834, y: 0.40671834, z: 0.40671834}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1144596182}
@@ -26538,6 +26829,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 5.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &950837342
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -26557,8 +26850,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.29, y: 8.85, z: 0.2}
-  m_Center: {x: -0.105, y: 0, z: 0}
+  m_Size: {x: 1.6099999, y: 7.08, z: 0.2}
+  m_Center: {x: -0.14499992, y: -0.8850002, z: 0}
 --- !u!212 &950837343
 SpriteRenderer:
   serializedVersion: 2
@@ -26618,6 +26911,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &950837347
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 950837339}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.55, y: 1.7700002, z: 0.2}
+  m_Center: {x: 0.32500005, y: 3.54, z: 0}
 --- !u!1001 &955275982
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -32504,6 +32818,7 @@ GameObject:
   - component: {fileID: 1057586028}
   - component: {fileID: 1057586027}
   - component: {fileID: 1057586026}
+  - component: {fileID: 1057586032}
   m_Layer: 0
   m_Name: rock pillar_0 (6)
   m_TagString: Untagged
@@ -32520,8 +32835,8 @@ Transform:
   m_GameObject: {fileID: 1057586024}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 88.58209, y: 0.04037, z: 0}
-  m_LocalScale: {x: 0.399993, y: 0.399993, z: 0.399993}
+  m_LocalPosition: {x: 88.58209, y: 0.07012749, z: 0}
+  m_LocalScale: {x: 0.4067178, y: 0.4067178, z: 0.4067178}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1144596182}
@@ -32548,6 +32863,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 5.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &1057586027
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -32567,8 +32884,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.29, y: 8.85, z: 0.2}
-  m_Center: {x: 0.105, y: 0, z: 0}
+  m_Size: {x: 1.6099999, y: 7.08, z: 0.2}
+  m_Center: {x: 0.14499992, y: -0.8850002, z: 0}
 --- !u!212 &1057586028
 SpriteRenderer:
   serializedVersion: 2
@@ -32628,6 +32945,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &1057586032
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1057586024}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.55, y: 1.7700002, z: 0.2}
+  m_Center: {x: -0.32500005, y: 3.54, z: 0}
 --- !u!1 &1059901397
 GameObject:
   m_ObjectHideFlags: 0
@@ -32730,11 +33068,15 @@ PrefabInstance:
     - target: {fileID: 632722414381505080, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
       propertyPath: m_Material
       value: 
-      objectReference: {fileID: 580733624}
+      objectReference: {fileID: 198517118}
     - target: {fileID: 745830173811474750, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
       propertyPath: respawnSFX
       value: 
       objectReference: {fileID: 8300000, guid: a083e6c19b170c340bca488e2d5d2843, type: 3}
+    - target: {fileID: 745830173811474750, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
+      propertyPath: deathFallGravity
+      value: 15
+      objectReference: {fileID: 0}
     - target: {fileID: 4560934038298106848, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
       propertyPath: m_Name
       value: Player
@@ -32807,6 +33149,10 @@ PrefabInstance:
       propertyPath: m_RenderingLayerMask
       value: 3
       objectReference: {fileID: 0}
+    - target: {fileID: 7921139974992476005, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6ef3f64a38bda45469dfc4aeaa09eb86, type: 2}
     - target: {fileID: 8888888888888888888, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
       propertyPath: petrifySFX
       value: 
@@ -34099,6 +34445,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1 &1085894508
 GameObject:
   m_ObjectHideFlags: 0
@@ -41444,6 +41791,7 @@ GameObject:
   - component: {fileID: 1166126472}
   - component: {fileID: 1166126471}
   - component: {fileID: 1166126470}
+  - component: {fileID: 1166126476}
   m_Layer: 0
   m_Name: rock pillar_0 (3)
   m_TagString: Untagged
@@ -41460,8 +41808,8 @@ Transform:
   m_GameObject: {fileID: 1166126468}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 44.05, y: -0.26816, z: 0}
-  m_LocalScale: {x: 0.33027, y: 0.33027, z: 0.33027}
+  m_LocalPosition: {x: 44.05, y: 0.06847334, z: 0}
+  m_LocalScale: {x: 0.4061737, y: 0.4061737, z: 0.4061737}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1144596182}
@@ -41488,6 +41836,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 5.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &1166126471
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -41507,8 +41857,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.29, y: 8.85, z: 0.2}
-  m_Center: {x: 0.105, y: 0, z: 0}
+  m_Size: {x: 2.0556707, y: 7.0942507, z: 0.2}
+  m_Center: {x: 0.03936398, y: -0.8878746, z: 0}
 --- !u!212 &1166126472
 SpriteRenderer:
   serializedVersion: 2
@@ -41568,6 +41918,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &1166126476
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1166126468}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.0556707, y: 1.7757494, z: 0.2}
+  m_Center: {x: 0.03936398, y: 3.5471253, z: 0}
 --- !u!1001 &1172813572
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -48163,6 +48534,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!65 &1224943475
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -50642,6 +51014,7 @@ GameObject:
   - component: {fileID: 1279824615}
   - component: {fileID: 1279824614}
   - component: {fileID: 1279824613}
+  - component: {fileID: 1279824620}
   m_Layer: 0
   m_Name: rock pillar_0 (8)
   m_TagString: Untagged
@@ -50658,8 +51031,8 @@ Transform:
   m_GameObject: {fileID: 1279824611}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 58.4821, y: -0.11558, z: 0}
-  m_LocalScale: {x: 0.350062, y: 0.350062, z: 0.350062}
+  m_LocalPosition: {x: 58.4821, y: 0.16727638, z: 0}
+  m_LocalScale: {x: 0.41456744, y: 0.41456744, z: 0.41456744}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 828347928}
@@ -50710,6 +51083,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 4.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &1279824615
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -50729,8 +51104,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.51, y: 8.77, z: 0.2}
-  m_Center: {x: 0.02, y: 0, z: 0}
+  m_Size: {x: 1.52, y: 7.01, z: 0.2}
+  m_Center: {x: 0.31500006, y: -0.8800001, z: 0}
 --- !u!212 &1279824616
 SpriteRenderer:
   serializedVersion: 2
@@ -50790,6 +51165,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &1279824620
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1279824611}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.52, y: 1.7600002, z: 0.2}
+  m_Center: {x: 0.31500006, y: 3.505, z: 0}
 --- !u!1 &1280028443
 GameObject:
   m_ObjectHideFlags: 0
@@ -51166,6 +51562,7 @@ GameObject:
   - component: {fileID: 1318919238}
   - component: {fileID: 1318919237}
   - component: {fileID: 1318919236}
+  - component: {fileID: 1318919243}
   m_Layer: 0
   m_Name: rock pillar_0 (10)
   m_TagString: Untagged
@@ -51182,8 +51579,8 @@ Transform:
   m_GameObject: {fileID: 1318919234}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 88.0321, y: -0.03305, z: 0}
-  m_LocalScale: {x: 0.368883, y: 0.368883, z: 0.368883}
+  m_LocalPosition: {x: 88.0321, y: 0.16727543, z: 0}
+  m_LocalScale: {x: 0.41456732, y: 0.41456732, z: 0.41456732}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 828347928}
@@ -51234,6 +51631,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 4.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &1318919238
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -51253,8 +51652,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.51, y: 8.77, z: 0.2}
-  m_Center: {x: -0.02, y: 0, z: 0}
+  m_Size: {x: 1.52, y: 7.01, z: 0.2}
+  m_Center: {x: -0.31500006, y: -0.8800001, z: 0}
 --- !u!212 &1318919239
 SpriteRenderer:
   serializedVersion: 2
@@ -51314,6 +51713,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &1318919243
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1318919234}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.52, y: 1.7600002, z: 0.2}
+  m_Center: {x: -0.31500006, y: 3.505, z: 0}
 --- !u!1 &1326084089
 GameObject:
   m_ObjectHideFlags: 0
@@ -51327,6 +51747,7 @@ GameObject:
   - component: {fileID: 1326084093}
   - component: {fileID: 1326084092}
   - component: {fileID: 1326084091}
+  - component: {fileID: 1326084098}
   m_Layer: 0
   m_Name: rock pillar_0 (3)
   m_TagString: Untagged
@@ -51343,8 +51764,8 @@ Transform:
   m_GameObject: {fileID: 1326084089}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 13.95, y: -0.08257, z: 0}
-  m_LocalScale: {x: 0.35759, y: 0.35759, z: 0.35759}
+  m_LocalPosition: {x: 13.950001, y: 0.16815948, z: 0}
+  m_LocalScale: {x: 0.4147038, y: 0.4147038, z: 0.4147038}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 828347928}
@@ -51395,6 +51816,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 4.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &1326084093
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -51414,8 +51837,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.51, y: 8.77, z: 0.2}
-  m_Center: {x: -0.02, y: 0, z: 0}
+  m_Size: {x: 1.1832422, y: 7.013711, z: 0.2}
+  m_Center: {x: -0.19291994, y: -0.8831444, z: 0}
 --- !u!212 &1326084094
 SpriteRenderer:
   serializedVersion: 2
@@ -51475,6 +51898,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &1326084098
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1326084089}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5433593, y: 1.7577145, z: 0.2}
+  m_Center: {x: -0.37297848, y: 3.5025682, z: 0}
 --- !u!1 &1326941239 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 100124, guid: 0646ceebc81f52a4e8a676e94ab46092, type: 3}
@@ -52204,6 +52648,7 @@ GameObject:
   - component: {fileID: 1376206465}
   - component: {fileID: 1376206464}
   - component: {fileID: 1376206463}
+  - component: {fileID: 1376206469}
   m_Layer: 0
   m_Name: rock pillar_0 (7)
   m_TagString: Untagged
@@ -52220,8 +52665,8 @@ Transform:
   m_GameObject: {fileID: 1376206461}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 95.5, y: -0.25192, z: 0}
-  m_LocalScale: {x: 0.333939, y: 0.333939, z: 0.333939}
+  m_LocalPosition: {x: 95.5, y: 0.06845665, z: 0}
+  m_LocalScale: {x: 0.40617737, y: 0.40617737, z: 0.40617737}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1144596182}
@@ -52248,6 +52693,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 5.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &1376206464
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -52267,8 +52714,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.29, y: 8.85, z: 0.2}
-  m_Center: {x: -0.105, y: 0, z: 0}
+  m_Size: {x: 2.0556707, y: 7.0942507, z: 0.2}
+  m_Center: {x: -0.03936398, y: -0.8878746, z: 0}
 --- !u!212 &1376206465
 SpriteRenderer:
   serializedVersion: 2
@@ -52328,6 +52775,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &1376206469
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1376206461}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.0556707, y: 1.7757494, z: 0.2}
+  m_Center: {x: -0.03936398, y: 3.5471253, z: 0}
 --- !u!1 &1376331928
 GameObject:
   m_ObjectHideFlags: 0
@@ -52394,6 +52862,7 @@ GameObject:
   - component: {fileID: 1379540999}
   - component: {fileID: 1379540998}
   - component: {fileID: 1379540997}
+  - component: {fileID: 1379541004}
   m_Layer: 0
   m_Name: rock pillar_0 (11)
   m_TagString: Untagged
@@ -52410,8 +52879,8 @@ Transform:
   m_GameObject: {fileID: 1379540995}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 101.9821, y: -0.09907, z: 0}
-  m_LocalScale: {x: 0.353826, y: 0.353826, z: 0.353826}
+  m_LocalPosition: {x: 101.9821, y: 0.16817188, z: 0}
+  m_LocalScale: {x: 0.41470116, y: 0.41470116, z: 0.41470116}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 828347928}
@@ -52462,6 +52931,8 @@ MonoBehaviour:
   protectFrontDistance: 0
   protectHeight: 4.5
   offsetY: 0
+  excludePillarTop: 1
+  pillarTopTolerance: 0.25
 --- !u!65 &1379540999
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -52481,8 +52952,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.51, y: 8.77, z: 0.2}
-  m_Center: {x: 0.02, y: 0, z: 0}
+  m_Size: {x: 1.1832422, y: 7.013711, z: 0.2}
+  m_Center: {x: 0.19291994, y: -0.8831444, z: 0}
 --- !u!212 &1379541000
 SpriteRenderer:
   serializedVersion: 2
@@ -52542,6 +53013,27 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!65 &1379541004
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1379540995}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5433593, y: 1.7577145, z: 0.2}
+  m_Center: {x: 0.37297848, y: 3.5025682, z: 0}
 --- !u!1 &1379682351
 GameObject:
   m_ObjectHideFlags: 0
@@ -83491,6 +83983,7 @@ MonoBehaviour:
   levelMusic: {fileID: 8300000, guid: 17e16e677f0a3c84c8b512ec6b3d28dc, type: 3}
   playOnStart: 1
   stopOnExit: 0
+  waitUntilLanded: 0
 --- !u!1 &2098916316
 GameObject:
   m_ObjectHideFlags: 0
@@ -84041,7 +84534,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3858134583240750440, guid: b64b2590d8896a64694c23a94f5b742c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40.718464
+      value: 43.718464
       objectReference: {fileID: 0}
     - target: {fileID: 3858134583240750440, guid: b64b2590d8896a64694c23a94f5b742c, type: 3}
       propertyPath: m_LocalPosition.y

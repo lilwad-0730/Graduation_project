@@ -112,7 +112,11 @@ public sealed class SettingsHudGearwheelPresenter : MonoBehaviour
         Navigation navigation = button.navigation;
         navigation.mode = Navigation.Mode.None;
         button.navigation = navigation;
-        button.onClick.AddListener(() => popupButton.SetPopupVisible(true));
+        button.onClick.AddListener(() =>
+        {
+            DemoMode.GearClicked();   // ★1205 連點齒輪五下開／關展示模式（HUD 齒輪是 UI 按鈕，不走 OnMouseDown，所以要在這裡計）
+            popupButton.SetPopupVisible(true);
+        });
 
         buttonObject
             .GetComponent<SettingsHudGearwheelHoverProxy>()

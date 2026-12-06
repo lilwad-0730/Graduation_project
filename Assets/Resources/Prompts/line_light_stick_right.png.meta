@@ -1,0 +1,780 @@
+fileFormatVersion: 2
+guid: 08ef8ec427847ac449fb4ce2c0380497
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -245284341156816559
+    second: line_light_stick_right_0
+  - first:
+      213: -8067367025638135336
+    second: line_light_stick_right_1
+  - first:
+      213: 7835731988391514642
+    second: line_light_stick_right_2
+  - first:
+      213: -2440565489582177380
+    second: line_light_stick_right_3
+  - first:
+      213: 3869877141866782904
+    second: line_light_stick_right_4
+  - first:
+      213: -2521282802828665132
+    second: line_light_stick_right_5
+  - first:
+      213: -2280313471503808213
+    second: line_light_stick_right_6
+  - first:
+      213: -4610007673142163628
+    second: line_light_stick_right_7
+  - first:
+      213: 8200304427634958628
+    second: line_light_stick_right_8
+  - first:
+      213: -1824887454124284255
+    second: line_light_stick_right_9
+  - first:
+      213: 2729276414182581474
+    second: line_light_stick_right_10
+  - first:
+      213: -3296713369643030938
+    second: line_light_stick_right_11
+  - first:
+      213: 5401570897803838701
+    second: line_light_stick_right_12
+  - first:
+      213: -7799962642378131201
+    second: line_light_stick_right_13
+  - first:
+      213: -8702703580497396232
+    second: line_light_stick_right_14
+  - first:
+      213: -853267019439222954
+    second: line_light_stick_right_15
+  - first:
+      213: -8597807919558528500
+    second: line_light_stick_right_16
+  - first:
+      213: -6852070189082468768
+    second: line_light_stick_right_17
+  - first:
+      213: -8935185888590270225
+    second: line_light_stick_right_18
+  - first:
+      213: -1207587126861850143
+    second: line_light_stick_right_19
+  - first:
+      213: 686031362060574037
+    second: line_light_stick_right_20
+  - first:
+      213: 2562566792008582126
+    second: line_light_stick_right_21
+  - first:
+      213: -4390671311956397626
+    second: line_light_stick_right_22
+  - first:
+      213: 698640978095297980
+    second: line_light_stick_right_23
+  - first:
+      213: 2554915596486224172
+    second: line_light_stick_right_24
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: line_light_stick_right_0
+      rect:
+        serializedVersion: 2
+        x: 39
+        y: 33
+        width: 114
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 159d168f033989cf0800000000000000
+      internalID: -245284341156816559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_1
+      rect:
+        serializedVersion: 2
+        x: 231
+        y: 33
+        width: 114
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d9a324de64fa0090800000000000000
+      internalID: -8067367025638135336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_2
+      rect:
+        serializedVersion: 2
+        x: 423
+        y: 33
+        width: 114
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 212dd3b5abc1ebc60800000000000000
+      internalID: 7835731988391514642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_3
+      rect:
+        serializedVersion: 2
+        x: 615
+        y: 33
+        width: 114
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c93806e2e9e512ed0800000000000000
+      internalID: -2440565489582177380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_4
+      rect:
+        serializedVersion: 2
+        x: 807
+        y: 33
+        width: 114
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b0af5dc1c094b530800000000000000
+      internalID: 3869877141866782904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_5
+      rect:
+        serializedVersion: 2
+        x: 999
+        y: 33
+        width: 114
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4de981f26aa920dd0800000000000000
+      internalID: -2521282802828665132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_6
+      rect:
+        serializedVersion: 2
+        x: 1191
+        y: 33
+        width: 118
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b294a72baf2ba50e0800000000000000
+      internalID: -2280313471503808213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_7
+      rect:
+        serializedVersion: 2
+        x: 1383
+        y: 33
+        width: 119
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45749863276f500c0800000000000000
+      internalID: -4610007673142163628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_8
+      rect:
+        serializedVersion: 2
+        x: 1575
+        y: 33
+        width: 119
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 421ae3b0e655dc170800000000000000
+      internalID: 8200304427634958628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_9
+      rect:
+        serializedVersion: 2
+        x: 1767
+        y: 33
+        width: 119
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a6ead57782bca6e0800000000000000
+      internalID: -1824887454124284255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_10
+      rect:
+        serializedVersion: 2
+        x: 1959
+        y: 33
+        width: 119
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e46439307650e520800000000000000
+      internalID: 2729276414182581474
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_11
+      rect:
+        serializedVersion: 2
+        x: 2151
+        y: 33
+        width: 119
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 666652438a8bf32d0800000000000000
+      internalID: -3296713369643030938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_12
+      rect:
+        serializedVersion: 2
+        x: 2343
+        y: 33
+        width: 117
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de48fa0ec1c36fa40800000000000000
+      internalID: 5401570897803838701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_13
+      rect:
+        serializedVersion: 2
+        x: 2535
+        y: 33
+        width: 114
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff8fbbf7d47f0c390800000000000000
+      internalID: -7799962642378131201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_14
+      rect:
+        serializedVersion: 2
+        x: 2727
+        y: 33
+        width: 114
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fdbee2d339c93780800000000000000
+      internalID: -8702703580497396232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_15
+      rect:
+        serializedVersion: 2
+        x: 2919
+        y: 33
+        width: 114
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65fc4c7aa269824f0800000000000000
+      internalID: -853267019439222954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_16
+      rect:
+        serializedVersion: 2
+        x: 1034
+        y: 2
+        width: 73
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c027ca310437ea880800000000000000
+      internalID: -8597807919558528500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_17
+      rect:
+        serializedVersion: 2
+        x: 1226
+        y: 2
+        width: 73
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06e12b3877e88e0a0800000000000000
+      internalID: -6852070189082468768
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_18
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 2
+        width: 73
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe07e7466c7dff380800000000000000
+      internalID: -8935185888590270225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_19
+      rect:
+        serializedVersion: 2
+        x: 1610
+        y: 2
+        width: 73
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e9901cf7e9cd3fe0800000000000000
+      internalID: -1207587126861850143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_20
+      rect:
+        serializedVersion: 2
+        x: 1802
+        y: 2
+        width: 73
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55dd56893e5458900800000000000000
+      internalID: 686031362060574037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_21
+      rect:
+        serializedVersion: 2
+        x: 1994
+        y: 2
+        width: 73
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee342e69be0109320800000000000000
+      internalID: 2562566792008582126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_22
+      rect:
+        serializedVersion: 2
+        x: 2186
+        y: 2
+        width: 73
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c1375d54b33113c0800000000000000
+      internalID: -4390671311956397626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_23
+      rect:
+        serializedVersion: 2
+        x: 2378
+        y: 2
+        width: 73
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb5d6ec944212b900800000000000000
+      internalID: 698640978095297980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: line_light_stick_right_24
+      rect:
+        serializedVersion: 2
+        x: 2572
+        y: 2
+        width: 70
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c29aaafc232e47320800000000000000
+      internalID: 2554915596486224172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      line_light_stick_right_0: -245284341156816559
+      line_light_stick_right_1: -8067367025638135336
+      line_light_stick_right_10: 2729276414182581474
+      line_light_stick_right_11: -3296713369643030938
+      line_light_stick_right_12: 5401570897803838701
+      line_light_stick_right_13: -7799962642378131201
+      line_light_stick_right_14: -8702703580497396232
+      line_light_stick_right_15: -853267019439222954
+      line_light_stick_right_16: -8597807919558528500
+      line_light_stick_right_17: -6852070189082468768
+      line_light_stick_right_18: -8935185888590270225
+      line_light_stick_right_19: -1207587126861850143
+      line_light_stick_right_2: 7835731988391514642
+      line_light_stick_right_20: 686031362060574037
+      line_light_stick_right_21: 2562566792008582126
+      line_light_stick_right_22: -4390671311956397626
+      line_light_stick_right_23: 698640978095297980
+      line_light_stick_right_24: 2554915596486224172
+      line_light_stick_right_3: -2440565489582177380
+      line_light_stick_right_4: 3869877141866782904
+      line_light_stick_right_5: -2521282802828665132
+      line_light_stick_right_6: -2280313471503808213
+      line_light_stick_right_7: -4610007673142163628
+      line_light_stick_right_8: 8200304427634958628
+      line_light_stick_right_9: -1824887454124284255
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

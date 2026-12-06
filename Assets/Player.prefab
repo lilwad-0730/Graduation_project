@@ -384,9 +384,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3eafaf7c7d00cb547afaedcfacdcb04f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPetrification
-  maxPetrifyCount: 3
+  maxPetrifyCount: 4
   petrifyDuration: 2.5
   petrifyColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
-  respawnGracePeriod: 5
+  useStoneMaterial: 1
+  stoneMaterial: {fileID: 2100000, guid: aa8dfc34d8474e06b9e556d74eacf1e8, type: 2}
+  respawnGraceDuration: 5
+  braceRechargeWalkSeconds: 4
   currentPetrifyCount: 0
   isPetrified: 0

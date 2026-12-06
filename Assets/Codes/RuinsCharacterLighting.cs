@@ -14,6 +14,12 @@ using UnityEngine.SceneManagement;
 /// 主角身上的 3D 模型加上這一層；背景、雲、狼都是 2D 圖，不受影響。
 /// 純程式自動掛上（場景名含 Ruined），不用改場景檔。關掉：RuinsCharacterLighting.Enabled = false。
 /// 數值可以在 Play 時選「★1120 主角立體光（自動生成）」直接調，會即時套用。
+///
+/// ★1205 棉花堡（場景名 CottonCastle）也用這支：一樣沒有主光、只有 Flat 環境光，3D 主角看起來像黑色色塊。
+/// 棉花堡用自己的數值：主光 0.09、輪廓光 0.35（淡紫，配雲的藍紫色調）。
+/// 為什麼不沿用廢墟的：主光 0.15 以上帽 T 和頭髮會被照成淺灰米色，失去深色設定；
+/// 廢墟的 0.05／0.15 在棉花堡的亮背景下又太弱，主角還是糊成一塊。
+/// 數值可以在 Play 時選「★1205 棉花堡主角立體光（自動生成）」直接調。
 /// </summary>
 public class RuinsCharacterLighting : MonoBehaviour
 {
@@ -49,11 +55,21 @@ public class RuinsCharacterLighting : MonoBehaviour
 
     private static void Install(Scene s)
     {
-        if (!Enabled || !s.IsValid() || s.name.IndexOf("ruined", System.StringComparison.OrdinalIgnoreCase) < 0) return;
+        if (!Enabled || !s.IsValid()) return;
+        bool ruins = s.name.IndexOf("ruined", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        bool cotton = s.name.IndexOf("cottoncastle", System.StringComparison.OrdinalIgnoreCase) >= 0;   // ★1205
+        if (!ruins && !cotton) return;
         if (FindAnyObjectByType<RuinsCharacterLighting>() != null) return;
-        var go = new GameObject("★1120 主角立體光（自動生成）");
+        var go = new GameObject(cotton ? "★1205 棉花堡主角立體光（自動生成）" : "★1120 主角立體光（自動生成）");
         SceneManager.MoveGameObjectToScene(go, s);
-        go.AddComponent<RuinsCharacterLighting>();
+        var comp = go.AddComponent<RuinsCharacterLighting>();
+        if (cotton)   // ★1205 棉花堡專用數值（Start 之後才建燈，這裡先設好就會吃到）
+        {
+            comp.keyIntensity = 0.09f;
+            comp.keyColor = new Color(1f, 0.9f, 0.8f);
+            comp.rimIntensity = 0.35f;
+            comp.rimColor = new Color(0.85f, 0.88f, 1f);
+        }
     }
 
     private void Start()

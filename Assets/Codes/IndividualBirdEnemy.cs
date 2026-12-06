@@ -737,11 +737,22 @@ public class IndividualBirdEnemy : MonoBehaviour, IResettable
     public static float WindFreeFromX = float.PositiveInfinity;
     public bool IgnoresWind { get { return originalPosition.x > WindFreeFromX; } }
 
+    /// <summary>
+    /// ★1205 起風前兆（沙塵線）最後幾秒仍然擋住放行：0＝前兆期間鳥照常放行（預設），只有真的在吹風才擋；
+    /// 2＝整段前兆都擋（舊行為）。由 DesertBeatDirector.birdBlockedSecondsBeforeWind 設定。
+    /// 原本前兆＋吹風共 5 秒（一個週期 7.5 秒）都不放行，掩體區每個週期只剩 2.5 秒能攻擊，排隊的鳥常常來不及就被走過去、自己消失。
+    /// 已經在俯衝的鳥不受影響（只管「放行」）。
+    /// </summary>
+    public static float BlockSecondsBeforeWind = 0f;
+
     public static bool IsWindPhase()
     {
         WindGustSystem w = WindGustSystem.Instance;
         if (w == null || w.IsStoppedForever) return false;
-        return w.CurrentState == WindState.Blowing || w.IsTelegraphing;
+        if (w.CurrentState == WindState.Blowing) return true;
+        if (!w.IsTelegraphing || BlockSecondsBeforeWind <= 0f) return false;
+        float remain = (1f - w.TelegraphProgress01) * w.telegraphSeconds;   // 離真正起風還有幾秒
+        return remain <= BlockSecondsBeforeWind;
     }
 
     // granted＝排程器放行時指定的類型（C/P 循環）；沒指定（示範俯衝等舊路徑）就預判。單隻鳥的覆寫與「預判總開關」仍然優先
@@ -1813,10 +1824,10 @@ public class IndividualBirdEnemy : MonoBehaviour, IResettable
                         else
                         {
                             BirdAttackScheduler.Stat("HIT");
-                            BirdAttackScheduler.Log("HIT", this, $"Kill→Respawn bodyGap={bodyGap:F2}m pivotDist={distToPlayer:F2}m");
+                            BirdAttackScheduler.Log("HIT", this, $"Kill→墜落出畫面→Respawn bodyGap={bodyGap:F2}m pivotDist={distToPlayer:F2}m");
                             PlayerRespawnSystem respawn = playerTrans.GetComponentInChildren<PlayerRespawnSystem>();
                             if (respawn == null) respawn = playerTrans.GetComponentInParent<PlayerRespawnSystem>();
-                            if (respawn != null) respawn.TriggerRespawn();
+                            if (respawn != null) respawn.TriggerRespawnFallOffScreen();   // ★1206 先垂直掉出畫面再漸黑重生（開關在 PlayerRespawnSystem.birdDeathFallOffScreen）
                         }
                         BounceOff(null);
                         yield break;
@@ -2800,7 +2811,7 @@ public class IndividualBirdEnemy : MonoBehaviour, IResettable
                     if (respawn == null) respawn = hitObj.GetComponentInParent<PlayerRespawnSystem>();
                     if (respawn != null)
                     {
-                        respawn.TriggerRespawn();
+                        respawn.TriggerRespawnFallOffScreen();   // ★1206 同上：碰撞擊殺也先墜落出畫面
                     }
                 }
 

@@ -139,6 +139,14 @@ private void UpdateFromPointer(Vector2 screenPosition, Camera eventCamera, float
         PlayerPrefs.SetFloat(playerPrefsKey, Value);
         PlayerPrefs.Save();
     }
+    // ★1205 手把調整音量（跟滑鼠放開時一樣：套用＋存檔）
+    public void SetFromPad(float volume)
+    {
+        ApplyVolume(volume);
+        PlayerPrefs.SetFloat(playerPrefsKey, Value);
+        PlayerPrefs.Save();
+    }
+
 
     public void ApplyVolume(float volume)
     {

@@ -50,6 +50,7 @@ public static class StoryProgress
 
     private static void Persist()
     {
+        if (DemoMode.Unlocked) return;   // ★1205 展示模式跳關不能動到玩家真正的繪本進度（只改記憶體，關閉展示模式時還原）
         if (SaveSlot.UsesLegacyPrefs) { PlayerPrefs.SetInt(PrefKey, UnlockedThrough); PlayerPrefs.Save(); }
         else ProgressSave.NoteStoryChanged();
     }
@@ -155,12 +156,28 @@ public class StoryBookReader : MonoBehaviour
         Debug.Log("【故事進度】★1023 繪本開到第 " + (_book.maxPage + 1) + " 頁（共 " + _book.PageCount + " 頁）");
     }
 
+    private bool _closing;
+    private int _padDir;   // 上一幀手把左右方向（-1／0／1），翻頁用邊緣觸發，按住不連翻
+
     private void Update()
     {
         _t += Time.unscaledDeltaTime;
+        if (_closing) return;
 #if ENABLE_LEGACY_INPUT_MANAGER
-        if (_t > 0.5f && Input.GetKeyDown(KeyCode.Escape)) StoryProgress.CloseReader();
+        if (_t > 0.5f && Input.GetKeyDown(KeyCode.Escape)) { _closing = true; StoryProgress.CloseReader(); return; }
 #endif
+        // ★1206 手把：主選單用手把點人物進來之後，原本只有 Esc 能離開、只有鍵盤滑鼠能翻頁，手把玩家會被關在繪本裡。
+        //   B／X／Start 回主選單；十字鍵或搖桿左右、LB／RB 翻頁，A／Y 往後一頁。
+        if (_t > 0.5f && PadInput.Connected)
+        {
+            if (PadInput.MenuBackDown) { _closing = true; StoryProgress.CloseReader(); return; }
+            float ax = PadInput.MenuAxisX;
+            int dir = ax > 0.5f ? 1 : (ax < -0.5f ? -1 : 0);
+            bool next = (dir == 1 && _padDir != 1) || PadInput.MenuTabStep > 0 || PadInput.MenuConfirmDown;
+            bool prev = (dir == -1 && _padDir != -1) || PadInput.MenuTabStep < 0;
+            _padDir = dir;
+            if (_book != null) { if (next) _book.Next(); else if (prev) _book.Prev(); }
+        }
     }
 
     private void OnGUI()
@@ -174,7 +191,7 @@ public class StoryBookReader : MonoBehaviour
         }
         _style.normal.textColor = new Color(0.91f, 0.88f, 0.82f, 0.55f);
         float pad = Screen.height * 0.03f;
-        string s = "故事到目前為止：第 " + (_book.Index + 1) + " ／ " + (_book.maxPage + 1) + " 頁　　Esc 回主選單";
+        string s = "故事到目前為止：第 " + (_book.Index + 1) + " ／ " + (_book.maxPage + 1) + " 頁　　" + (InputPrompt.IsPad ? "B 回主選單　←　→ 翻頁" : "Esc 回主選單");
         GUI.Label(new Rect(pad, 0, Screen.width - pad, Screen.height - pad), s, _style);
     }
 
@@ -628,6 +645,32 @@ public class MenuCharacterStoryBook : MonoBehaviour
         return st != null && st.IsTransitioning;
     }
 
+    // ★1205 手把／鍵盤也能選到她：主選單把她當成一個選項（跟「繼續」同一套做法）
+    public static MenuCharacterStoryBook Instance { get; private set; }
+    public bool PadSelected;
+    private bool _padUsable, _padHasRect; private Rect _padRect;
+    private void OnEnable() { Instance = this; }
+    private void OnDisable() { if (Instance == this) Instance = null; PadSelected = false; }
+    /// <summary>她現在能不能被選（鏡頭在首頁、沒轉場、有找到位置）。</summary>
+    public bool PadAvailable { get { return _ready && _padUsable && _padHasRect && !_opening; } }
+    public void SetPadSelected(bool on) { PadSelected = on; }
+    public void PadActivate()
+    {
+        if (!PadAvailable) return;
+        Debug.Log("【主選單】★1205 手把／鍵盤選到她 → 開繪本「故事到目前為止」");
+        if (StoryProgress.TryOpenReaderFromMenu()) _opening = true;
+    }
+    /// <summary>她在世界座標裡的範圍（手把提示貼在旁邊用）。</summary>
+    public bool TryGetWorldBounds(out Bounds b)
+    {
+        b = default;
+        if (!PadAvailable || _cam == null) return false;
+        Vector3 a = _cam.ScreenToWorldPoint(new Vector3(_padRect.xMin, _padRect.yMin, -_cam.transform.position.z));
+        Vector3 c = _cam.ScreenToWorldPoint(new Vector3(_padRect.xMax, _padRect.yMax, -_cam.transform.position.z));
+        b = new Bounds((a + c) * 0.5f, new Vector3(Mathf.Abs(c.x - a.x), Mathf.Abs(c.y - a.y), 0f));
+        return true;
+    }
+
     private void Update()
     {
         if (!_ready) return;
@@ -643,7 +686,8 @@ public class MenuCharacterStoryBook : MonoBehaviour
 #endif
         bool hasRect = TryGetCharacterScreenRect(out Rect r);
         bool usable = hasRect && !_opening && CameraAtHome() && !Transitioning() && _homeFor >= HomeSettleSeconds && _homeFrames >= 2;
-        bool hover = usable && r.Contains(mouse);
+        bool hover = usable && (r.Contains(mouse) || PadSelected);
+        _padUsable = usable; _padRect = r; _padHasRect = hasRect;
 
         if (hover && !_loggedHover) { _loggedHover = true; Debug.Log("【主選單】★1111 滑鼠移到她身上，顯示「翻開繪本」提示"); }
 
