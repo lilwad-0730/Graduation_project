@@ -156,12 +156,28 @@ public class StoryBookReader : MonoBehaviour
         Debug.Log("【故事進度】★1023 繪本開到第 " + (_book.maxPage + 1) + " 頁（共 " + _book.PageCount + " 頁）");
     }
 
+    private bool _closing;
+    private int _padDir;   // 上一幀手把左右方向（-1／0／1），翻頁用邊緣觸發，按住不連翻
+
     private void Update()
     {
         _t += Time.unscaledDeltaTime;
+        if (_closing) return;
 #if ENABLE_LEGACY_INPUT_MANAGER
-        if (_t > 0.5f && Input.GetKeyDown(KeyCode.Escape)) StoryProgress.CloseReader();
+        if (_t > 0.5f && Input.GetKeyDown(KeyCode.Escape)) { _closing = true; StoryProgress.CloseReader(); return; }
 #endif
+        // ★1206 手把：主選單用手把點人物進來之後，原本只有 Esc 能離開、只有鍵盤滑鼠能翻頁，手把玩家會被關在繪本裡。
+        //   B／X／Start 回主選單；十字鍵或搖桿左右、LB／RB 翻頁，A／Y 往後一頁。
+        if (_t > 0.5f && PadInput.Connected)
+        {
+            if (PadInput.MenuBackDown) { _closing = true; StoryProgress.CloseReader(); return; }
+            float ax = PadInput.MenuAxisX;
+            int dir = ax > 0.5f ? 1 : (ax < -0.5f ? -1 : 0);
+            bool next = (dir == 1 && _padDir != 1) || PadInput.MenuTabStep > 0 || PadInput.MenuConfirmDown;
+            bool prev = (dir == -1 && _padDir != -1) || PadInput.MenuTabStep < 0;
+            _padDir = dir;
+            if (_book != null) { if (next) _book.Next(); else if (prev) _book.Prev(); }
+        }
     }
 
     private void OnGUI()
@@ -175,7 +191,7 @@ public class StoryBookReader : MonoBehaviour
         }
         _style.normal.textColor = new Color(0.91f, 0.88f, 0.82f, 0.55f);
         float pad = Screen.height * 0.03f;
-        string s = "故事到目前為止：第 " + (_book.Index + 1) + " ／ " + (_book.maxPage + 1) + " 頁　　Esc 回主選單";
+        string s = "故事到目前為止：第 " + (_book.Index + 1) + " ／ " + (_book.maxPage + 1) + " 頁　　" + (InputPrompt.IsPad ? "B 回主選單　←　→ 翻頁" : "Esc 回主選單");
         GUI.Label(new Rect(pad, 0, Screen.width - pad, Screen.height - pad), s, _style);
     }
 

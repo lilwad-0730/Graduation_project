@@ -506,7 +506,7 @@ public class PlayerRespawnSystem : MonoBehaviour
         // ===================================
         if (_isWaitingForPlayerMove)
         {
-            if (Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f || (_playerRb != null && Mathf.Abs(_playerRb.linearVelocity.x) > 0.5f))
+            if (Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f || Mathf.Abs(PadInput.DpadHorizontal) > 0.1f || Mathf.Abs(PadInput.StickHorizontal) > 0.1f || (_playerRb != null && Mathf.Abs(_playerRb.linearVelocity.x) > 0.5f))
             {
                 _isWaitingForPlayerMove = false;
                 if (_textFadeCoroutine != null) StopCoroutine(_textFadeCoroutine);
