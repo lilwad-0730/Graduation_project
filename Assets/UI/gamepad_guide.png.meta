@@ -1,0 +1,1664 @@
+fileFormatVersion: 2
+guid: 077b192426bb816429ea893139cbdcf8
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2587866974633656487
+    second: gamepad_guide_0
+  - first:
+      213: 8585747061423447308
+    second: gamepad_guide_1
+  - first:
+      213: 7050545801738452444
+    second: gamepad_guide_2
+  - first:
+      213: -5425990895696546654
+    second: gamepad_guide_3
+  - first:
+      213: 7306358576896411260
+    second: gamepad_guide_4
+  - first:
+      213: 808069349129295746
+    second: gamepad_guide_5
+  - first:
+      213: -7994924435719459376
+    second: gamepad_guide_6
+  - first:
+      213: -1266570255302971355
+    second: gamepad_guide_7
+  - first:
+      213: -6818621557118563273
+    second: gamepad_guide_8
+  - first:
+      213: 8974386932010021578
+    second: gamepad_guide_9
+  - first:
+      213: -3264014192445995123
+    second: gamepad_guide_10
+  - first:
+      213: -1722892454549837722
+    second: gamepad_guide_11
+  - first:
+      213: -4592343158239349147
+    second: gamepad_guide_12
+  - first:
+      213: -1291288735179057491
+    second: gamepad_guide_13
+  - first:
+      213: 6922048127596338190
+    second: gamepad_guide_14
+  - first:
+      213: -7248030291649697793
+    second: gamepad_guide_15
+  - first:
+      213: 1245702018183019083
+    second: gamepad_guide_16
+  - first:
+      213: -1682156358124068152
+    second: gamepad_guide_17
+  - first:
+      213: 301245580135897538
+    second: gamepad_guide_18
+  - first:
+      213: 7952287518060459899
+    second: gamepad_guide_19
+  - first:
+      213: -7974025953381356477
+    second: gamepad_guide_20
+  - first:
+      213: -9113045571195845381
+    second: gamepad_guide_21
+  - first:
+      213: 6133988918216801309
+    second: gamepad_guide_22
+  - first:
+      213: 9016950082093493840
+    second: gamepad_guide_23
+  - first:
+      213: -8167595712034114474
+    second: gamepad_guide_24
+  - first:
+      213: 643852809491333723
+    second: gamepad_guide_25
+  - first:
+      213: -3733398286676927987
+    second: gamepad_guide_26
+  - first:
+      213: -4114383781022771965
+    second: gamepad_guide_27
+  - first:
+      213: 4477281282759941655
+    second: gamepad_guide_28
+  - first:
+      213: -8529568322765393846
+    second: gamepad_guide_29
+  - first:
+      213: -1614359990123768980
+    second: gamepad_guide_30
+  - first:
+      213: 6067110996794728460
+    second: gamepad_guide_31
+  - first:
+      213: -6124960475080194392
+    second: gamepad_guide_32
+  - first:
+      213: 7035986863199791693
+    second: gamepad_guide_33
+  - first:
+      213: 5843361213418070679
+    second: gamepad_guide_34
+  - first:
+      213: -1800862762902285961
+    second: gamepad_guide_35
+  - first:
+      213: 7785444527192982924
+    second: gamepad_guide_36
+  - first:
+      213: -7708657185109466332
+    second: gamepad_guide_37
+  - first:
+      213: 2107468724448136564
+    second: gamepad_guide_38
+  - first:
+      213: 6541463889753613429
+    second: gamepad_guide_39
+  - first:
+      213: -3466400960082203948
+    second: gamepad_guide_40
+  - first:
+      213: -5016985590172118681
+    second: gamepad_guide_41
+  - first:
+      213: 2252188842013775228
+    second: gamepad_guide_42
+  - first:
+      213: 1158583889056443983
+    second: gamepad_guide_43
+  - first:
+      213: 585015360698633545
+    second: gamepad_guide_44
+  - first:
+      213: 5291983447320667984
+    second: gamepad_guide_45
+  - first:
+      213: -3842829191304634235
+    second: gamepad_guide_46
+  - first:
+      213: -5148887407875257744
+    second: gamepad_guide_47
+  - first:
+      213: -1572972576847053340
+    second: gamepad_guide_48
+  - first:
+      213: 9196769402550371657
+    second: gamepad_guide_49
+  - first:
+      213: -3220617874425450083
+    second: gamepad_guide_50
+  - first:
+      213: 2746342121357503380
+    second: gamepad_guide_51
+  - first:
+      213: -4944384645232024703
+    second: gamepad_guide_52
+  - first:
+      213: -7314132144275498314
+    second: gamepad_guide_53
+  - first:
+      213: 6297296188660782558
+    second: gamepad_guide_54
+  - first:
+      213: 1491777054034563034
+    second: gamepad_guide_55
+  - first:
+      213: 4773512150244719236
+    second: gamepad_guide_56
+  - first:
+      213: -6109005413602963385
+    second: gamepad_guide_57
+  - first:
+      213: 3161561341308056068
+    second: gamepad_guide_58
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 338
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: gamepad_guide_0
+      rect:
+        serializedVersion: 2
+        x: 1562
+        y: 1064
+        width: 53
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a001056d43f9e320800000000000000
+      internalID: 2587866974633656487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_1
+      rect:
+        serializedVersion: 2
+        x: 1642
+        y: 1056
+        width: 98
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0d9f7f8673b62770800000000000000
+      internalID: 8585747061423447308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_2
+      rect:
+        serializedVersion: 2
+        x: 1745
+        y: 1056
+        width: 35
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cddfd312d0298d160800000000000000
+      internalID: 7050545801738452444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_3
+      rect:
+        serializedVersion: 2
+        x: 1774
+        y: 1060
+        width: 70
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a4f08b470203b4b0800000000000000
+      internalID: -5425990895696546654
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_4
+      rect:
+        serializedVersion: 2
+        x: 1792
+        y: 1131
+        width: 28
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c760a893a66656560800000000000000
+      internalID: 7306358576896411260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_5
+      rect:
+        serializedVersion: 2
+        x: 1850
+        y: 1056
+        width: 38
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2879bbcaac6d63b00800000000000000
+      internalID: 808069349129295746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_6
+      rect:
+        serializedVersion: 2
+        x: 1877
+        y: 1056
+        width: 72
+        height: 94
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dde9daa5925c0190800000000000000
+      internalID: -7994924435719459376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_7
+      rect:
+        serializedVersion: 2
+        x: 1954
+        y: 1056
+        width: 54
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5203799301d3c6ee0800000000000000
+      internalID: -1266570255302971355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_8
+      rect:
+        serializedVersion: 2
+        x: 1999
+        y: 1058
+        width: 54
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73c802602d36f51a0800000000000000
+      internalID: -6818621557118563273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_9
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 89
+        width: 1187
+        height: 1019
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac27d57cd5d6b8c70800000000000000
+      internalID: 8974386932010021578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_10
+      rect:
+        serializedVersion: 2
+        x: 1559
+        y: 933
+        width: 54
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d874c6da264e3b2d0800000000000000
+      internalID: -3264014192445995123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_11
+      rect:
+        serializedVersion: 2
+        x: 1639
+        y: 932
+        width: 39
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6682b5cd07e0718e0800000000000000
+      internalID: -1722892454549837722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_12
+      rect:
+        serializedVersion: 2
+        x: 1671
+        y: 925
+        width: 29
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 566b2769a38b440c0800000000000000
+      internalID: -4592343158239349147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_13
+      rect:
+        serializedVersion: 2
+        x: 1707
+        y: 926
+        width: 30
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da65035acbb641ee0800000000000000
+      internalID: -1291288735179057491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_14
+      rect:
+        serializedVersion: 2
+        x: 1743
+        y: 929
+        width: 96
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0c9983f81e001060800000000000000
+      internalID: 6922048127596338190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_15
+      rect:
+        serializedVersion: 2
+        x: 1846
+        y: 925
+        width: 99
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff7e2f8f9d2d96b90800000000000000
+      internalID: -7248030291649697793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_16
+      rect:
+        serializedVersion: 2
+        x: 1952
+        y: 930
+        width: 95
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4a39c1b26f994110800000000000000
+      internalID: 1245702018183019083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_17
+      rect:
+        serializedVersion: 2
+        x: 2061
+        y: 1003
+        width: 23
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c2a95964b7c7a8e0800000000000000
+      internalID: -1682156358124068152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_18
+      rect:
+        serializedVersion: 2
+        x: 2082
+        y: 925
+        width: 70
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c91822524d3e2400800000000000000
+      internalID: 301245580135897538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_19
+      rect:
+        serializedVersion: 2
+        x: 2084
+        y: 1007
+        width: 60
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7734c95d533c5e60800000000000000
+      internalID: 7952287518060459899
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_20
+      rect:
+        serializedVersion: 2
+        x: 2107
+        y: 988
+        width: 14
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34c65f2c4a1965190800000000000000
+      internalID: -7974025953381356477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_21
+      rect:
+        serializedVersion: 2
+        x: 2056
+        y: 976
+        width: 23
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf4cce20655f78180800000000000000
+      internalID: -9113045571195845381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_22
+      rect:
+        serializedVersion: 2
+        x: 130
+        y: 845
+        width: 42
+        height: 95
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1cbe7efb6e402550800000000000000
+      internalID: 6133988918216801309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_23
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 845
+        width: 60
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05eac986354a22d70800000000000000
+      internalID: 9016950082093493840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_24
+      rect:
+        serializedVersion: 2
+        x: 234
+        y: 845
+        width: 95
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 654f33349fed6ae80800000000000000
+      internalID: -8167595712034114474
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_25
+      rect:
+        serializedVersion: 2
+        x: 2058
+        y: 927
+        width: 25
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b524e5d08bc6fe800800000000000000
+      internalID: 643852809491333723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_26
+      rect:
+        serializedVersion: 2
+        x: 1569
+        y: 802
+        width: 55
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0ad195e90e403cc0800000000000000
+      internalID: -3733398286676927987
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_27
+      rect:
+        serializedVersion: 2
+        x: 1654
+        y: 821
+        width: 48
+        height: 67
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 305528600c5c6e6c0800000000000000
+      internalID: -4114383781022771965
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_28
+      rect:
+        serializedVersion: 2
+        x: 1688
+        y: 803
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71e5962ea9f722e30800000000000000
+      internalID: 4477281282759941655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_29
+      rect:
+        serializedVersion: 2
+        x: 1703
+        y: 800
+        width: 48
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a40f4225dc2e0a980800000000000000
+      internalID: -8529568322765393846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_30
+      rect:
+        serializedVersion: 2
+        x: 1758
+        y: 795
+        width: 95
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c63d1196424a899e0800000000000000
+      internalID: -1614359990123768980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_31
+      rect:
+        serializedVersion: 2
+        x: 1864
+        y: 795
+        width: 92
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c00e0d08e45b23450800000000000000
+      internalID: 6067110996794728460
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_32
+      rect:
+        serializedVersion: 2
+        x: 1965
+        y: 795
+        width: 98
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a6898b36e4cffaa0800000000000000
+      internalID: -6124960475080194392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_33
+      rect:
+        serializedVersion: 2
+        x: 2069
+        y: 795
+        width: 97
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4aa65916c8d4a160800000000000000
+      internalID: 7035986863199791693
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_34
+      rect:
+        serializedVersion: 2
+        x: 2172
+        y: 795
+        width: 97
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 792641c601ac71150800000000000000
+      internalID: 5843361213418070679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_35
+      rect:
+        serializedVersion: 2
+        x: 2203
+        y: 794
+        width: 67
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7711bf7cbdc0207e0800000000000000
+      internalID: -1800862762902285961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_36
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 793
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c85c8d56c847b0c60800000000000000
+      internalID: 7785444527192982924
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_37
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 753
+        width: 44
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 423a942e129550590800000000000000
+      internalID: -7708657185109466332
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_38
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 751
+        width: 60
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47d0af793ab3f3d10800000000000000
+      internalID: 2107468724448136564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_39
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 751
+        width: 60
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5742fc3efb2f7ca50800000000000000
+      internalID: 6541463889753613429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_40
+      rect:
+        serializedVersion: 2
+        x: 276
+        y: 800
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4da2a3d41bed4efc0800000000000000
+      internalID: -3466400960082203948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_41
+      rect:
+        serializedVersion: 2
+        x: 286
+        y: 778
+        width: 48
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7619986df26106ab0800000000000000
+      internalID: -5016985590172118681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_42
+      rect:
+        serializedVersion: 2
+        x: 1653
+        y: 795
+        width: 14
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c755457b1d1614f10800000000000000
+      internalID: 2252188842013775228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_43
+      rect:
+        serializedVersion: 2
+        x: 1668
+        y: 798
+        width: 10
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4e23bd98ed141010800000000000000
+      internalID: 1158583889056443983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_44
+      rect:
+        serializedVersion: 2
+        x: 1678
+        y: 800
+        width: 12
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94dc69afe546e1800800000000000000
+      internalID: 585015360698633545
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_45
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 751
+        width: 23
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 057abce38e6e07940800000000000000
+      internalID: 5291983447320667984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_46
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 785
+        width: 50
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58029cfe5378baac0800000000000000
+      internalID: -3842829191304634235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_47
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 783
+        width: 15
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07a0d19be2a7b88b0800000000000000
+      internalID: -5148887407875257744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_48
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 771
+        width: 50
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4edb99b76cdab2ae0800000000000000
+      internalID: -1572972576847053340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_49
+      rect:
+        serializedVersion: 2
+        x: 274
+        y: 752
+        width: 15
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94542388b0d71af70800000000000000
+      internalID: 9196769402550371657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_50
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 754
+        width: 36
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d91f8955b111e43d0800000000000000
+      internalID: -3220617874425450083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_51
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 41
+        width: 40
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49be43fcb97fc1620800000000000000
+      internalID: 2746342121357503380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_52
+      rect:
+        serializedVersion: 2
+        x: 1025
+        y: 42
+        width: 60
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 183ac049c54026bb0800000000000000
+      internalID: -4944384645232024703
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_53
+      rect:
+        serializedVersion: 2
+        x: 1058
+        y: 41
+        width: 41
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ba5134119bfe7a90800000000000000
+      internalID: -7314132144275498314
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_54
+      rect:
+        serializedVersion: 2
+        x: 1110
+        y: 42
+        width: 97
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed51c82e48d746750800000000000000
+      internalID: 6297296188660782558
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_55
+      rect:
+        serializedVersion: 2
+        x: 1218
+        y: 86
+        width: 34
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: adf0fcda35bd3b410800000000000000
+      internalID: 1491777054034563034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_56
+      rect:
+        serializedVersion: 2
+        x: 1250
+        y: 41
+        width: 61
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48af85e620cee3240800000000000000
+      internalID: 4773512150244719236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_57
+      rect:
+        serializedVersion: 2
+        x: 1319
+        y: 41
+        width: 96
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 740d14771f3783ba0800000000000000
+      internalID: -6109005413602963385
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gamepad_guide_58
+      rect:
+        serializedVersion: 2
+        x: 1218
+        y: 47
+        width: 34
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 402364c0a4f10eb20800000000000000
+      internalID: 3161561341308056068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      gamepad_guide_0: 2587866974633656487
+      gamepad_guide_1: 8585747061423447308
+      gamepad_guide_10: -3264014192445995123
+      gamepad_guide_11: -1722892454549837722
+      gamepad_guide_12: -4592343158239349147
+      gamepad_guide_13: -1291288735179057491
+      gamepad_guide_14: 6922048127596338190
+      gamepad_guide_15: -7248030291649697793
+      gamepad_guide_16: 1245702018183019083
+      gamepad_guide_17: -1682156358124068152
+      gamepad_guide_18: 301245580135897538
+      gamepad_guide_19: 7952287518060459899
+      gamepad_guide_2: 7050545801738452444
+      gamepad_guide_20: -7974025953381356477
+      gamepad_guide_21: -9113045571195845381
+      gamepad_guide_22: 6133988918216801309
+      gamepad_guide_23: 9016950082093493840
+      gamepad_guide_24: -8167595712034114474
+      gamepad_guide_25: 643852809491333723
+      gamepad_guide_26: -3733398286676927987
+      gamepad_guide_27: -4114383781022771965
+      gamepad_guide_28: 4477281282759941655
+      gamepad_guide_29: -8529568322765393846
+      gamepad_guide_3: -5425990895696546654
+      gamepad_guide_30: -1614359990123768980
+      gamepad_guide_31: 6067110996794728460
+      gamepad_guide_32: -6124960475080194392
+      gamepad_guide_33: 7035986863199791693
+      gamepad_guide_34: 5843361213418070679
+      gamepad_guide_35: -1800862762902285961
+      gamepad_guide_36: 7785444527192982924
+      gamepad_guide_37: -7708657185109466332
+      gamepad_guide_38: 2107468724448136564
+      gamepad_guide_39: 6541463889753613429
+      gamepad_guide_4: 7306358576896411260
+      gamepad_guide_40: -3466400960082203948
+      gamepad_guide_41: -5016985590172118681
+      gamepad_guide_42: 2252188842013775228
+      gamepad_guide_43: 1158583889056443983
+      gamepad_guide_44: 585015360698633545
+      gamepad_guide_45: 5291983447320667984
+      gamepad_guide_46: -3842829191304634235
+      gamepad_guide_47: -5148887407875257744
+      gamepad_guide_48: -1572972576847053340
+      gamepad_guide_49: 9196769402550371657
+      gamepad_guide_5: 808069349129295746
+      gamepad_guide_50: -3220617874425450083
+      gamepad_guide_51: 2746342121357503380
+      gamepad_guide_52: -4944384645232024703
+      gamepad_guide_53: -7314132144275498314
+      gamepad_guide_54: 6297296188660782558
+      gamepad_guide_55: 1491777054034563034
+      gamepad_guide_56: 4773512150244719236
+      gamepad_guide_57: -6109005413602963385
+      gamepad_guide_58: 3161561341308056068
+      gamepad_guide_6: -7994924435719459376
+      gamepad_guide_7: -1266570255302971355
+      gamepad_guide_8: -6818621557118563273
+      gamepad_guide_9: 8974386932010021578
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
