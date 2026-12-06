@@ -23,6 +23,8 @@ using UnityEngine;
 ///   主鏡頭的邊界鎖（SimpleCameraBounds）；離開時照原本的設定還原。
 /// 素材：Assets/Resources/DesertLimbo/ 的 png（statue_jar_woman、statue_broken、statue_curled、statue_seated、jar_a、jar_b、jar_c、
 ///   jar_fallen、shards、block、orb_glow）。換圖不用改程式；少了哪張就畫灰色方塊。版面在 BuildLayout() 裡。
+/// ★1205（M：「不要自己製作，用已經有的東西進行製作」）：遠景、地面、石台、光球改用遊戲現有素材，參照放在
+///   Resources/DesertLimbo/DesertLimboArtRefs.asset（DesertLimboArtRefs.cs）；雕像、瓦罐不再左右翻（光固定從左上來）。
 /// 拿掉：DesertLimbo.Enabled = false，或刪掉這個檔（滿屏的霜之後直接回復活點）。
 /// </summary>
 [DisallowMultipleComponent]
@@ -69,6 +71,28 @@ public class DesertLimbo : MonoBehaviour, DesertDeathKit.IDeathStage
     public Color lowerWorld = new Color(0.95f, 0.945f, 0.93f, 1f);
     public Color blockTint = new Color(0.78f, 0.78f, 0.8f, 1f);
 
+    [Header("遊戲現有素材（12/5；DesertLimboArtRefs 有指定才用）")]
+    [Tooltip("遠景霧山乘上的顏色（越小越暗）")]
+    public Color farTint = new Color(0.44f, 0.44f, 0.45f, 1f);
+    [Tooltip("遠景霧山的高度（公尺）；寬度照圖的比例")]
+    public float farHeight = 21f;
+    [Tooltip("遠景霧山的底邊在分界下方幾公尺（下面的白色世界會蓋住）")]
+    public float farSink = 5.5f;
+    [Tooltip("遠景跟著鏡頭走的比例（1＝完全跟著，0＝不動）")]
+    [Range(0f, 1f)] public float farFollow = 0.92f;
+    [Tooltip("地面條乘上的顏色")]
+    public Color groundTint = new Color(0.5f, 0.5f, 0.52f, 1f);
+    [Tooltip("地面條的高度（公尺）與頂邊高出分界多少")]
+    public float groundHeight = 0.9f;
+    public float groundTop = 0.22f;
+    [Tooltip("石台（浮石）乘上的顏色、左右多出去多少")]
+    public Color slabTint = new Color(0.7f, 0.7f, 0.72f, 1f);
+    public float slabOverhang = 0.3f;
+    [Tooltip("光球（引導光 FairyLight）的大小（公尺，量它的主圖寬）")]
+    public float orbDiameter = 2.4f;
+    [Tooltip("雕像、瓦罐要不要照版面左右翻（12/5 商討：不翻，光固定從左上來）")]
+    public bool allowFlip = false;
+
     [Header("聲音")]
     [Tooltip("兩個世界裡聲音變悶（低通 Hz；0＝不處理）")]
     public float muffleCutoff = 900f;
@@ -104,6 +128,10 @@ public class DesertLimbo : MonoBehaviour, DesertDeathKit.IDeathStage
     private readonly List<int> _layerSaved = new List<int>();
     private bool _savedUnstuck, _savedProgress, _savedBoundsBypass, _flagsSaved;
     private Transform _orb, _orbCore;
+    private Vector3 _orbBaseScale = Vector3.one;
+    private bool _orbIsPrefab;
+    private Transform _far;
+    private const float FarAnchorX = 34f;   // 鏡頭走到這裡時遠景置中（鏡頭在 4～64 之間走）
     private float _orbFlash;
     private float _camX;
     private readonly List<Object> _owned = new List<Object>();
@@ -361,11 +389,17 @@ public class DesertLimbo : MonoBehaviour, DesertDeathKit.IDeathStage
     {
         if (Active != this) return;
         PlaceCamera(false);
+        if (_far != null)
+        {
+            Vector3 fp = _far.localPosition;
+            fp.x = FarAnchorX + ((_camX - origin.x) - FarAnchorX) * farFollow;
+            _far.localPosition = fp;
+        }
         if (_orb != null)
         {
             float s = 1f + 0.08f * Mathf.Sin(Time.time * 2.2f);
             if (_orbFlash > 0f) { _orbFlash += Time.deltaTime; s *= 1f + 14f * _orbFlash * _orbFlash; }
-            _orb.localScale = new Vector3(s * 3.2f, s * 3.2f, 1f);
+            _orb.localScale = _orbIsPrefab ? _orbBaseScale * s : new Vector3(s * 3.2f, s * 3.2f, 1f);
             if (_orbCore != null) _orbCore.localScale = new Vector3(s * 1.1f, s * 1.1f, 1f);
             Vector3 op = _orb.localPosition;
             op.y = orbY + 0.12f * Mathf.Sin(Time.time * 1.3f);
@@ -387,7 +421,8 @@ public class DesertLimbo : MonoBehaviour, DesertDeathKit.IDeathStage
         // 背景：上面灰黑漸層、下面全白（左右各多鋪 40 公尺）
         Sprite grad = MakeGradientSprite(skyHorizon, skyTop);
         AddSprite("上面的世界", grad, new Vector3(-50f, 0f, 9f), new Vector2(170f, 16f), new Vector2(0f, 0f), -100, Color.white);
-        AddSprite("下面的世界（白）", WhiteSprite(), new Vector3(-50f, -16f, 9f), new Vector2(170f, 16f), new Vector2(0f, 0f), -100, lowerWorld);
+        AddSprite("下面的世界（白）", WhiteSprite(), new Vector3(-50f, -16f, 9f), new Vector2(170f, 16f), new Vector2(0f, 0f), -94, lowerWorld);   // 蓋住伸到分界下面的遠景與地面條
+        BuildExistingBackdrop(DesertLimboArtRefs.Get());
 
         // 地面與左右牆（碰撞用，不畫）
         AddBox("地面", -14f, 86f, -3f, 0f);
@@ -396,11 +431,17 @@ public class DesertLimbo : MonoBehaviour, DesertDeathKit.IDeathStage
 
         BuildLayout();
 
-        // 光球
-        Sprite glow = LoadSprite("orb_glow", -1f, new Vector2(0.5f, 0.5f));   // 1 公尺寬，LateUpdate 再放大
-        if (glow == null) glow = MakeGlowSprite();
-        _orb = AddSprite("光球（光暈）", glow, new Vector3(orbX, orbY, 0.6f), Vector2.zero, new Vector2(0.5f, 0.5f), 10, new Color(1f, 0.97f, 0.88f, 0.9f)).transform;
-        _orbCore = AddSprite("光球（核心）", glow, new Vector3(orbX, orbY, 0.59f), Vector2.zero, new Vector2(0.5f, 0.5f), 11, Color.white).transform;
+        // 光球：先用遊戲的引導光 FairyLight（只用外觀）；沒有才用光暈圖
+        _orb = BuildExistingOrb(DesertLimboArtRefs.Get());
+        _orbIsPrefab = _orb != null;
+        _orbCore = null;
+        if (_orb == null)
+        {
+            Sprite glow = LoadSprite("orb_glow", -1f, new Vector2(0.5f, 0.5f));   // 1 公尺寬，LateUpdate 再放大
+            if (glow == null) glow = MakeGlowSprite();
+            _orb = AddSprite("光球（光暈）", glow, new Vector3(orbX, orbY, 0.6f), Vector2.zero, new Vector2(0.5f, 0.5f), 10, new Color(1f, 0.97f, 0.88f, 0.9f)).transform;
+            _orbCore = AddSprite("光球（核心）", glow, new Vector3(orbX, orbY, 0.59f), Vector2.zero, new Vector2(0.5f, 0.5f), 11, Color.white).transform;
+        }
         Debug.Log("🕊️【兩個世界】世界蓋好了（" + (Resources.Load<Texture2D>(ArtFolder + "statue_jar_woman") != null ? "用 Resources/DesertLimbo 的圖" : "沒有圖，用灰色方塊") + "）。");
     }
 
@@ -472,12 +513,14 @@ public class DesertLimbo : MonoBehaviour, DesertDeathKit.IDeathStage
         Sprite s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0f), t.height / Mathf.Max(0.05f, height));
         _owned.Add(s);
         SpriteRenderer sr = AddSprite(art, s, new Vector3(x, baseY, z), Vector2.zero, Vector2.zero, order, new Color(tint, tint, tint, 1f));
-        sr.flipX = flip;
+        sr.flipX = flip && allowFlip;
     }
 
     private void Block(float x0, float x1, float top)
     {
         AddBox("石台", x0, x1, top - 4f, top);   // 往下延伸到地面以下
+        DesertLimboArtRefs refs = DesertLimboArtRefs.Get();
+        if (refs != null && refs.stepSlab != null) { BlockSlab(refs.stepSlab, x0, x1, top); return; }
         Texture2D t = Resources.Load<Texture2D>(ArtFolder + "block");
         if (t != null)
         {
@@ -491,6 +534,72 @@ public class DesertLimbo : MonoBehaviour, DesertDeathKit.IDeathStage
         {
             AddSprite("石台", WhiteSprite(), new Vector3(x0, 0f, 1.2f), new Vector2(x1 - x0, top), Vector2.zero, -15, new Color(0.4f, 0.4f, 0.42f, 1f));
         }
+    }
+
+    /// <summary>石台用廢墟的浮石（頂面平，台面對齊 top；低的台階把下面的石頭壓扁一點，不伸進下面的世界）。</summary>
+    private void BlockSlab(Texture2D t, float x0, float x1, float top)
+    {
+        float sx = t.width / 1254f, sy = t.height / 1254f;
+        Rect r = new Rect(100f * sx, 369f * sy, 1064f * sx, 506f * sy);   // 原圖 1254×1254 裡浮石的範圍
+        float w = (x1 - x0) + slabOverhang;
+        Sprite s = Sprite.Create(t, r, new Vector2(0.5f, 1f - 4f / 506f), r.width / Mathf.Max(0.1f, w));
+        _owned.Add(s);
+        float depth = w * r.height / Mathf.Max(1f, r.width);
+        float yScale = depth > top - 0.02f ? Mathf.Max(0.35f, (top - 0.02f) / depth) : 1f;
+        SpriteRenderer sr = AddSprite("石台（廢墟的浮石）", s, new Vector3((x0 + x1) * 0.5f, top + 0.03f, 1.2f), Vector2.zero, Vector2.zero, -15, slabTint);
+        sr.transform.localScale = new Vector3(1f, yScale, 1f);
+    }
+
+    /// <summary>遠景（廢墟的霧山，跟著鏡頭慢慢移）與地面條（廢墟的地面，只露出頂邊）。</summary>
+    private void BuildExistingBackdrop(DesertLimboArtRefs refs)
+    {
+        if (refs == null) return;
+        if (refs.farMountains != null)
+        {
+            Texture2D t = refs.farMountains;
+            Sprite s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0f), t.height / Mathf.Max(1f, farHeight));
+            _owned.Add(s);
+            _far = AddSprite("遠景（廢墟的霧山）", s, new Vector3(FarAnchorX, -farSink, 8.8f), Vector2.zero, Vector2.zero, -97, farTint).transform;
+        }
+        if (refs.groundStrip != null)
+        {
+            Texture2D t = refs.groundStrip;
+            Rect r = new Rect(0f, t.height * (393f / 1086f), t.width, t.height * (252f / 1086f));   // 原圖中間不透明的那一條
+            Sprite s = Sprite.Create(t, r, new Vector2(0f, 1f), r.height / Mathf.Max(0.05f, groundHeight), 0, SpriteMeshType.FullRect);
+            _owned.Add(s);
+            SpriteRenderer sr = AddSprite("地面（廢墟的地面）", s, new Vector3(-14f, groundTop, 7.5f), Vector2.zero, Vector2.zero, -96, groundTint);
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.size = new Vector2(100f, groundHeight);
+        }
+    }
+
+    /// <summary>光球用遊戲的引導光 FairyLight：只留外觀（圖、動畫、粒子、燈），拿掉它的腳本，免得它去跑路徑點。
+    /// 這時 _root 還沒打開，複製出來的腳本不會醒來。</summary>
+    private Transform BuildExistingOrb(DesertLimboArtRefs refs)
+    {
+        if (refs == null || refs.orbPrefab == null) return null;
+        GameObject g = Instantiate(refs.orbPrefab, _root.transform, false);
+        g.name = "光球（引導光 FairyLight，只用外觀）";
+        System.Reflection.Assembly mine = typeof(DesertLimbo).Assembly;
+        for (int pass = 0; pass < 3; pass++)
+            foreach (MonoBehaviour mb in g.GetComponentsInChildren<MonoBehaviour>(true))
+                if (mb != null && mb.GetType().Assembly == mine) DestroyImmediate(mb);
+        foreach (Transform tr in g.GetComponentsInChildren<Transform>(true)) tr.gameObject.layer = LimboLayer;
+        g.transform.localPosition = new Vector3(orbX, orbY, 0.6f);
+        g.transform.localRotation = Quaternion.identity;
+        SpriteRenderer main = null;
+        float best = 0f, width = 1f;
+        foreach (SpriteRenderer sr in g.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (sr.sprite == null) continue;
+            Vector3 sz = Vector3.Scale(sr.sprite.bounds.size, sr.transform.lossyScale);
+            if (sz.x * sz.y > best) { best = sz.x * sz.y; main = sr; width = Mathf.Abs(sz.x); }
+        }
+        if (main == null || width < 0.0001f) width = 1f;
+        g.transform.localScale = g.transform.localScale * (orbDiameter / width);
+        _orbBaseScale = g.transform.localScale;
+        Debug.Log("🕊️【兩個世界】光球用遊戲的引導光（主圖 " + (main != null ? main.name : "無") + "，縮放 " + (orbDiameter / width).ToString("0.##") + " 倍）。");
+        return g.transform;
     }
 
     private void AddBox(string name, float x0, float x1, float y0, float y1)
