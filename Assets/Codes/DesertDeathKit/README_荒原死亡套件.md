@@ -26,14 +26,14 @@ M 12/4 的設計：
 
 每個模組都有 `Enabled` 開關（例如 `DesertLimbo.Enabled = false`），不用刪檔也能關。
 
-要整包拿掉：刪掉 DesertDeathKit 資料夾和 `Assets/Resources/DesertLimbo/`。隊友的檔案只有兩個小接口：
+要整包拿掉：刪掉 DesertDeathKit 資料夾和 `Assets/Resources/DesertLimbo/`（12/6 確認：拿掉這兩個資料夾，專案照樣編譯 0 錯誤；場景、預製物都沒有掛套件的元件，進荒原時自動裝上）。只想先關掉：`DesertDeathKit.Enabled = false`。隊友的檔案只有兩個小接口：
 
 - **PlayerRespawnSystem**：`DeathInterceptor` 和 `BypassDeathInterceptorOnce`。沒有人掛的時候，跟原本完全一樣。
 - **BraceFrostFX**：提供三個接口，`BeginDeathCover`、`ResetForDeath`、`Suppressed`。
 
 ## 素材：Assets/Resources/DesertLimbo/
 
-目前放的是灰色佔位圖。正式圖用一樣的檔名覆蓋就好，不用改程式；少了哪一張，就會畫成灰色方塊。
+★12/6 起放的是正式圖（九件雕像、瓦罐都三關審完）。要換圖，用一樣的檔名覆蓋就好，不用改程式；少了哪一張，就會畫成灰色方塊。
 
 - 雕像：statue_jar_woman（頭頂瓦罐的女人）、statue_broken（殘缺的女人）、statue_curled（跪坐蜷縮的女人）、statue_seated（坐著的大雕像）。
 - 瓦罐：jar_a、jar_b、jar_c、jar_fallen（倒在地上的瓦罐）、shards（碎片）。

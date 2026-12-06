@@ -9,7 +9,7 @@ using UnityEngine.UI;
 ///        「做影片中世界兩分的效果」「做模組化處理，方便拆卸和組裝」）。
 ///
 /// 核心只做三件事：
-///   1. 在荒原接手「被風吹第五次」的死亡：PlayerRespawnSystem.TriggerRespawn() 一開始會問 DeathInterceptor，這裡回答「接手」，
+///   1. 在荒原接手「被風吹到石化次數用完」的死亡（12/6 起是第 4 次）：PlayerRespawnSystem.TriggerRespawn() 一開始會問 DeathInterceptor，這裡回答「接手」，
 ///      就不會黑屏重生。被鳥撞到、掉進坑裡照原本黑屏重生（M 12/4：「鳥撞到一樣黑屏，復活後去掉霜（等同直接五次才死）」；
 ///      四個角的霜在黑幕裡跟著石化次數歸零清掉）。要讓其他死法也走這套：InterceptOtherDeaths = true。
 ///   2. 依序跑掛上來的模組（IDeathStage，Order 小的先跑），跑完才真的重生、回到目前的復活點。
@@ -17,8 +17,8 @@ using UnityEngine.UI;
 ///      在提示條（9000）、文字卡（10000）底下。
 ///
 /// 模組（同一個資料夾，每個檔都可以單獨刪掉；刪掉哪個就少哪一段，其他照常）：
-///   DesertFiveHits       五次才死（只在荒原把石化死亡次數 3 → 5）
-///   DesertDeathFreeze    結冰：整片霜只剩黑色的她 → 滿屏的霜（取代黑屏）
+///   DesertFiveHits       五次才死（只在荒原把石化死亡次數改成 5；12/6 起關掉，照 Player.prefab 的 4）
+///   DesertDeathFreeze    結冰：滿屏的霜（取代黑屏）；12/4 版的「整片霜只剩黑色的她」組員的 BraceFrostFX 沒有，直接接滿屏的霜
 ///   DesertLimbo          兩個世界：上面灰黑的雕像、瓦罐、台階，前面有光球
 ///   DesertLimboShadow    下面世界她的黑影（站得越高越大）
 ///   DesertLimboBirds     下面世界的鳥影
