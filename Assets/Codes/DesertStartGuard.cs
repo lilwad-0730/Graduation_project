@@ -127,6 +127,7 @@ public class DesertStartGuard : MonoBehaviour
     {
         return Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.D)
             || Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.RightArrow)
-            || Mathf.Abs(Input.GetAxisRaw("Horizontal")) > 0.1f;
+            || Mathf.Abs(Input.GetAxisRaw("Horizontal")) > 0.1f
+            || Mathf.Abs(PadInput.DpadHorizontal) > 0.1f || Mathf.Abs(PadInput.StickHorizontal) > 0.1f;   // ★1206 手把十字鍵／搖桿也算「開始走了」，不然手把玩家的風永遠不會開始
     }
 }

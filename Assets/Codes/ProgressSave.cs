@@ -251,7 +251,8 @@ public static class ProgressSave
             if (string.IsNullOrEmpty(d.scene) || !IsGameplayScene(d.scene) || !Application.CanStreamedLevelBeLoaded(d.scene)) return false;
             // ★1205 剛開始遊戲站在出生點就會記下第一個存檔點，那不算「有進度」：
             // 第一關只踩過出生點（存檔點不到 2 個）時不顯示「繼續」，主選單就只有「開始遊戲」
-            if (d.scene == "CottonCastle" && (d.history == null || d.history.Count < 2)) return false;
+            // ★1206 例外：上一次是異常結束（卡死被看門狗重開、當機、被緊急回主選單）時一定要能繼續，不然救援拉回來的人又被丟到主選單
+            if (d.scene == "CottonCastle" && !_prevAbnormal && (d.history == null || d.history.Count < 2)) return false;
             return true;
         }
     }

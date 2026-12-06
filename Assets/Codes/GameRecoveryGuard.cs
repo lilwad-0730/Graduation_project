@@ -76,12 +76,25 @@ public class GameRecoveryGuard : MonoBehaviour
         n++;
         _sigCount[sig] = n;
 
-        // 崩潰迴圈：同一個錯誤在同一個存檔點又發生 → 記進存檔，下次繼續時避開這裡
+        // 崩潰迴圈：同一個錯誤在同一個存檔點「跨次遊玩」又發生 → 記進存檔，下次繼續時避開這裡
         // （展示用的假錯誤不算：不然展示一次，玩家真的存檔就被標成「這裡會崩潰」、還會誤開安全模式）
+        // ★1206 以前每發生一次就記一次、第 2 次就開安全模式：一個無害的小錯誤（例如特效每幀丟例外）會讓氛圍特效被悄悄關掉、
+        //   「繼續」還被退回更早的存檔點，連每次都寫一次磁碟。改成：
+        //    ・一個錯誤在「這一次開遊戲」只記一次（記的是「有幾次遊玩碰到」，不是「丟了幾次」）
+        //    ・跨次遊玩才開安全模式（上一次也在同一個存檔點碰到同一個錯）
+        //    ・同一次遊玩裡，只有「短時間內狂丟」或「重生流程中重複」才開（那種才真的會傷到遊戲）
         if (!file.EndsWith("AutoFixDemo.cs"))
         {
-            ProgressSave.RecordCrash(sig);
-            if (ProgressSave.CrashCountHere(sig) >= 2) ActivateSafeMode("同一個錯誤在同一個存檔點重複發生：" + first);
+            bool flood = TickFlood(sig);
+            string why = null;
+            if (n == 1)
+            {
+                ProgressSave.RecordCrash(sig);
+                if (ProgressSave.CrashCountHere(sig) >= 2) why = "同一個錯誤在同一個存檔點跨次遊玩重複發生：" + first;
+            }
+            else if (flood) why = "同一個錯誤在 " + FloodSeconds + " 秒內重複超過 " + FloodCount + " 次：" + first;
+            else if (PlayerRespawnSystem.IsAnyRespawning) why = "重生流程中同一個錯誤重複發生：" + first;
+            if (why != null) ActivateSafeMode(why);
         }
 
         if (n == 1 || n == 3)
@@ -89,6 +102,24 @@ public class GameRecoveryGuard : MonoBehaviour
             bool autofixable = !string.IsNullOrEmpty(file) && file.StartsWith("Assets/Codes/") && !IsGuardFile(file);
             WriteReport("Exception", message, stack, file, line, sig, autofixable, n);
         }
+    }
+
+    // ★1206 「狂丟」偵測：同一個錯誤在 FloodSeconds 秒內累積 FloodCount 次（每幀都在丟的等級）
+    private const int FloodCount = 300;
+    private const float FloodSeconds = 10f;
+    private struct FloodRec { public float start; public int count; }
+    private readonly Dictionary<string, FloodRec> _flood = new Dictionary<string, FloodRec>();
+
+    private bool TickFlood(string sig)
+    {
+        float now = Time.unscaledTime;
+        _flood.TryGetValue(sig, out FloodRec r);
+        if (r.count == 0 || now - r.start > FloodSeconds) { r.start = now; r.count = 0; }
+        r.count++;
+        bool hit = r.count >= FloodCount;
+        if (hit) r.count = 0;
+        _flood[sig] = r;
+        return hit;
     }
 
     private static readonly Regex FrameRx2 = new Regex(@"in .*?[\\/](Assets[\\/][^:]+?\.cs):(?:line )?(\d+)", RegexOptions.Compiled);
@@ -203,10 +234,30 @@ public class GameRecoveryGuard : MonoBehaviour
     }
 
     // ───────────── 3. 安全模式 ─────────────
+    // ★1206 開安全模式前先記下這四個特效原本的開關（SkySilhouetteFX 原本就是刻意關著的，還原時不能把它打開）
+    private static bool _savedAtmos, _savedWolf, _savedGiant, _savedSky;
+
+    /// <summary>新的一輪開始（按「開始遊戲」）：安全模式解除，特效開關還原成進安全模式前的樣子。
+    /// 不然展覽時前一位玩家碰到一次，之後每個人都沒有氛圍特效。</summary>
+    public static void ClearSafeMode(string why)
+    {
+        if (!SafeMode) return;
+        SafeMode = false;
+        EmotionAtmosphereFX.Enabled = _savedAtmos;
+        WolfHeartbeatFX.Enabled = _savedWolf;
+        DeepGiantShadowFX.Enabled = _savedGiant;
+        SkySilhouetteFX.Enabled = _savedSky;
+        Debug.Log("【安全模式】解除：" + why);
+    }
+
     public static void ActivateSafeMode(string reason)
     {
         if (SafeMode) return;
         SafeMode = true;
+        _savedAtmos = EmotionAtmosphereFX.Enabled;
+        _savedWolf = WolfHeartbeatFX.Enabled;
+        _savedGiant = DeepGiantShadowFX.Enabled;
+        _savedSky = SkySilhouetteFX.Enabled;
         Debug.LogWarning("【安全模式】啟動：" + reason + "　→ 暫時關掉氛圍特效，只留遊戲本身");
         EmotionAtmosphereFX.Enabled = false;
         WolfHeartbeatFX.Enabled = false;
