@@ -30,9 +30,10 @@ public class BirdSwarmDeath : MonoBehaviour
     public static bool Enabled = true;
 
     // ── 時間軸（秒）──────────────────────────────
-    public static float PunchSeconds = 0.15f;      // 命中那一拍
-    public static float SurroundSeconds = 1.35f;   // 包圍
-    public static float CoverSeconds = 0.85f;      // 覆蓋
+    public static float PunchSeconds = 0.25f;      // 命中那一拍
+    public static float SurroundSeconds = 2.4f;    // 包圍（鳥分批飛來，慢慢圍緊）
+    public static float CoverSeconds = 1.2f;       // 覆蓋
+    public static float EntrySpread = 1.1f;        // 鳥進場的先後差（秒）：第一隻最早、最後一隻最晚，才有「陸續飛來、慢慢圍上」的感覺
 
     // ── 鳥群 ─────────────────────────────────────
     public static int BirdCount = 16;              // 盤旋的鳥數（含撲向鏡頭的）
@@ -75,6 +76,7 @@ public class BirdSwarmDeath : MonoBehaviour
         public float dir;       // 轉向 ±1
         public float rF;        // 半徑倍率
         public float zPhase;    // 前後景的相位
+        public float enterDelay;   // 這隻鳥晚多久才進場（秒）
         public float flapMul;   // 振翅速度個體差
         public float baseScale;
         public bool cover;      // 會撲向鏡頭
@@ -194,6 +196,8 @@ public class BirdSwarmDeath : MonoBehaviour
             b.dir = (i % 2 == 0) ? 1f : -1f;
             b.rF = Random.Range(0.75f, 1.25f);
             b.zPhase = Random.Range(0f, Mathf.PI * 2f);
+            // 撲鏡頭的那幾隻不要最晚進場（不然覆蓋時它們還在畫面外），其餘平均分散在 0～EntrySpread 秒
+            b.enterDelay = b.cover ? Random.Range(0f, EntrySpread * 0.4f) : Random.Range(0f, EntrySpread);
             b.flapMul = Random.Range(0.9f, 1.3f);
             b.baseScale = scale * Random.Range(0.9f, 1.15f);
             b.cover = i >= n - coverN;   // 最後幾隻負責撲鏡頭
@@ -334,7 +338,7 @@ public class BirdSwarmDeath : MonoBehaviour
         float xr0 = (halfW + dxOff) * 1.55f + 3f, yr0 = (halfH + dyOff) * 1.55f + 3f;
         float xr1 = 4.6f * k, yr1 = 2.8f * k;   // 鳥約 3～4 單位寬，跟她差不多大：圈縮到這裡就會把她圍住、互相疊在一起
         float tt = Mathf.Max(0f, t - PunchSeconds);
-        float spin = 1.6f * tt + 0.5f * 3.2f * tt * tt;   // 越轉越快
+        float spin = 1.3f * tt + 0.5f * 1.5f * tt * tt;   // 越轉越快（加速度放小一點，配合拉長的節奏）
         float flap = 1.2f + 1.4f * Smooth(Mathf.Clamp01(tt / (SurroundSeconds + CoverSeconds)));
         float sink = inCover ? Smooth(tCov) : 0f;
         Vector3 camRight = _cam.transform.right, camUp = _cam.transform.up;
@@ -346,14 +350,17 @@ public class BirdSwarmDeath : MonoBehaviour
             Bird b = _birds[i];
             if (b.t == null) continue;
 
-            float e = Smooth(tSur);
+            // 每隻鳥各自的進場進度：晚進場的鳥從畫面外慢慢飛進來，所以是「陸續被圍上」而不是一次到位
+            float entry = Mathf.Clamp(b.enterDelay, 0f, SurroundSeconds * 0.6f);
+            float tLocal = t - PunchSeconds - entry;
+            float e = Smooth(Mathf.Clamp01(tLocal / Mathf.Max(0.05f, SurroundSeconds - entry)));
             float shrink = Mathf.Lerp(1f, 0.55f, sink);   // 覆蓋期間，沒撲鏡頭的鳥再縮圈
             float xr = Mathf.Lerp(xr0, xr1, e) * b.rF * shrink;
             float yr = Mathf.Lerp(yr0, yr1, e) * b.rF * shrink;
             float th = b.a0 + b.dir * spin;
             float bob = Mathf.Sin(th * 1.7f + b.zPhase) * 0.4f * k;
             Vector3 pos = new Vector3(center.x + xr * Mathf.Cos(th), center.y + yr * Mathf.Sin(th) + bob, center.z + 2.4f * Mathf.Sin(th + b.zPhase));
-            float sc = b.baseScale * Mathf.Lerp(0.001f, 1f, Mathf.Clamp01((t - PunchSeconds) / 0.18f)) * Mathf.Lerp(1f, 1.25f, e);   // 進場放大、越靠近越大
+            float sc = b.baseScale * Mathf.Lerp(0.001f, 1f, Mathf.Clamp01(tLocal / 0.25f)) * Mathf.Lerp(1f, 1.25f, e);   // 進場放大、越靠近越大
 
             if (b.cover && inCover)
             {
