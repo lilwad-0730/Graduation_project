@@ -604,6 +604,8 @@ public class PlayerRespawnSystem : MonoBehaviour
     public float deathFallStartSpeed = 1.5f;
     [Tooltip("死亡墜落最長幾秒（保險：鏡頭或邊界算錯時，時間到就直接進漸黑）")]
     public float deathFallMaxSeconds = 1.6f;
+    [Tooltip("★1207 被鳥打死時改演「鳥群吞沒」（十幾隻烏鴉包圍她、撲向鏡頭蓋住畫面，再接漸黑重生），取代上面的掉出畫面。取消打勾＝照舊掉出畫面。\n鳥群演出沒辦法開始（沒預製物、鏡頭不是正交）時也會自動退回掉出畫面。細節與參數見 BirdSwarmDeath.cs")]
+    public bool birdDeathSwarm = true;
 
     private bool _fallOffScreenThisDeath;
     private bool _deathFallActive;
@@ -882,9 +884,26 @@ public class PlayerRespawnSystem : MonoBehaviour
         }
 
         // ★1206 鳥群擊落：先垂直掉出畫面下緣，才開始漸黑與悶音（音效已在擊落當下播過）
+        // ★1207 改成先演「鳥群吞沒」（包圍→撲向鏡頭蓋住畫面，畫面蓋成深色），演不了就退回原本的掉出畫面。
+        //   蓋住之後照原本的漸黑、清狀態、傳送流程往下走；鳥群與它的黑幕等漸黑到全黑（下面）才收掉，沒有閃爍。
+        BirdSwarmDeath swarm = null;
         if (_fallOffScreenThisDeath)
         {
-            yield return DeathFallOffScreen();
+            bool swarmed = false;
+            if (birdDeathSwarm)
+            {
+                Color swarmColor = enableAtmosphericAbyssColor ? GetAtmosphericAbyssColor() : Color.black;
+                swarmed = BirdSwarmDeath.TryBegin(transform, swarmColor, out swarm);
+            }
+            if (swarmed)
+            {
+                float swarmGuard = 0f;   // 保險：最多等 6 秒（BirdSwarmDeath 自己也有 8 秒超時）
+                while (swarm != null && !swarm.Covered && swarmGuard < 6f) { swarmGuard += Time.unscaledDeltaTime; yield return null; }
+            }
+            else
+            {
+                yield return DeathFallOffScreen();
+            }
         }
 
         // 取得關卡專屬大氣深淵色與啟動聽覺沉水濾波
@@ -910,6 +929,9 @@ public class PlayerRespawnSystem : MonoBehaviour
 
         if (_fadeImage != null)
             _fadeImage.color = new Color(abyssColor.r, abyssColor.g, abyssColor.b, 1f);
+
+        // ★1207 重生黑幕已經全黑：鳥群與它的黑幕可以收掉了（沒有鳥群演出時是 null，什麼都不做）
+        if (swarm != null) swarm.Release();
 
         // --- 【重生規則】先清除所有負面效果，再傳送 ---
         SafeStep("清除負面效果", () =>
