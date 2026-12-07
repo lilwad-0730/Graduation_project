@@ -632,28 +632,6 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     /// 碰撞交給物理引擎，跟她平常站在地上是同一套，不會再穿。左右鎖住，只會垂直落下。
     /// 本來就站在地上：維持 kinematic 原地石化，什麼都不動。
     /// </summary>
-    /// <summary>★1207 腳底往下 maxDist 米內有沒有實體地面（略過自己與觸發區）。</summary>
-    private bool HasSolidGroundBelow(float maxDist)
-    {
-        if (playerMovement != null && playerMovement.isGrounded) return true;
-        Collider own = null;
-        foreach (Collider c in GetComponentsInChildren<Collider>())
-        {
-            if (c == null || c.isTrigger || !c.enabled) continue;
-            if (own == null || c.bounds.size.y > own.bounds.size.y) own = c;
-        }
-        Vector3 origin = own != null ? new Vector3(own.bounds.center.x, own.bounds.min.y + 0.1f, own.bounds.center.z)
-                                     : transform.position;
-        RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 0.1f + maxDist, ~0, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < hits.Length; i++)
-        {
-            Collider h = hits[i].collider;
-            if (h == null || h.transform.IsChildOf(transform)) continue;
-            return true;
-        }
-        return false;
-    }
-
     private IEnumerator AirbornePetrifyDrift()
     {
         if (!airbornePhysicsFall) { yield return StartCoroutine(AirbornePetrifyDriftKinematic()); yield break; }
@@ -725,10 +703,6 @@ public class PlayerPetrification : MonoBehaviour, IResettable
             float dt = Time.fixedDeltaTime;
             Vector3 pos = rb.position;
             if ((pos - lastPos).sqrMagnitude > 4f) yield break;   // 被傳送了
-
-            // ★1207 站在地上被石化：腳底已經貼著地面時 SweepTest 掃不到（起點就在接觸中），她會一路穿下去。
-            //   先用射線確認腳底下 0.25 米內有實體地面，有就直接算落地、一步都不往下掉。
-            if (!landed && vy > -0.5f && HasSolidGroundBelow(0.25f)) { landed = true; vx = 0f; }
 
             if (!landed)
             {
