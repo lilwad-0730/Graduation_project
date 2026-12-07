@@ -5372,6 +5372,10 @@ MonoBehaviour:
   customFadeImage: {fileID: 0}
   customMessageText: {fileID: 0}
   customMessageCanvasGroup: {fileID: 0}
+  birdDeathFallOffScreen: 1
+  deathFallGravity: 30
+  deathFallStartSpeed: 1.5
+  deathFallMaxSeconds: 1.6
   resetOnlyWolvesInRuins: 1
   fallNaturallyOnDeath: 1
   deathFallMaxMeters: 12
@@ -5475,6 +5479,13 @@ MonoBehaviour:
   ruinsDropSpeed: 14
   ruinsDropAcceleration: 45
   fallAnimFollowsFallSpeed: 1
+  jumpAirAnimState: JumpAir
+  jumpLandAnimState: JumpLand
+  jumpAirBlendSeconds: 0.15
+  jumpLandBlendSeconds: 0.08
+  jumpLandBlendOutSeconds: 0.2
+  jumpLandInterruptibleByMove: 1
+  jumpLandMoveInterruptNormalized: 0.35
   playStandUpOnRuinsLanding: 1
   standUpAnimState: StandUp
   standUpBlendInSeconds: 0.2
@@ -6384,7 +6395,7 @@ Transform:
   m_GameObject: {fileID: 421482257}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0.026922772, w: 0.99963754}
-  m_LocalPosition: {x: -3.063, y: -27.277, z: -0.65}
+  m_LocalPosition: {x: -3.063, y: -27.04, z: -0.65}
   m_LocalScale: {x: 0.2045, y: 0.2045, z: 0.2045}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -23954,7 +23965,7 @@ Transform:
   m_GameObject: {fileID: 1213808142}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0.38135374, w: 0.9244292}
-  m_LocalPosition: {x: 3.47, y: -70.09, z: -0.65}
+  m_LocalPosition: {x: 3.47, y: -69.71, z: -0.65}
   m_LocalScale: {x: 0.13379, y: 0.13379, z: 0.13379}
   m_ConstrainProportionsScale: 0
   m_Children: []
