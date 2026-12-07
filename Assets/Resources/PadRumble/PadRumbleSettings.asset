@@ -134,7 +134,7 @@ MonoBehaviour:
     high: 0.1
     seconds: 0.1
     fade: 1
-  crateDragLow: 0.12
+  crateDragLow: 0.22
   crateDragHigh: 0.12
   skyFallMaxLow: 0.08
   skyFallMaxHigh: 0.05
@@ -180,8 +180,8 @@ MonoBehaviour:
     high: 0.1
     seconds: 1
     fade: 1
-  rockPushLowMin: 0.08
-  rockPushLowMax: 0.22
+  rockPushLowMin: 0
+  rockPushLowMax: 0
   rockPushHigh: 0
   rockPushGrindRate: 1.8
   destructibleBreak:
@@ -202,46 +202,46 @@ MonoBehaviour:
     seconds: 0.3
     fade: 1
   oxygenRestore:
-    low: 0.3
-    high: 0.05
+    low: 0.4
+    high: 0.08
     seconds: 0.6
     fade: 1
   nurseryBell:
-    low: 0.04
-    high: 0.22
-    seconds: 0.06
+    low: 0.1
+    high: 0.38
+    seconds: 0.09
     fade: 1
   nurseryMusicBox:
-    low: 0.18
-    high: 0.03
-    seconds: 0.18
+    low: 0.3
+    high: 0.05
+    seconds: 0.22
     fade: 1
   nurseryBottle:
-    low: 0.15
+    low: 0.28
     high: 0.02
-    seconds: 0.28
+    seconds: 0.32
     fade: 1
   oasisDive:
-    low: 0.4
-    high: 0.03
+    low: 0.55
+    high: 0.05
     seconds: 1.2
     fade: 1
   suffocationPulse:
-    low: 0.3
+    low: 0.42
     high: 0
-    seconds: 0.12
+    seconds: 0.14
     fade: 1
   barrierRockClear:
     low: 0.6
     high: 0.1
     seconds: 0.8
     fade: 1
-  shadowCreatureLow: 0.15
+  shadowCreatureLow: 0.22
   shadowCreatureRumbleDistance: 1
   underwaterRockBump:
-    low: 0.1
-    high: 0.06
-    seconds: 0.07
+    low: 0.3
+    high: 0.18
+    seconds: 0.12
     fade: 1
   underwaterRockBumpMinSpeed: 1.2
   underwaterRockBumpCooldown: 0.4
@@ -262,17 +262,17 @@ MonoBehaviour:
     seconds: 0.6
     fade: 1
   candleLit:
-    low: 0.15
-    high: 0.05
+    low: 0.3
+    high: 0.08
     seconds: 0.5
     fade: 1
   mirrorCrateGrab:
-    low: 0.1
-    high: 0.15
-    seconds: 0.08
+    low: 0.26
+    high: 0.2
+    seconds: 0.1
     fade: 1
-  mirrorCrateDragLow: 0.04
-  mirrorCrateDragHigh: 0.14
+  mirrorCrateDragLow: 0.18
+  mirrorCrateDragHigh: 0.18
   mirrorAbsorb:
     low: 0.4
     high: 0.3
@@ -289,21 +289,21 @@ MonoBehaviour:
     seconds: 0.5
     fade: 1
   heartbeatLub:
-    low: 0.45
-    high: 0.05
-    seconds: 0.1
+    low: 0.65
+    high: 0.1
+    seconds: 0.13
     fade: 1
   heartbeatDub:
-    low: 0.25
-    high: 0
-    seconds: 0.08
+    low: 0.42
+    high: 0.05
+    seconds: 0.11
     fade: 1
   heartbeatDubDelay: 0.16
   heartbeatFarDistance: 30
   heartbeatNearDistance: 4
   heartbeatSlowBpm: 60
   heartbeatFastBpm: 150
-  heartbeatFarStrength: 0.7
+  heartbeatFarStrength: 0.85
   glassFinale:
     low: 0.4
     high: 0.2

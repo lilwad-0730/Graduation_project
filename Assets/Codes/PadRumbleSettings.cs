@@ -105,7 +105,7 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("抓住可推拉的箱子")]
     public RumblePreset crateGrab = new RumblePreset(0.22f, 0.10f, 0.10f, true);
     [Range(0f, 1f), Tooltip("持續：拖著箱子移動時的摩擦（低頻，只在箱子真的在移動時）")]
-    public float crateDragLow = 0.12f;   // ★1208 加一點阻力感
+    public float crateDragLow = 0.22f;   // ★1208 加一點阻力感
     [Range(0f, 1f), Tooltip("持續：拖著箱子移動時的摩擦（高頻）")]
     public float crateDragHigh = 0.12f;
 
@@ -143,9 +143,9 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("石門打開：低沉的研磨")]
     public RumblePreset stoneDoorOpen = new RumblePreset(0.30f, 0.10f, 1.00f, true);
     [Range(0f, 1f), Tooltip("持續：推巨石的低頻，最弱（★1207 沉重、不平均的研磨：強度在最弱～最強之間不規則起伏）")]
-    public float rockPushLowMin = 0.08f;   // ★1208 加一點阻力感
+    public float rockPushLowMin = 0f;   // ★1207 M：推巨石不震（0／0）
     [Range(0f, 1f), Tooltip("持續：推巨石的低頻，最強")]
-    public float rockPushLowMax = 0.22f;   // ★1208 加一點阻力感
+    public float rockPushLowMax = 0f;   // ★1207 M：推巨石不震（0／0）
     [Range(0f, 1f), Tooltip("持續：推巨石的高頻（★1207 預設 0：只有低頻，跟狼咬的尖銳高頻分開）")]
     public float rockPushHigh = 0f;
     [Tooltip("推巨石研磨起伏的快慢（每秒大約起伏幾次）")]
@@ -163,25 +163,25 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("收集到紙條／筆記")]
     public RumblePreset noteCollected = new RumblePreset(0.15f, 0.10f, 0.30f, true);
     [Tooltip("吸收光絮補氧：緩慢湧起")]
-    public RumblePreset oxygenRestore = new RumblePreset(0.30f, 0.05f, 0.60f, true);
+    public RumblePreset oxygenRestore = new RumblePreset(0.40f, 0.08f, 0.60f, true);
     [Tooltip("★1208 撿到搖鈴：細碎三下（高頻為主）")]
-    public RumblePreset nurseryBell = new RumblePreset(0.04f, 0.22f, 0.06f, true);
+    public RumblePreset nurseryBell = new RumblePreset(0.10f, 0.38f, 0.09f, true);
     [Tooltip("★1208 撿到音樂盒：柔的兩下")]
-    public RumblePreset nurseryMusicBox = new RumblePreset(0.18f, 0.03f, 0.18f, true);
+    public RumblePreset nurseryMusicBox = new RumblePreset(0.30f, 0.05f, 0.22f, true);
     [Tooltip("★1208 撿到奶瓶：溫的一下")]
-    public RumblePreset nurseryBottle = new RumblePreset(0.15f, 0.02f, 0.28f, true);
+    public RumblePreset nurseryBottle = new RumblePreset(0.28f, 0.02f, 0.32f, true);
     [Tooltip("★1208 從荒原綠洲沉進水裡：厚的一下，慢慢散掉")]
-    public RumblePreset oasisDive = new RumblePreset(0.40f, 0.03f, 1.20f, true);
+    public RumblePreset oasisDive = new RumblePreset(0.55f, 0.05f, 1.20f, true);
     [Tooltip("缺氧時心跳：每一下心跳一個脈衝，強度乘缺氧程度")]
-    public RumblePreset suffocationPulse = new RumblePreset(0.30f, 0f, 0.12f, true);
+    public RumblePreset suffocationPulse = new RumblePreset(0.42f, 0.00f, 0.14f, true);
     [Tooltip("擋路巨石移開／碎開（水中悶響）")]
     public RumblePreset barrierRockClear = new RumblePreset(0.60f, 0.10f, 0.80f, true);
     [Range(0f, 1f), Tooltip("持續：背景巨大生物經過時的深沉低鳴（低頻）")]
-    public float shadowCreatureLow = 0.15f;
+    public float shadowCreatureLow = 0.22f;
     [Tooltip("★1207 她跟巨獸黑影（畫面上的輪廓）距離多近才開始震（米）。邊緣從 0 開始、越近越強，疊在黑影上最強")]
     public float shadowCreatureRumbleDistance = 1f;
     [Tooltip("★1207 水下撞到石頭：極小的一下（只有撞到石頭側面或頭頂撞到；落在石頭上不算）")]
-    public RumblePreset underwaterRockBump = new RumblePreset(0.10f, 0.06f, 0.07f, true);
+    public RumblePreset underwaterRockBump = new RumblePreset(0.30f, 0.18f, 0.12f, true);
     [Tooltip("★1207 撞石頭時往石頭方向的速度至少多少（米／秒）才震，輕輕貼著游不算")]
     public float underwaterRockBumpMinSpeed = 1.2f;
     [Tooltip("★1207 撞石頭震動的冷卻（秒），擠在岩縫裡不會一直震")]
@@ -197,13 +197,13 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("玻璃橋崩塌")]
     public RumblePreset glassBridgeCollapse = new RumblePreset(0.80f, 0.70f, 0.60f, true);
     [Tooltip("點燃燭火：溫暖柔和")]
-    public RumblePreset candleLit = new RumblePreset(0.15f, 0.05f, 0.50f, true);
+    public RumblePreset candleLit = new RumblePreset(0.30f, 0.08f, 0.50f, true);
     [Tooltip("抓住鏡子箱")]
-    public RumblePreset mirrorCrateGrab = new RumblePreset(0.10f, 0.15f, 0.08f, true);
+    public RumblePreset mirrorCrateGrab = new RumblePreset(0.26f, 0.20f, 0.10f, true);
     [Range(0f, 1f), Tooltip("持續：推拉鏡子箱移動時，低頻")]
-    public float mirrorCrateDragLow = 0.04f;
+    public float mirrorCrateDragLow = 0.18f;
     [Range(0f, 1f), Tooltip("持續：推拉鏡子箱移動時，高頻（玻璃感）")]
-    public float mirrorCrateDragHigh = 0.14f;
+    public float mirrorCrateDragHigh = 0.18f;
     [Tooltip("鏡牆吸收演出")]
     public RumblePreset mirrorAbsorb = new RumblePreset(0.40f, 0.30f, 0.50f, true);
     [Tooltip("影子怪物撞碎玻璃")]
@@ -211,9 +211,9 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("影子怪物攻擊命中她（巨爪揮中、倒數結束強制抓人）：重擊。之後 0.85 秒重生時另有一般死亡的震動")]
     public RumblePreset monsterAttackHit = new RumblePreset(1.0f, 0.80f, 0.50f, true);
     [Tooltip("書頭怪心跳：出現後到死亡前一直跳。「咚」（第一下，較重）")]
-    public RumblePreset heartbeatLub = new RumblePreset(0.45f, 0.05f, 0.10f, true);
+    public RumblePreset heartbeatLub = new RumblePreset(0.65f, 0.10f, 0.13f, true);
     [Tooltip("書頭怪心跳：「噠」（緊接著的第二下，較輕）")]
-    public RumblePreset heartbeatDub = new RumblePreset(0.25f, 0f, 0.08f, true);
+    public RumblePreset heartbeatDub = new RumblePreset(0.42f, 0.05f, 0.11f, true);
     [Tooltip("「咚」到「噠」隔幾秒（心跳變快時會跟著縮短，最多佔一拍的 3 成）")]
     public float heartbeatDubDelay = 0.16f;
     [Tooltip("怪物離她這麼遠（公尺，算到怪物身體邊緣）以上＝最慢的心跳")]
@@ -225,7 +225,7 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("最近時每分鐘幾下")]
     public float heartbeatFastBpm = 150f;
     [Range(0f, 1f), Tooltip("最遠時強度剩幾成（越近越接近 1）；1＝強度不隨距離變，只有快慢變")]
-    public float heartbeatFarStrength = 0.7f;
+    public float heartbeatFarStrength = 0.85f;
     [Tooltip("玻璃館結尾熄燈")]
     public RumblePreset glassFinale = new RumblePreset(0.40f, 0.20f, 1.00f, true);
 }
