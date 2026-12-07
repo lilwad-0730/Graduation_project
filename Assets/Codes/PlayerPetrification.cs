@@ -165,12 +165,59 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     {
         if (_instance == this) _instance = null;
         RestoreStoneSwap();   // ★1206 別把石像外觀帶進下一個場景
+        StopPetrifySfx(true);
     }
 
     private void OnDisable()
     {
         EndPetrifyFall(false);   // ★1207
         RestoreStoneSwap();   // ★1206 玩家被關掉（場景切換／重生隱藏）時一律換回原材質
+        StopPetrifySfx(true);
+    }
+
+    // ★1207 石化音效：只在「石化期間」響。石化.mp3 很長，原本丟進全域 SFX 一播就播到底；
+    //   現在用專屬的 AudioSource，石化一結束（放開／風停解除／重生／換場景）就淡出停掉。
+    private AudioSource _petrifyAudio;
+    private Coroutine _petrifyFade;
+    [Tooltip("★1207 石化結束時，石化音效淡出的秒數")]
+    public float petrifySfxFadeOut = 0.15f;
+
+    private void PlayPetrifySfx()
+    {
+        if (petrifySFX == null) return;
+        StopPetrifySfx(true);
+        if (_petrifyAudio == null)
+        {
+            _petrifyAudio = gameObject.AddComponent<AudioSource>();
+            _petrifyAudio.playOnAwake = false;
+            _petrifyAudio.loop = false;
+            _petrifyAudio.spatialBlend = 0f;   // 2D，跟原本全域 SFX 一樣
+        }
+        _petrifyAudio.clip = petrifySFX;
+        _petrifyAudio.volume = Mathf.Clamp01(AudioManager.ScaleSfx(sfxVolume));
+        _petrifyAudio.Play();
+    }
+
+    /// <summary>石化結束就停掉石化音效。immediate＝馬上停（重生、關閉物件）；否則淡出。</summary>
+    private void StopPetrifySfx(bool immediate)
+    {
+        if (_petrifyFade != null) { StopCoroutine(_petrifyFade); _petrifyFade = null; }
+        if (_petrifyAudio == null || !_petrifyAudio.isPlaying) return;
+        if (immediate || petrifySfxFadeOut <= 0.01f || !isActiveAndEnabled) { _petrifyAudio.Stop(); return; }
+        _petrifyFade = StartCoroutine(FadeOutPetrifySfx());
+    }
+
+    private IEnumerator FadeOutPetrifySfx()
+    {
+        float v0 = _petrifyAudio.volume;
+        for (float t = 0f; t < petrifySfxFadeOut; t += Time.unscaledDeltaTime)
+        {
+            if (_petrifyAudio == null) yield break;
+            _petrifyAudio.volume = v0 * (1f - t / petrifySfxFadeOut);
+            yield return null;
+        }
+        if (_petrifyAudio != null) { _petrifyAudio.Stop(); _petrifyAudio.volume = v0; }
+        _petrifyFade = null;
     }
 
     /// <summary>
@@ -397,11 +444,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         // ★1207 主動硬撐只能在地上開始（canBrace 要 isGrounded），一律原地石化、不跑落地漂移。
         //   原本也跑 AirbornePetrifyDrift，荒原後段站在岩柱上時 SweepTest 掃不到貼著腳的平台，石像會穿過平台掉下去。
 
-        if (petrifySFX != null)
-        {
-            if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(petrifySFX, sfxVolume);
-            else AudioSource.PlayClipAtPoint(petrifySFX, transform.position, AudioManager.ScaleSfx(sfxVolume));
-        }
+        PlayPetrifySfx();
     }
 
     /// <summary>放開 ⬇/S：解除主動石化，立即恢復行動。</summary>
@@ -421,6 +464,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
             Debug.Log($"⏳【石化系統】硬撐結束，開始冷卻：要走路走滿 {braceRechargeWalkSeconds:F1} 秒才能再硬撐。");
         }
 
+        StopPetrifySfx(false);   // ★1207 放開＝石化音效跟著收掉
         if (unpetrifySFX != null)
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(unpetrifySFX, sfxVolume);
@@ -543,12 +587,8 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         // 視覺變色 (全黑/石化灰)
         ApplyPetrifyVisual(true);
 
-        // 僅在進入石化瞬間播放一次石化音效
-        if (petrifySFX != null)
-        {
-            if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(petrifySFX, sfxVolume);
-            else AudioSource.PlayClipAtPoint(petrifySFX, transform.position, AudioManager.ScaleSfx(sfxVolume));
-        }
+        // 進入石化瞬間開始播石化音效；石化結束（Unpetrify／重生）就停（★1207）
+        PlayPetrifySfx();
 
         // ★1018 空中被石化：變成一塊會被風吹的石頭，往下風（逆著她前進的方向）飄一小段、同時往下掉，落地就停。
         //   原本是直接釘在半空中不動，等石化結束才掉下來，看起來很假。
@@ -592,6 +632,28 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     /// 碰撞交給物理引擎，跟她平常站在地上是同一套，不會再穿。左右鎖住，只會垂直落下。
     /// 本來就站在地上：維持 kinematic 原地石化，什麼都不動。
     /// </summary>
+    /// <summary>★1207 腳底往下 maxDist 米內有沒有實體地面（略過自己與觸發區）。</summary>
+    private bool HasSolidGroundBelow(float maxDist)
+    {
+        if (playerMovement != null && playerMovement.isGrounded) return true;
+        Collider own = null;
+        foreach (Collider c in GetComponentsInChildren<Collider>())
+        {
+            if (c == null || c.isTrigger || !c.enabled) continue;
+            if (own == null || c.bounds.size.y > own.bounds.size.y) own = c;
+        }
+        Vector3 origin = own != null ? new Vector3(own.bounds.center.x, own.bounds.min.y + 0.1f, own.bounds.center.z)
+                                     : transform.position;
+        RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 0.1f + maxDist, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider h = hits[i].collider;
+            if (h == null || h.transform.IsChildOf(transform)) continue;
+            return true;
+        }
+        return false;
+    }
+
     private IEnumerator AirbornePetrifyDrift()
     {
         if (!airbornePhysicsFall) { yield return StartCoroutine(AirbornePetrifyDriftKinematic()); yield break; }
@@ -663,6 +725,10 @@ public class PlayerPetrification : MonoBehaviour, IResettable
             float dt = Time.fixedDeltaTime;
             Vector3 pos = rb.position;
             if ((pos - lastPos).sqrMagnitude > 4f) yield break;   // 被傳送了
+
+            // ★1207 站在地上被石化：腳底已經貼著地面時 SweepTest 掃不到（起點就在接觸中），她會一路穿下去。
+            //   先用射線確認腳底下 0.25 米內有實體地面，有就直接算落地、一步都不往下掉。
+            if (!landed && vy > -0.5f && HasSolidGroundBelow(0.25f)) { landed = true; vx = 0f; }
 
             if (!landed)
             {
@@ -788,6 +854,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         PadRumble.Play(PadRumble.Settings.unpetrify);   // ★1207 手把震動：被風石化結束
 
         // 僅在解除石化瞬間播放一次音效
+        StopPetrifySfx(false);   // ★1207 石化音效只在石化期間響
         if (unpetrifySFX != null)
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(unpetrifySFX, sfxVolume);
@@ -1042,6 +1109,8 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     public void ClearAllNegativeEffects()
     {
         StopAllCoroutines();
+        _petrifyFade = null;
+        StopPetrifySfx(true);   // ★1207 重生／重置：石化音效馬上停
         EnsureComponents();
         EndPetrifyFall(false);   // ★1207 下落協程被停掉了，剛體的左右鎖要還原
 
