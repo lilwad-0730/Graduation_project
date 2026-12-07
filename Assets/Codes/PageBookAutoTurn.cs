@@ -211,6 +211,9 @@ public class PageBookAutoTurn : MonoBehaviour
         }
 
         Layout(chapter && last);
+        // ★1208 拿手把就提示手把的鍵
+        string hint = InputPrompt.IsPad ? "A　翻頁" : hintText;
+        if (_hint.text != hint) { _hint.text = hint; _hintShadow.text = hint; }
         SetVisible(_shownFor >= showDelay);
         float fill = Mathf.Clamp01(_remain / _total);
         _ring.fillAmount = fill;

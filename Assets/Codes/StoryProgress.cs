@@ -141,6 +141,10 @@ public class StoryBookReader : MonoBehaviour
     private GUIStyle _style;
     private float _t;
 
+    /// <summary>★1208 這個閱讀器開著時，手把翻頁由它管（PageBook 不重複吃）。</summary>
+    public static bool Alive { get; private set; }
+    private void Awake() { Alive = true; }
+
     private IEnumerator Start()
     {
         yield return null;   // 等 PageBook Awake 把頁面載好
@@ -197,6 +201,7 @@ public class StoryBookReader : MonoBehaviour
 
     private void OnDestroy()
     {
+        Alive = false;
         if (_book != null) _book.maxPage = -1;
     }
 }

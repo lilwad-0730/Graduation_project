@@ -398,8 +398,32 @@ public class PageBook : MonoBehaviour
         }
     }
 
+    // ★1208 手把翻頁。Root Cause：這支原本只讀鍵盤滑鼠，掉落漫畫（荒原→水下）、結局繪本用手把完全翻不了。
+    private float _padReadyAt = -1f;
+    private int _padDir;
+
+    /// <summary>A／Y／RB／右＝下一頁，LB／左＝上一頁。主選單的「故事到目前為止」由 StoryBookReader 自己管（還有返回鍵），這裡不重複吃。</summary>
+    private void HandlePad()
+    {
+        if (StoryBookReader.Alive || !PadInput.Connected) return;
+        float ax = PadInput.MenuAxisX;
+        int dir = ax > 0.5f ? 1 : (ax < -0.5f ? -1 : 0);
+        // 剛進場 0.6 秒不吃：玩家轉場前按住的方向、連打的跳不會一進來就翻掉
+        if (_padReadyAt < 0f) _padReadyAt = Time.unscaledTime + 0.6f;
+        if (Time.unscaledTime < _padReadyAt || Time.timeScale == 0f && FindAnyObjectByType<SettingsPopupOverlayPresenter>() != null)
+        {
+            _padDir = dir;
+            return;
+        }
+        bool next = (dir == 1 && _padDir != 1) || PadInput.MenuTabStep > 0 || PadInput.MenuConfirmDown;
+        bool prev = (dir == -1 && _padDir != -1) || PadInput.MenuTabStep < 0;
+        _padDir = dir;
+        if (next) Next(); else if (prev) Prev();
+    }
+
     void HandleInput()
     {
+        HandlePad();
 #if ENABLE_LEGACY_INPUT_MANAGER
         if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D) ||
             Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.PageDown)) Next();

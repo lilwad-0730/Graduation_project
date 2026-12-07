@@ -362,6 +362,8 @@ public class EndCredits : MonoBehaviour
             Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.PageDown)) return true;
         if (Input.GetMouseButtonDown(0)) return true;
         if (Input.mouseScrollDelta.y < -0.01f) return true;
+        // ★1208 手把：跟 PageBook 一樣的下一頁
+        if (PadInput.MenuConfirmDown || PadInput.MenuTabStep > 0) return true;
         return false;
     }
 #endif
