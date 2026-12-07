@@ -234,8 +234,8 @@ public class GameRecoveryGuard : MonoBehaviour
     }
 
     // ───────────── 3. 安全模式 ─────────────
-    // ★1206 開安全模式前先記下這四個特效原本的開關（SkySilhouetteFX 原本就是刻意關著的，還原時不能把它打開）
-    private static bool _savedAtmos, _savedWolf, _savedGiant, _savedSky;
+    // ★1206 開安全模式前先記下這三個特效原本的開關（SkySilhouetteFX 原本就是刻意關著的，還原時不能把它打開）
+    private static bool _savedAtmos, _savedWolf, _savedSky;
 
     /// <summary>新的一輪開始（按「開始遊戲」）：安全模式解除，特效開關還原成進安全模式前的樣子。
     /// 不然展覽時前一位玩家碰到一次，之後每個人都沒有氛圍特效。</summary>
@@ -245,7 +245,6 @@ public class GameRecoveryGuard : MonoBehaviour
         SafeMode = false;
         EmotionAtmosphereFX.Enabled = _savedAtmos;
         WolfHeartbeatFX.Enabled = _savedWolf;
-        DeepGiantShadowFX.Enabled = _savedGiant;
         SkySilhouetteFX.Enabled = _savedSky;
         Debug.Log("【安全模式】解除：" + why);
     }
@@ -256,17 +255,14 @@ public class GameRecoveryGuard : MonoBehaviour
         SafeMode = true;
         _savedAtmos = EmotionAtmosphereFX.Enabled;
         _savedWolf = WolfHeartbeatFX.Enabled;
-        _savedGiant = DeepGiantShadowFX.Enabled;
         _savedSky = SkySilhouetteFX.Enabled;
         Debug.LogWarning("【安全模式】啟動：" + reason + "　→ 暫時關掉氛圍特效，只留遊戲本身");
         EmotionAtmosphereFX.Enabled = false;
         WolfHeartbeatFX.Enabled = false;
-        DeepGiantShadowFX.Enabled = false;
         SkySilhouetteFX.Enabled = false;
         // 已經在跑的也一起收掉（只收專屬的小物件；掛在別人物件上的只拿掉元件）
         RemoveHost<EmotionAtmosphereFX>();
         RemoveHost<WolfHeartbeatFX>();
-        RemoveHost<DeepGiantShadowFX>();
         RemoveHost<SkySilhouetteFX>();
     }
 
