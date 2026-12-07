@@ -1479,8 +1479,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
             if (prb != null) prb.linearVelocity = Vector3.zero;
         }
         if (ScreenFeedbackManager.Instance != null) ScreenFeedbackManager.Instance.TriggerHitFeedback();
-        // ★1207 手把震動：倒數結束強制抓人（後面一定接重生；上面 currentState 已切成 Devouring、前面擋掉重入）。已經在重生中就不震
-        if (!PlayerRespawnSystem.IsAnyRespawning) PadRumble.Play(PadRumble.Settings.monsterAttackHit);
+        // ★1207 倒數結束強制抓人：沒有巨爪真的揮中她，所以不震（震動只代表「被打到」，見 ClawAttackSequence 的 isHit）
         yield return new WaitForSeconds(0.85f);
 
         PlayerRespawnSystem rs = PlayerRespawnSystem.Instance != null ? PlayerRespawnSystem.Instance : respawnSystem;
@@ -2961,6 +2960,9 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
 
         if (isHit)
         {
+            // ★1207 手把震動：巨爪「真的命中」，一命中就第一時間震（放在這段最前面，後面的音效、定身出任何狀況都不影響）。
+            //   isHit 才會進來、後面 0.85 秒一定接重生；嚇唬式假攻擊、揮空、倒數強制抓人都不會走到這裡。已經在重生中就不震
+            if (!PlayerRespawnSystem.IsAnyRespawning) PadRumble.Play(PadRumble.Settings.monsterAttackHit);
             Debug.Log("💥【影子怪物】巨爪命中主角！定身並觸發重擊震動反饋！");
 
             // 命中主角時立即中斷追逐音樂
@@ -2985,8 +2987,6 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
             {
                 ScreenFeedbackManager.Instance.TriggerHitFeedback();
             }
-            // ★1207 手把震動：巨爪「真的命中」（isHit 才會進來，後面一定接重生；嚇唬式假攻擊不會走到這裡）。已經在重生中就不震
-            if (!PlayerRespawnSystem.IsAnyRespawning) PadRumble.Play(PadRumble.Settings.monsterAttackHit);
 
             // 等待完整揮爪後續動態結束 (約 0.85 秒)
             yield return new WaitForSeconds(0.85f);
