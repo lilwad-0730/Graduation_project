@@ -262,17 +262,17 @@ MonoBehaviour:
     seconds: 0.6
     fade: 1
   candleLit:
-    low: 0.3
-    high: 0.08
+    low: 0.15
+    high: 0.05
     seconds: 0.5
     fade: 1
   mirrorCrateGrab:
-    low: 0.26
-    high: 0.2
-    seconds: 0.1
+    low: 0.1
+    high: 0.15
+    seconds: 0.08
     fade: 1
-  mirrorCrateDragLow: 0.18
-  mirrorCrateDragHigh: 0.18
+  mirrorCrateDragLow: 0.04
+  mirrorCrateDragHigh: 0.14
   mirrorAbsorb:
     low: 0.4
     high: 0.3
@@ -289,21 +289,21 @@ MonoBehaviour:
     seconds: 0.5
     fade: 1
   heartbeatLub:
-    low: 0.65
-    high: 0.1
-    seconds: 0.13
+    low: 0.45
+    high: 0.05
+    seconds: 0.1
     fade: 1
   heartbeatDub:
-    low: 0.42
-    high: 0.05
-    seconds: 0.11
+    low: 0.25
+    high: 0
+    seconds: 0.08
     fade: 1
   heartbeatDubDelay: 0.16
   heartbeatFarDistance: 30
   heartbeatNearDistance: 4
   heartbeatSlowBpm: 60
   heartbeatFastBpm: 150
-  heartbeatFarStrength: 0.85
+  heartbeatFarStrength: 0.7
   glassFinale:
     low: 0.4
     high: 0.2

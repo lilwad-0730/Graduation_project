@@ -197,13 +197,13 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("玻璃橋崩塌")]
     public RumblePreset glassBridgeCollapse = new RumblePreset(0.80f, 0.70f, 0.60f, true);
     [Tooltip("點燃燭火：溫暖柔和")]
-    public RumblePreset candleLit = new RumblePreset(0.30f, 0.08f, 0.50f, true);
+    public RumblePreset candleLit = new RumblePreset(0.15f, 0.05f, 0.50f, true);
     [Tooltip("抓住鏡子箱")]
-    public RumblePreset mirrorCrateGrab = new RumblePreset(0.26f, 0.20f, 0.10f, true);
+    public RumblePreset mirrorCrateGrab = new RumblePreset(0.10f, 0.15f, 0.08f, true);
     [Range(0f, 1f), Tooltip("持續：推拉鏡子箱移動時，低頻")]
-    public float mirrorCrateDragLow = 0.18f;
+    public float mirrorCrateDragLow = 0.04f;
     [Range(0f, 1f), Tooltip("持續：推拉鏡子箱移動時，高頻（玻璃感）")]
-    public float mirrorCrateDragHigh = 0.18f;
+    public float mirrorCrateDragHigh = 0.14f;
     [Tooltip("鏡牆吸收演出")]
     public RumblePreset mirrorAbsorb = new RumblePreset(0.40f, 0.30f, 0.50f, true);
     [Tooltip("影子怪物撞碎玻璃")]
@@ -211,9 +211,9 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("影子怪物攻擊命中她（巨爪揮中、倒數結束強制抓人）：重擊。之後 0.85 秒重生時另有一般死亡的震動")]
     public RumblePreset monsterAttackHit = new RumblePreset(1.0f, 0.80f, 0.50f, true);
     [Tooltip("書頭怪心跳：出現後到死亡前一直跳。「咚」（第一下，較重）")]
-    public RumblePreset heartbeatLub = new RumblePreset(0.65f, 0.10f, 0.13f, true);
+    public RumblePreset heartbeatLub = new RumblePreset(0.45f, 0.05f, 0.10f, true);
     [Tooltip("書頭怪心跳：「噠」（緊接著的第二下，較輕）")]
-    public RumblePreset heartbeatDub = new RumblePreset(0.42f, 0.05f, 0.11f, true);
+    public RumblePreset heartbeatDub = new RumblePreset(0.25f, 0f, 0.08f, true);
     [Tooltip("「咚」到「噠」隔幾秒（心跳變快時會跟著縮短，最多佔一拍的 3 成）")]
     public float heartbeatDubDelay = 0.16f;
     [Tooltip("怪物離她這麼遠（公尺，算到怪物身體邊緣）以上＝最慢的心跳")]
@@ -225,7 +225,7 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("最近時每分鐘幾下")]
     public float heartbeatFastBpm = 150f;
     [Range(0f, 1f), Tooltip("最遠時強度剩幾成（越近越接近 1）；1＝強度不隨距離變，只有快慢變")]
-    public float heartbeatFarStrength = 0.85f;
+    public float heartbeatFarStrength = 0.7f;
     [Tooltip("玻璃館結尾熄燈")]
     public RumblePreset glassFinale = new RumblePreset(0.40f, 0.20f, 1.00f, true);
 }
