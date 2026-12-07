@@ -2090,8 +2090,11 @@ public class PlayerMovement : MonoBehaviour
         // 3. 處理抓取與移動 (恢復原本的邏輯)
         // ==========================================
         // ★1115 手把 X 等於左 Shift（抓取）
-        if (Input.GetKeyDown(KeyCode.LeftShift) || PadInput.GrabDown) TryGrabObject();
+        // ★1208 暫停中（設定開著）不抓東西：手把 X 同時是「關設定」；已經抓著就不再抓第二個（第一個會永遠掛在她身上）
+        if (Time.timeScale > 0f && pulledObject == null && (Input.GetKeyDown(KeyCode.LeftShift) || PadInput.GrabDown)) TryGrabObject();
         if (Input.GetKeyUp(KeyCode.LeftShift) || PadInput.GrabUp) ReleaseObject();
+        // ★1208 保險：鍵早就放開了、東西還掛在她身上（放開那一下沒收到：視窗失焦、手把斷線）→ 放手
+        else if (pulledObject != null && !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift) && !PadInput.GrabHeld) ReleaseObject();
         UpdateCrateGrab();   // ★1116 玻璃館鏡箱：按住 Shift 貼著就抓住（推、拉），放開 Shift 就放手
         UpdateGrabRumble();  // ★1207 手把震動：拖箱子／石頭的摩擦
 
@@ -2369,6 +2372,7 @@ public class PlayerMovement : MonoBehaviour
         }
 
         if (!IsControlLocked && !isUnderwater && _jumpPressed && isGrounded && !IsJumpBlocked && !IsDraggingNoJump
+            && Time.timeScale > 0f   // ★1208 設定開著時按 Y 是選單確定，不要偷偷起跳、關掉選單後突然跳起來
             && Time.fixedTime != _lastJumpFixedTime)   // ★1126 同一個物理步只准起跳一次（手把新舊輸入各觸發一次會疊成兩倍跳躍力）
         {
             _lastJumpFixedTime = Time.fixedTime;

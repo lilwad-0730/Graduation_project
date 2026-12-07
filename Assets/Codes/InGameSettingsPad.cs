@@ -20,6 +20,17 @@ public class InGameSettingsPad : MonoBehaviour
     private GameObject _setting;
     private float _nextFind;
 
+    /// <summary>★1208 演出、重生、故事卡、慢動作進行中不給用手把開設定：這些段落自己在控制時間，
+    /// 中途插一個暫停進去會互相搶（亂按時遊戲停住的來源）。滑鼠的齒輪不受影響。</summary>
+    private static bool InForcedSequence()
+    {
+        if (Time.timeScale < 0.99f) return true;
+        if (PlayerRespawnSystem.IsAnyRespawning || StoryPageCard.IsPlaying) return true;
+        if (MirrorWallAbsorbCutscene.IsAnyCutsceneRunning || ShadowMonsterController.IsAnyRevealRunning) return true;
+        StoryCardPlayer cards = FindAnyObjectByType<StoryCardPlayer>();   // 不用 Instance：它找不到會自己生一個
+        return cards != null && cards.IsPlaying;
+    }
+
     private void Update()
     {
         if (!PadInput.Connected) return;
@@ -36,11 +47,13 @@ public class InGameSettingsPad : MonoBehaviour
         }
 
         bool open = _setting.activeSelf;
+        // ★1208 換場景轉場中，開關都不動（回主選單轉到一半又按掉，遊戲會在轉場底下繼續跑）
+        var st = PixeLadder.EasyTransition.SceneTransitioner.Instance;
+        if (st != null && st.IsTransitioning) return;
         if (!open)
         {
             if (!PadInput.BackDown) return;
-            var st = PixeLadder.EasyTransition.SceneTransitioner.Instance;
-            if (st != null && st.IsTransitioning) return;
+            if (InForcedSequence()) return;
             _setting.SetActive(true);
             PadRumble.PlayUIPad(PadRumble.Settings.uiConfirm);   // ★1207 手把震動：開設定
         }
