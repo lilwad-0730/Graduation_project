@@ -9,6 +9,7 @@ using UnityEngine.UI;
 ///   重生後計數歸零，四角的霜一起退掉。被動石化不再亮起全螢幕的霜（全螢幕那層只給按住 S 的硬撐）。
 /// 顏色：硬撐的全螢幕霜維持骨白；風石化的四角霜依美術要求（★1206）改成明顯的冰藍底霧＋白色冰晶紋路（霜紋程序化生成），
 ///   四角塊也加大、外緣用長尾柔化，不再有方塊邊界；中央畫面維持乾淨。
+/// ★1207 四角的冰藍霜換成石化紋理（useStoneCorner；取消勾就回到冰霜）。
 /// 由 DesertBeatDirector 自動生成；Canvas 排序 500，壓在提示條（9000）與文字卡（10000）底下。
 /// </summary>
 [DisallowMultipleComponent]
@@ -23,6 +24,12 @@ public class BraceFrostFX : MonoBehaviour
     public float releaseSeconds = 0.45f;
     public Color frostColor = new Color(0.93f, 0.90f, 0.86f, 1f);
     public int canvasSortOrder = 500;
+
+    [Header("★1207 四角改成石化紋理（藍霜在荒原很突兀，美術同意換紋理；結角的規則不變）")]
+    [Tooltip("打勾＝四角用石化紋理（Resources/Petrify/StoneCorner，用石像同一張石頭貼圖做的）；取消勾或找不到圖＝回到 12/6 的冰藍霜")]
+    public bool useStoneCorner = true;
+    [Tooltip("石化紋理最大不透明度")]
+    [Range(0f, 1f)] public float stoneCornerMaxAlpha = 0.85f;
 
     [Header("★1206 被動石化計數：四角結霜")]
     [Tooltip("四角霜的顏色（乘在貼圖上）：冰藍底霧＋白色冰晶紋路，跟硬撐的骨白全螢幕霜區隔（★1206 美術要求更藍）；冰紋的白上限就是這個顏色")]
@@ -50,6 +57,7 @@ public class BraceFrostFX : MonoBehaviour
     private RawImage[] _corner = new RawImage[CornerCount];   // 依 cornerOrder 的順序（第 i 次石化對應 _corner[i]）
     private float[] _cLevel = new float[CornerCount];
     private Texture2D _cornerTex;
+    private bool _stone;             // ★1207 這次用的是石化紋理（圖是專案素材，OnDestroy 不能砍）
     private float _newestBoost = 1f;
     private int _lastW = -1, _lastH = -1;
 
@@ -83,7 +91,9 @@ public class BraceFrostFX : MonoBehaviour
         rt.offsetMax = Vector2.zero;
 
         // ★1206 四個角落的霜：同一張貼圖（亮在左下角），用 uvRect 翻轉給其他三個角
-        _cornerTex = BuildCornerFrost(CornerTexSize);   // ★1206 512²：冰晶紋路需要解析度
+        Texture2D stoneTex = useStoneCorner ? Resources.Load<Texture2D>("Petrify/StoneCorner") : null;
+        _stone = stoneTex != null;
+        _cornerTex = _stone ? stoneTex : BuildCornerFrost(CornerTexSize);   // ★1206 512²：冰晶紋路需要解析度
         for (int i = 0; i < CornerCount; i++)
         {
             Corner c = (cornerOrder != null && i < cornerOrder.Length) ? cornerOrder[i] : (Corner)i;
@@ -92,7 +102,7 @@ public class BraceFrostFX : MonoBehaviour
             RawImage ri = cg.AddComponent<RawImage>();
             ri.raycastTarget = false;
             ri.texture = _cornerTex;
-            ri.color = new Color(cornerFrostColor.r, cornerFrostColor.g, cornerFrostColor.b, 0f);
+            ri.color = CornerColor(0f);
 
             bool right = c == Corner.TopRight || c == Corner.BottomRight;
             bool top = c == Corner.TopLeft || c == Corner.TopRight;
@@ -108,6 +118,13 @@ public class BraceFrostFX : MonoBehaviour
             _corner[i] = ri;
         }
         UpdateCornerSize();
+    }
+
+    // 石化紋理的顏色已經畫在圖上（只調透明度）；冰霜版照舊乘上冰藍色
+    private Color CornerColor(float alpha)
+    {
+        Color c = _stone ? Color.white : cornerFrostColor;
+        return new Color(c.r, c.g, c.b, alpha);
     }
 
     private void UpdateCornerSize()
@@ -160,8 +177,8 @@ public class BraceFrostFX : MonoBehaviour
             _cLevel[i] = Mathf.MoveTowards(_cLevel[i], lit ? 1f : 0f, lit ? grow : clear);
             float l = _cLevel[i];
             float smooth = l * l * (3f - 2f * l);
-            float ca = cornerMaxAlpha * smooth * (i == frosted - 1 ? _newestBoost : 1f);
-            _corner[i].color = new Color(cornerFrostColor.r, cornerFrostColor.g, cornerFrostColor.b, Mathf.Clamp01(ca));
+            float ca = (_stone ? stoneCornerMaxAlpha : cornerMaxAlpha) * smooth * (i == frosted - 1 ? _newestBoost : 1f);
+            _corner[i].color = CornerColor(Mathf.Clamp01(ca));
         }
     }
 
@@ -398,6 +415,6 @@ public class BraceFrostFX : MonoBehaviour
     private void OnDestroy()
     {
         if (_tex != null) Destroy(_tex);
-        if (_cornerTex != null) Destroy(_cornerTex);
+        if (_cornerTex != null && !_stone) Destroy(_cornerTex);
     }
 }
