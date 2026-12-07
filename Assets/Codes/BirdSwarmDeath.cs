@@ -6,22 +6,23 @@ using UnityEngine.UI;
 /// <summary>
 /// ★1207 荒原被鳥打死：鳥群吞沒（取代原本「掉出畫面」）。
 ///
-///  演出（全部用不受暫停影響的時間）：
-///   0.00～0.15 秒  命中那一拍：鏡頭往前頂一下
-///   0.15～1.50 秒  包圍：十幾隻烏鴉從畫面四周飛進來繞著她盤旋，圈子越縮越小、越轉越快；
-///                  鏡頭慢慢推近、畫面四周漸暗、叫聲與振翅越來越密、手把震動一路加強
-///   1.50～2.35 秒  覆蓋：幾隻鳥撲向鏡頭、放大到蓋住整個畫面，同時畫面轉成深色（覆蓋本身就是轉場）
+///  ★1207b 重新編排（全部用不受暫停影響的時間，約 5.1 秒）：
+///   命中  0.25 秒  鏡頭往前頂一下
+///   盤旋  3.20 秒  二十幾隻烏鴉陸續飛來，分三層高度繞著她轉成一個立體的鳥漩渦：
+///                  從她前面掠過時大、繞到背後時小，圈子越收越緊、越轉越快
+///   蓄勢  0.55 秒  鳥圈猛然張開、全部轉頭面向鏡頭，叫聲突然收住（暴風雨前的一拍）
+///   俯衝  1.10 秒  正面朝鏡頭撲來，分批掠過畫面邊緣，最後幾隻放大蓋住整個畫面、轉成深色
 ///   轉場全黑之後把控制權還給 PlayerRespawnSystem：它照原本的流程漸黑、清狀態、傳送、淡入，這裡不碰。
 ///
 ///  鳥跟遊戲內的一模一樣：用同一個 crow.FBX 與 birdAnimatorController（Resources/BirdSwarm/CrowSwarmVisual），
-///  材質、大小、叫聲、振翅聲都從場景裡活著的鳥身上抄（IndividualBirdEnemy），抄不到才用預設。
+///  大小、叫聲、振翅聲從場景裡活著的鳥身上抄（IndividualBirdEnemy），抄不到才用預設。
 ///
 ///  為什麼不會跟別的系統打架：
 ///   ・鳥是純演出：沒有碰撞框、沒有任何 AI／IResettable 腳本，不會觸發 DeathZone、存檔點，也不會被重置機制碰到。
 ///   ・鏡頭推近沿用 EmotionFramingFX 的做法：只在「這台鏡頭要畫畫面的前一刻」縮小 orthographicSize、畫完立刻還原，
 ///     所有鏡頭腳本（追蹤、邊界、Cinemachine）看到的都是原本的數字。乘上 MotionComfort.Scale（動態強度）。
 ///   ・黑幕用自己的 Canvas（sortingOrder 998，比重生黑幕 999 低），重生黑幕到全黑之後呼叫 Release() 才收掉，沒有閃爍。
-///   ・任何一種意外（重生被看門狗強制收尾、場景切換、出錯、超時 8 秒）都會自己收乾淨：鳥、黑幕、聲音壓低、手把震動全部還原。
+///   ・任何一種意外（重生被看門狗強制收尾、場景切換、出錯、超時）都會自己收乾淨：鳥、黑幕、聲音壓低、手把震動全部還原。
 ///   ・找不到鳥的預製物、鏡頭不是正交、已經有一個在演，TryBegin 回傳 false，呼叫端照舊走「掉出畫面」。
 ///  關掉：BirdSwarmDeath.Enabled = false，或 PlayerRespawnSystem 的 birdDeathSwarm 取消打勾。
 /// </summary>
@@ -31,21 +32,28 @@ public class BirdSwarmDeath : MonoBehaviour
 
     // ── 時間軸（秒）──────────────────────────────
     public static float PunchSeconds = 0.25f;      // 命中那一拍
-    public static float SurroundSeconds = 2.4f;    // 包圍（鳥分批飛來，慢慢圍緊）
-    public static float CoverSeconds = 1.2f;       // 覆蓋
-    public static float EntrySpread = 1.1f;        // 鳥進場的先後差（秒）：第一隻最早、最後一隻最晚，才有「陸續飛來、慢慢圍上」的感覺
+    public static float VortexSeconds = 3.2f;      // 盤旋
+    public static float TurnSeconds = 0.55f;       // 蓄勢：張開、轉頭面向鏡頭
+    public static float DiveSeconds = 1.1f;        // 俯衝蓋住畫面
+    public static float EntrySpread = 1.2f;        // 鳥進場的先後差
+    public static float EntryFly = 1.1f;           // 每隻從畫面外飛到定位花多久
 
     // ── 鳥群 ─────────────────────────────────────
-    public static int BirdCount = 16;              // 盤旋的鳥數（含撲向鏡頭的）
-    public static int CoverBirdCount = 6;          // 其中幾隻會撲向鏡頭
+    public static int BirdCount = 28;
+    public static int HeroBirdCount = 6;           // 最後蓋住畫面的那幾隻
     public static float DefaultBirdScale = 21f;    // 找不到場景裡的鳥時用（荒原的烏鴉縮放中位數約 21）
-    public static float BirdUnitWidth = 0.19f;     // 預製物在 scale=1 時鳥大約多寬（世界單位，實測側面約 0.19），算「撲向鏡頭要放多大」用
+    public static float BirdUnitWidth = 0.19f;     // 預製物在 scale=1 時鳥大約多大（世界單位）
+    public static float RingRadius = 6.0f;         // 漩渦收緊後的半徑（鏡頭 OrthoSize 17 為基準）
+    public static float SpinStart = 2.0f;          // 起始轉速（弧度/秒）
+    public static float SpinAccel = 0.9f;          // 轉速增加量
+    public static float DivePitch = 28f;           // 俯衝時鳥身仰起幾度（露出翅膀與腹部，正面才不會只剩一條線）
 
     // ── 鏡頭與畫面 ───────────────────────────────
-    public static float ZoomPunch = 0.94f;         // 命中那一拍視野縮到幾倍
-    public static float ZoomSurround = 0.80f;      // 包圍結束時
-    public static float ZoomCover = 0.70f;         // 覆蓋結束時
-    public static float VignetteMax = 0.88f;       // 四周暗角最暗的不透明度
+    public static float ZoomPunch = 0.94f;
+    public static float ZoomVortex = 0.80f;        // 盤旋結束
+    public static float ZoomTurn = 0.86f;          // 蓄勢時稍微退開
+    public static float ZoomDive = 0.70f;
+    public static float VignetteMax = 0.88f;
 
     // ── 手把震動（持續）────────────────────────────
     public static float RumbleLowStart = 0.10f, RumbleLowEnd = 0.60f;
@@ -53,11 +61,11 @@ public class BirdSwarmDeath : MonoBehaviour
     private const string RumbleKey = "birdSwarm";
 
     // ── 聲音 ─────────────────────────────────────
-    public static float DuckLevel = 0.40f;         // 演出期間其他聲音壓到幾倍
+    public static float DuckLevel = 0.40f;
     public static float CallVolume = 0.9f;
     public static float FlapVolume = 0.8f;
 
-    private const float MaxLifetime = 8f;          // 保險：不管發生什麼，這麼久之後自己收掉
+    private const float MaxLifetime = 10f;         // 保險：不管發生什麼，這麼久之後自己收掉
 
     public static BirdSwarmDeath Current { get; private set; }
 
@@ -68,32 +76,35 @@ public class BirdSwarmDeath : MonoBehaviour
     /// <summary>目前套用的視野係數（驗收／除錯用，1＝沒縮）。</summary>
     public static float CurrentZoomFactor = 1f;
 
+    public static float TotalSeconds { get { return PunchSeconds + VortexSeconds + TurnSeconds + DiveSeconds; } }
+
     private class Bird
     {
-        public Transform t;
+        public Transform holder;   // 永遠對齊鏡頭：大小放在這層，俯衝時可以只壓扁「朝鏡頭」那一軸，避免被近裁面切掉
+        public Transform body;     // 烏鴉本體，只管朝向
         public Animator an;
-        public float a0;        // 起始角度
-        public float dir;       // 轉向 ±1
-        public float rF;        // 半徑倍率
-        public float zPhase;    // 前後景的相位
-        public float enterDelay;   // 這隻鳥晚多久才進場（秒）
-        public float flapMul;   // 振翅速度個體差
+        public float a0;           // 在圈上的起始角度
+        public int ring;           // 0 低、1 中、2 高
+        public float rF;           // 半徑個體差
+        public float phase;
+        public float enterDelay;
+        public float flapMul;
         public float baseScale;
-        public bool cover;      // 會撲向鏡頭
-        public float coverDelay;   // 0～0.3：撲出去的先後
-        public Vector2 coverViewport;   // 撲到畫面的哪裡（視口座標 0～1）
-        public float coverFinalScale;
-        public Vector3 coverFrom;
-        public float coverFromScale;
-        public bool coverCaptured;
-        public Vector3 prevPos;
-        public int faceSign;
+        public bool hero;
+        public float diveDelay;    // 俯衝出發先後（0～1 的比例）
+        public Vector2 diveViewport;
+        public float diveFinalScale;
+        public float diveYaw;
+        public bool diveCaptured;
+        public Vector3 diveFrom;
+        public float diveFromScale;
     }
 
     private readonly List<Bird> _birds = new List<Bird>();
     private Transform _target;
     private Camera _cam;
     private Color _coverColor = Color.black;
+    private Vector3 _center;
 
     private Canvas _canvas;
     private Image _vignette;
@@ -105,18 +116,16 @@ public class BirdSwarmDeath : MonoBehaviour
     private int _voiceIdx;
     private AudioClip _callClip, _flapClip;
     private float _nextCall, _nextFlap;
+    private bool _diveBurstPlayed;
 
     private float _age;
     private bool _released;
     private float _savedDuck = 1f;
     private bool _duckApplied;
 
-    // 鏡頭縮放（render 前縮、render 後還原）
     private float _zoomFactor = 1f;
     private float _camSaved, _camApplied;
     private bool _camTouched;
-
-    private float _totalSeconds => PunchSeconds + SurroundSeconds + CoverSeconds;
 
     // ───────────────── 對外 ─────────────────
 
@@ -162,9 +171,8 @@ public class BirdSwarmDeath : MonoBehaviour
         Current = this;
 
         // 從場景裡活著的鳥抄大小、叫聲、振翅聲。
-        //   外觀：預製物用的就是 crow.FBX 的預設材質（URP Lit、灰 0.5），跟場景裡鳥身上的一模一樣，所以不抄材質
-        //   （注意：IndividualBirdEnemy 底下 GetComponentInChildren<Renderer> 會先抓到「敵意眼睛」的 Sprite 材質，抄了鳥會變成白色剪影）。
-        //   大小：取場景裡有身體的鳥（SkinnedMeshRenderer）縮放的中位數，實測約 21。
+        //   外觀不抄：預製物用的就是 crow.FBX 的預設材質，跟場景裡鳥身上的一樣
+        //   （IndividualBirdEnemy 底下 GetComponentInChildren<Renderer> 會先抓到「敵意眼睛」的 Sprite 材質，抄了鳥會變白色剪影）。
         float scale = DefaultBirdScale;
         IndividualBirdEnemy[] all = FindObjectsByType<IndividualBirdEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         List<float> scales = new List<float>();
@@ -179,41 +187,61 @@ public class BirdSwarmDeath : MonoBehaviour
         }
         if (scales.Count > 0) { scales.Sort(); scale = scales[scales.Count / 2]; }
 
-        Vector3 center = TargetCenter();
-        float halfH = cam.orthographicSize;
-        float halfW = halfH * cam.aspect;
+        _center = TargetCenter();
+        float halfW = cam.orthographicSize * cam.aspect;
 
-        int n = Mathf.Max(4, BirdCount);
-        int coverN = Mathf.Clamp(CoverBirdCount, 1, n);
+        int n = Mathf.Max(6, BirdCount);
+        int heroN = Mathf.Clamp(HeroBirdCount, 1, n);
         for (int i = 0; i < n; i++)
         {
-            GameObject g = Instantiate(prefab, transform);
-            g.name = "SwarmCrow_" + i;
             Bird b = new Bird();
-            b.t = g.transform;
+            GameObject h = new GameObject("SwarmCrow_" + i);
+            h.transform.SetParent(transform, false);
+            b.holder = h.transform;
+            b.holder.localScale = Vector3.zero;   // 進場時才放大，避免在畫面中間突然冒出來
+
+            GameObject g = Instantiate(prefab, b.holder);
+            b.body = g.transform;
+            b.body.localPosition = Vector3.zero;
+            b.body.localScale = Vector3.one;
             b.an = g.GetComponent<Animator>();
-            b.a0 = (i / (float)n) * Mathf.PI * 2f + Random.Range(-0.25f, 0.25f);
-            b.dir = (i % 2 == 0) ? 1f : -1f;
-            b.rF = Random.Range(0.75f, 1.25f);
-            b.zPhase = Random.Range(0f, Mathf.PI * 2f);
-            // 撲鏡頭的那幾隻不要最晚進場（不然覆蓋時它們還在畫面外），其餘平均分散在 0～EntrySpread 秒
-            b.enterDelay = b.cover ? Random.Range(0f, EntrySpread * 0.4f) : Random.Range(0f, EntrySpread);
-            b.flapMul = Random.Range(0.9f, 1.3f);
-            b.baseScale = scale * Random.Range(0.9f, 1.15f);
-            b.cover = i >= n - coverN;   // 最後幾隻負責撲鏡頭
-            b.coverDelay = Random.Range(0f, 0.3f);
-            b.coverViewport = new Vector2(Random.Range(0.25f, 0.75f), Random.Range(0.3f, 0.7f));
-            b.coverFinalScale = (halfW * 2f * Random.Range(0.8f, 1.5f)) / Mathf.Max(0.01f, BirdUnitWidth);
-            b.faceSign = 0;
-            b.t.localScale = Vector3.zero;   // 先縮成 0，進場時再放大，避免在畫面中間突然冒出來
+
+            b.hero = i >= n - heroN;
+            b.ring = i % 3;
+            b.a0 = (i / (float)n) * Mathf.PI * 2f * 3f + Random.Range(-0.35f, 0.35f);   // 三層各自繞滿一圈
+            b.rF = Random.Range(0.82f, 1.18f);
+            b.phase = Random.Range(0f, Mathf.PI * 2f);
+            b.enterDelay = (i / (float)n) * EntrySpread;   // 一隻接一隻飛進來
+            b.flapMul = Random.Range(0.9f, 1.25f);
+            b.baseScale = scale * Random.Range(0.85f, 1.15f);
+
+            if (b.hero)
+            {
+                // 最後出發、停在畫面中段、放到比畫面還大
+                int hi = i - (n - heroN);
+                b.diveDelay = 0.22f + 0.20f * (hi / (float)Mathf.Max(1, heroN - 1));
+                b.diveViewport = new Vector2(0.2f + 0.6f * ((hi * 0.618f) % 1f), 0.3f + 0.4f * ((hi * 0.38f) % 1f));
+                b.diveFinalScale = (halfW * 2f * Random.Range(0.9f, 1.5f)) / Mathf.Max(0.01f, BirdUnitWidth);
+            }
+            else
+            {
+                // 其他的分批從畫面邊緣掠過去
+                b.diveDelay = Random.Range(0f, 0.38f);
+                float ang = (i / (float)Mathf.Max(1, n - heroN)) * Mathf.PI * 2f + Random.Range(-0.2f, 0.2f);
+                b.diveViewport = new Vector2(0.5f + Mathf.Cos(ang) * 0.72f, 0.5f + Mathf.Sin(ang) * 0.72f);
+                b.diveFinalScale = b.baseScale * Random.Range(4f, 7f);
+            }
+            b.diveYaw = Random.Range(-14f, 14f);
+
             if (b.an != null)
             {
+                b.an.applyRootMotion = false;
                 b.an.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 AnimStateResolver.SetFlying(b.an, true);
                 AnimStateResolver.PlaySafe(b.an, "flying", Random.value);
                 b.an.speed = 1.2f * b.flapMul;
             }
-            b.prevPos = center;
+            foreach (SkinnedMeshRenderer smr in g.GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.updateWhenOffscreen = true;
             _birds.Add(b);
         }
 
@@ -226,7 +254,7 @@ public class BirdSwarmDeath : MonoBehaviour
 
         RenderPipelineManager.beginCameraRendering += OnBeginCamera;
         RenderPipelineManager.endCameraRendering += OnEndCamera;
-        Debug.Log($"【鳥群吞沒】開始：{n} 隻（{coverN} 隻撲鏡頭），鳥大小 {scale:F1}，共約 {_totalSeconds:F2} 秒");
+        Debug.Log($"【鳥群吞沒】開始：{n} 隻（{heroN} 隻蓋畫面），鳥大小 {scale:F1}，共約 {TotalSeconds:F2} 秒");
         return true;
     }
 
@@ -278,14 +306,14 @@ public class BirdSwarmDeath : MonoBehaviour
 
     private void BuildVoices()
     {
-        _voices = new AudioSource[3];
+        _voices = new AudioSource[4];
         for (int i = 0; i < _voices.Length; i++)
         {
             AudioSource a = gameObject.AddComponent<AudioSource>();
             a.playOnAwake = false;
             a.loop = false;
             a.spatialBlend = 0f;   // 2D：圍著她的聲音，不隨位置衰減
-            a.pitch = 0.85f + 0.15f * i;
+            a.pitch = 0.8f + 0.13f * i;
             _voices[i] = a;
         }
         _nextCall = PunchSeconds;
@@ -310,97 +338,128 @@ public class BirdSwarmDeath : MonoBehaviour
     private void Step()
     {
         float t = _age;
-        float tSur = Mathf.Clamp01((t - PunchSeconds) / Mathf.Max(0.01f, SurroundSeconds));
-        float tCov = Mathf.Clamp01((t - PunchSeconds - SurroundSeconds) / Mathf.Max(0.01f, CoverSeconds));
-        bool inCover = t >= PunchSeconds + SurroundSeconds;
+        float vortexStart = PunchSeconds;
+        float turnStart = vortexStart + VortexSeconds;
+        float diveStart = turnStart + TurnSeconds;
+
+        float tVor = Mathf.Clamp01((t - vortexStart) / Mathf.Max(0.01f, VortexSeconds));
+        float tTurn = Mathf.Clamp01((t - turnStart) / Mathf.Max(0.01f, TurnSeconds));
+        float tDive = Mathf.Clamp01((t - diveStart) / Mathf.Max(0.01f, DiveSeconds));
+        bool inDive = t >= diveStart;
 
         // ── 鏡頭視野係數 ──
-        float punchK = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Mathf.Max(0.01f, PunchSeconds)));
         float f;
-        if (t < PunchSeconds) f = Mathf.Lerp(1f, ZoomPunch, punchK);
-        else if (!inCover) f = Mathf.Lerp(ZoomPunch, ZoomSurround, Smooth(tSur));
-        else f = Mathf.Lerp(ZoomSurround, ZoomCover, Smooth(tCov));
+        if (t < vortexStart) f = Mathf.Lerp(1f, ZoomPunch, Smooth(t / Mathf.Max(0.01f, PunchSeconds)));
+        else if (t < turnStart) f = Mathf.Lerp(ZoomPunch, ZoomVortex, Smooth(tVor));
+        else if (!inDive) f = Mathf.Lerp(ZoomVortex, ZoomTurn, Smooth(tTurn));
+        else f = Mathf.Lerp(ZoomTurn, ZoomDive, tDive * tDive);
         _zoomFactor = 1f - (1f - f) * MotionComfort.Scale;   // 動態強度為 0 就完全不推近
 
         // ── 暗角與覆蓋 ──
-        float vig = Mathf.Clamp01(Smooth(Mathf.Clamp01((t - PunchSeconds * 0.5f) / (PunchSeconds + SurroundSeconds + CoverSeconds * 0.4f))));
+        float vig = Smooth((t - PunchSeconds * 0.5f) / (VortexSeconds + TurnSeconds));
         if (_vignette != null) _vignette.color = new Color(1f, 1f, 1f, vig * VignetteMax);
-        float cov = inCover ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 1f, tCov)) : 0f;
+        float cov = inDive ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1f, tDive)) : 0f;
         if (_cover != null) _cover.color = new Color(_coverColor.r, _coverColor.g, _coverColor.b, cov);
 
         // ── 鳥 ──
-        Vector3 center = TargetCenter();
+        // 她在空中被打到還會往下掉，漩渦中心平順地跟著
+        _center = Vector3.Lerp(_center, TargetCenter(), Mathf.Clamp01(Time.unscaledDeltaTime * 6f));
+
         float halfH = _cam.orthographicSize;
         float halfW = halfH * _cam.aspect;
         float k = halfH / 17f;   // 以荒原正常取景（OrthoSize 17）為基準的尺度
-        Vector3 camPos = _cam.transform.position;
-        float dxOff = Mathf.Abs(center.x - camPos.x), dyOff = Mathf.Abs(center.y - camPos.y);
-        float xr0 = (halfW + dxOff) * 1.55f + 3f, yr0 = (halfH + dyOff) * 1.55f + 3f;
-        float xr1 = 4.6f * k, yr1 = 2.8f * k;   // 鳥約 3～4 單位寬，跟她差不多大：圈縮到這裡就會把她圍住、互相疊在一起
-        float tt = Mathf.Max(0f, t - PunchSeconds);
-        float spin = 1.3f * tt + 0.5f * 1.5f * tt * tt;   // 越轉越快（加速度放小一點，配合拉長的節奏）
-        float flap = 1.2f + 1.4f * Smooth(Mathf.Clamp01(tt / (SurroundSeconds + CoverSeconds)));
-        float sink = inCover ? Smooth(tCov) : 0f;
-        Vector3 camRight = _cam.transform.right, camUp = _cam.transform.up;
-        float camZ = camPos.z;
+        Vector3 right = _cam.transform.right, up = _cam.transform.up, fwd = _cam.transform.forward;
+        Quaternion camRot = _cam.transform.rotation;
 
-        float dt = Mathf.Max(0.0001f, Time.unscaledDeltaTime);
+        // 轉了多少：盤旋時越轉越快，蓄勢時很快慢下來
+        float tv = Mathf.Clamp(t - vortexStart, 0f, VortexSeconds);
+        float spin = SpinStart * tv + 0.5f * SpinAccel * tv * tv;
+        if (t > turnStart)
+        {
+            float endSpeed = SpinStart + SpinAccel * VortexSeconds;
+            spin += endSpeed * TurnSeconds * 0.5f * (1f - (1f - tTurn) * (1f - tTurn));
+        }
+        float tighten = Smooth(tVor);
+        float flare = Smooth(tTurn * 1.4f);   // 蓄勢：圈子猛然張開
+
         for (int i = 0; i < _birds.Count; i++)
         {
             Bird b = _birds[i];
-            if (b.t == null) continue;
+            if (b.holder == null || b.body == null) continue;
 
-            // 每隻鳥各自的進場進度：晚進場的鳥從畫面外慢慢飛進來，所以是「陸續被圍上」而不是一次到位
-            float entry = Mathf.Clamp(b.enterDelay, 0f, SurroundSeconds * 0.6f);
-            float tLocal = t - PunchSeconds - entry;
-            float e = Smooth(Mathf.Clamp01(tLocal / Mathf.Max(0.05f, SurroundSeconds - entry)));
-            float shrink = Mathf.Lerp(1f, 0.55f, sink);   // 覆蓋期間，沒撲鏡頭的鳥再縮圈
-            float xr = Mathf.Lerp(xr0, xr1, e) * b.rF * shrink;
-            float yr = Mathf.Lerp(yr0, yr1, e) * b.rF * shrink;
-            float th = b.a0 + b.dir * spin;
-            float bob = Mathf.Sin(th * 1.7f + b.zPhase) * 0.4f * k;
-            Vector3 pos = new Vector3(center.x + xr * Mathf.Cos(th), center.y + yr * Mathf.Sin(th) + bob, center.z + 2.4f * Mathf.Sin(th + b.zPhase));
-            float sc = b.baseScale * Mathf.Lerp(0.001f, 1f, Mathf.Clamp01(tLocal / 0.25f)) * Mathf.Lerp(1f, 1.25f, e);   // 進場放大、越靠近越大
+            // 圈上的位置：x＝左右，depth＝前後（正的＝在她前面、靠近鏡頭）
+            float tLocal = t - vortexStart - b.enterDelay;
+            float arrive = Smooth(tLocal / Mathf.Max(0.05f, EntryFly));
+            float ringMul = b.ring == 0 ? 1.15f : (b.ring == 1 ? 1.45f : 0.9f);
+            float ringY = b.ring == 0 ? -1.4f : (b.ring == 1 ? 1.0f : 3.6f);
+            float r = RingRadius * k * ringMul * b.rF * Mathf.Lerp(1.45f, 0.82f, tighten) * Mathf.Lerp(1f, 1.55f, flare);
+            r += (1f - arrive) * (halfW * 1.6f);   // 還沒到定位的從畫面外盤進來
 
-            if (b.cover && inCover)
+            float th = b.a0 + spin * (b.ring == 1 ? 0.85f : 1f);
+            float cs = Mathf.Cos(th), sn = Mathf.Sin(th);
+            float x = r * cs;
+            float depth = -r * sn;
+            float tilt = -0.28f;   // 圈子斜一點：繞到前面的低、繞到背後的高，才看得出是立體的
+            float y = ringY * k * Mathf.Lerp(1f, 1.35f, flare) + tilt * depth
+                      + Mathf.Sin(t * 3.1f + b.phase) * 0.45f * k
+                      + (1f - arrive) * halfH * 0.7f * (b.ring == 0 ? -1f : 1f);
+            float near = Mathf.Clamp(-sn, -1f, 1f);
+            Vector3 pos = _center + right * x + up * y - fwd * (near * 2.4f);
+            float sc = b.baseScale * (1f + 0.34f * near) * Mathf.Clamp01(tLocal / 0.2f);   // 正交鏡頭沒有透視，用大小做遠近
+
+            // 朝向：沿圓圈切線飛（會自然轉過側面、背面、正面），身體往圈內側傾
+            Vector3 vel = right * (-sn) + up * (tilt * -cs) - fwd * (-cs);
+            Vector3 bankUp = (up - right * (cs * 0.4f)).normalized;
+            Quaternion rot = Quaternion.LookRotation(vel.normalized, bankUp);
+
+            // 俯衝姿勢：頭朝鏡頭、身體仰起露出翅膀
+            Quaternion face = Quaternion.LookRotation(-fwd, up) * Quaternion.Euler(-DivePitch, b.diveYaw, 0f);
+            if (t > turnStart) rot = Quaternion.Slerp(rot, face, Smooth(tTurn * 1.25f));
+
+            float squash = 1f;
+            if (inDive)
             {
-                if (!b.coverCaptured)
+                float dk = Mathf.Clamp01((tDive - b.diveDelay) / Mathf.Max(0.05f, 1f - b.diveDelay));
+                if (!b.diveCaptured)
                 {
-                    b.coverCaptured = true;
-                    b.coverFrom = pos;
-                    b.coverFromScale = sc;
+                    b.diveCaptured = true;
+                    b.diveFrom = pos;
+                    b.diveFromScale = Mathf.Max(0.01f, sc);
                 }
-                float ck = Smooth(Mathf.Clamp01((tCov - b.coverDelay) / Mathf.Max(0.05f, 1f - b.coverDelay)));
-                Vector3 vp = _cam.ViewportToWorldPoint(new Vector3(b.coverViewport.x, b.coverViewport.y, 3f));   // 鏡頭前方 3 公尺
-                Vector3 camFront = new Vector3(vp.x, vp.y, camZ + 3f);
-                pos = Vector3.Lerp(b.coverFrom, camFront, ck);
-                sc = Mathf.Exp(Mathf.Lerp(Mathf.Log(Mathf.Max(0.01f, b.coverFromScale)), Mathf.Log(Mathf.Max(0.02f, b.coverFinalScale)), ck));
+                if (dk > 0f)
+                {
+                    float move = dk * dk * (3f - 2f * dk);
+                    float grow = Mathf.Pow(dk, 2.2f);   // 越靠近放大得越快，才有「衝到臉上」的感覺
+                    // 目標點用視口座標；畫面實際取景比 Update 看到的小（render 前才縮），先換算
+                    Vector2 vp = new Vector2(0.5f, 0.5f) + (b.diveViewport - new Vector2(0.5f, 0.5f)) * _zoomFactor;
+                    Vector3 end = _cam.ViewportToWorldPoint(new Vector3(vp.x, vp.y, _cam.nearClipPlane + 4f));
+                    pos = Vector3.Lerp(b.diveFrom, end, move);
+                    sc = Mathf.Exp(Mathf.Lerp(Mathf.Log(b.diveFromScale), Mathf.Log(Mathf.Max(0.02f, b.diveFinalScale)), grow));
+                }
+                else
+                {
+                    pos = b.diveFrom;   // 還沒輪到的先懸停面向鏡頭
+                    sc = b.diveFromScale;
+                }
+                squash = Mathf.Min(1f, 4f / Mathf.Max(0.01f, sc * BirdUnitWidth));   // 前後厚度最多約 4 公尺，不會被近裁面切掉
             }
 
-            // 朝向：沿飛行方向，只左右翻面（不經過正面，避免變薄片；跟 IndividualBirdEnemy 同一套）
-            Vector3 vel = (pos - b.prevPos) / dt;
-            b.prevPos = pos;
-            if (vel.sqrMagnitude > 0.0001f && sc > 0.05f)
+            b.holder.SetPositionAndRotation(pos, camRot);
+            b.holder.localScale = new Vector3(sc, sc, sc * squash);
+            b.body.localPosition = Vector3.zero;
+            b.body.localRotation = Quaternion.Inverse(camRot) * rot;
+
+            if (b.an != null)
             {
-                float x = Vector3.Dot(vel.normalized, camRight);
-                float y = Vector3.Dot(vel.normalized, camUp);
-                int sgn = Mathf.Abs(x) < 0.08f ? b.faceSign : (x >= 0f ? 1 : -1);
-                if (sgn == 0) sgn = 1;
-                Vector3 side = camRight * (sgn * Mathf.Max(Mathf.Abs(x), 0.35f)) + camUp * y;
-                Quaternion target = Quaternion.LookRotation(side.normalized, Vector3.up);
-                b.t.rotation = (sgn != b.faceSign) ? target : Quaternion.Slerp(b.t.rotation, target, Mathf.Clamp01(dt * 14f));
-                b.faceSign = sgn;
+                float flap = inDive ? 2.6f : (t > turnStart ? 2.2f : Mathf.Lerp(1.2f, 2.0f, tighten));
+                b.an.speed = flap * b.flapMul;
             }
-
-            b.t.position = pos;
-            b.t.localScale = Vector3.one * sc;
-            if (b.an != null) b.an.speed = flap * b.flapMul;
         }
 
-        UpdateSound(t, tSur, inCover);
-        UpdateRumble(t);
+        UpdateSound(t, turnStart, diveStart);
+        UpdateRumble(t, turnStart, diveStart);
 
-        if (inCover && tCov >= 1f && !Covered)
+        if (inDive && tDive >= 1f && !Covered)
         {
             Covered = true;
             if (_cover != null) _cover.color = new Color(_coverColor.r, _coverColor.g, _coverColor.b, 1f);
@@ -424,39 +483,47 @@ public class BirdSwarmDeath : MonoBehaviour
 
     // ───────────────── 聲音 ─────────────────
 
-    private void UpdateSound(float t, float tSur, bool inCover)
+    private void UpdateSound(float t, float turnStart, float diveStart)
     {
         if (_voices == null) return;
         float vol = AudioManager.ScaleSfx(1f);
+        bool hush = t >= turnStart && t < diveStart;   // 蓄勢那一拍：叫聲收住
+        float density = Mathf.Clamp01((t - PunchSeconds) / Mathf.Max(0.01f, VortexSeconds));
 
-        // 叫聲：越來越密
-        if (_callClip != null && t >= _nextCall)
+        // 俯衝開始：一次齊叫
+        if (t >= diveStart && !_diveBurstPlayed)
         {
-            float density = Mathf.Clamp01((t - PunchSeconds) / (SurroundSeconds + CoverSeconds));
-            AudioSource v = _voices[_voiceIdx++ % _voices.Length];
-            v.PlayOneShot(_callClip, Mathf.Clamp01(CallVolume * vol * Mathf.Lerp(0.5f, 1f, density)));
-            _nextCall = t + Mathf.Lerp(0.34f, 0.10f, density) * Random.Range(0.8f, 1.25f);
+            _diveBurstPlayed = true;
+            if (_callClip != null)
+                foreach (AudioSource a in _voices) a.PlayOneShot(_callClip, Mathf.Clamp01(CallVolume * vol));
         }
-        // 振翅：越來越密、越來越響；覆蓋時連續大聲
+
+        if (_callClip != null && !hush && t >= _nextCall)
+        {
+            AudioSource v = _voices[_voiceIdx++ % _voices.Length];
+            v.PlayOneShot(_callClip, Mathf.Clamp01(CallVolume * vol * Mathf.Lerp(0.45f, 1f, density)));
+            _nextCall = t + Mathf.Lerp(0.45f, 0.12f, density) * Random.Range(0.8f, 1.25f);
+        }
         if (_flapClip != null && t >= _nextFlap)
         {
-            float density = Mathf.Clamp01((t - PunchSeconds) / (SurroundSeconds + CoverSeconds));
             AudioSource v = _voices[_voiceIdx++ % _voices.Length];
-            float loud = inCover ? 1f : Mathf.Lerp(0.35f, 0.85f, density);
+            float loud = t >= diveStart ? 1f : (hush ? 0.35f : Mathf.Lerp(0.3f, 0.85f, density));
             v.PlayOneShot(_flapClip, Mathf.Clamp01(FlapVolume * vol * loud));
-            _nextFlap = t + Mathf.Lerp(0.30f, 0.09f, density) * Random.Range(0.85f, 1.15f);
+            _nextFlap = t + (hush ? 0.22f : Mathf.Lerp(0.34f, 0.09f, density)) * Random.Range(0.85f, 1.15f);
         }
     }
 
     // ───────────────── 手把震動 ─────────────────
 
-    private void UpdateRumble(float t)
+    private void UpdateRumble(float t, float turnStart, float diveStart)
     {
-        float k = Smooth(Mathf.Clamp01((t - PunchSeconds) / (SurroundSeconds + CoverSeconds)));
-        float flutter = 0.75f + 0.25f * Mathf.Sin(t * 2f * Mathf.PI * 7f);   // 翅膀拍動的顫動
-        float lo = Mathf.Lerp(RumbleLowStart, RumbleLowEnd, k) * flutter;
-        float hi = Mathf.Lerp(RumbleHighStart, RumbleHighEnd, k) * flutter;
-        PadRumble.SetContinuous(RumbleKey, lo, hi);
+        float k = Smooth((t - PunchSeconds) / Mathf.Max(0.01f, VortexSeconds));
+        if (t >= diveStart) k = 1f;
+        else if (t >= turnStart) k = 0.15f;   // 蓄勢時幾乎停住，俯衝才有衝擊
+        float flutter = 0.75f + 0.25f * Mathf.Sin(t * 2f * Mathf.PI * 7f);
+        PadRumble.SetContinuous(RumbleKey,
+            Mathf.Lerp(RumbleLowStart, RumbleLowEnd, k) * flutter,
+            Mathf.Lerp(RumbleHighStart, RumbleHighEnd, k) * flutter);
     }
 
     // ───────────────── 鏡頭縮放（render 前縮、render 後還原）─────────────────
@@ -492,7 +559,7 @@ public class BirdSwarmDeath : MonoBehaviour
         Failed = true;
         Debug.LogWarning("【鳥群吞沒】出錯，直接蓋黑交回重生流程：" + why);
         if (_cover != null) _cover.color = new Color(_coverColor.r, _coverColor.g, _coverColor.b, 1f);
-        foreach (Bird b in _birds) if (b.t != null) b.t.gameObject.SetActive(false);
+        foreach (Bird b in _birds) if (b.holder != null) b.holder.gameObject.SetActive(false);
         Covered = true;
     }
 

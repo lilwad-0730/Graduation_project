@@ -897,8 +897,8 @@ public class PlayerRespawnSystem : MonoBehaviour
             }
             if (swarmed)
             {
-                float swarmGuard = 0f;   // 保險：最多等 6 秒（BirdSwarmDeath 自己也有 8 秒超時）
-                while (swarm != null && !swarm.Covered && swarmGuard < 6f) { swarmGuard += Time.unscaledDeltaTime; yield return null; }
+                float swarmGuard = 0f;   // 保險：最多等 8 秒（演出約 5.1 秒，BirdSwarmDeath 自己也有 10 秒超時）
+                while (swarm != null && !swarm.Covered && swarmGuard < 8f) { swarmGuard += Time.unscaledDeltaTime; yield return null; }
             }
             else
             {
