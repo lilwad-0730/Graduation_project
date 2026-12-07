@@ -140,10 +140,15 @@ MonoBehaviour:
     high: 0.3
     seconds: 0.8
     fade: 1
+  wolfBiteHit:
+    low: 0.6
+    high: 1
+    seconds: 0.08
+    fade: 0
   wolfBite:
-    low: 0.5
-    high: 0.7
-    seconds: 0.2
+    low: 0.35
+    high: 0.5
+    seconds: 0.25
     fade: 1
   wolvesAttachedLowPerWolf: 0.12
   wolvesAttachedLowCap: 0.45
@@ -164,8 +169,10 @@ MonoBehaviour:
     high: 0.1
     seconds: 1
     fade: 1
-  rockPushLow: 0.12
-  rockPushHigh: 0.05
+  rockPushLowMin: 0
+  rockPushLowMax: 0
+  rockPushHigh: 0
+  rockPushGrindRate: 1.8
   destructibleBreak:
     low: 0.5
     high: 0.6

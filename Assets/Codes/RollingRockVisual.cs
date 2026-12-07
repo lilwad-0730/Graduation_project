@@ -185,7 +185,15 @@ public class RollingRockVisual : MonoBehaviour
         if (PadRumble.InDesert) return;
         // 推巨石：她真的在推、而且石頭真的在動才有摩擦；只有「正在被推」的那一顆算
         bool push = rb != null && IsBeingPushedByPlayer && ActivelyPushed == this && Mathf.Abs(rb.linearVelocity.x) > 0.15f;
-        if (push) { PadRumble.SetContinuous("rockPush", PadRumble.Settings.rockPushLow, PadRumble.Settings.rockPushHigh); _rumblePush = true; }
+        if (push)
+        {
+            // ★1207 沉重、不平均的研磨：低頻在最弱～最強之間不規則起伏（兩個頻率的雜訊疊起來，不會變成規律的節拍；也不會固定不變讓手適應）
+            PadRumbleSettings rs = PadRumble.Settings;
+            float t = Time.time * Mathf.Max(0.1f, rs.rockPushGrindRate);
+            float n = Mathf.Clamp01(0.65f * Mathf.PerlinNoise(t, 0.37f) + 0.35f * Mathf.PerlinNoise(t * 2.7f, 5.1f));
+            PadRumble.SetContinuous("rockPush", Mathf.Lerp(rs.rockPushLowMin, rs.rockPushLowMax, n), rs.rockPushHigh);
+            _rumblePush = true;
+        }
         else if (_rumblePush) { PadRumble.ClearContinuous("rockPush"); _rumblePush = false; }
 
         // 失敗下滾追來：越近越強（距離 12 公尺內線性增強）

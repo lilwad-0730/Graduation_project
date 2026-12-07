@@ -2537,7 +2537,8 @@ public class PlayerMovement : MonoBehaviour
     {
         attachedWolvesCount++;
         BitesTaken++;   // ★1010 累計口數
-        PadRumble.Play(PadRumble.Settings.wolfBite);   // ★1207 手把震動：狼咬住（AddWolf 一口一次）
+        PadRumble.Play(PadRumble.Settings.wolfBiteHit);   // ★1207 手把震動：狼咬住（AddWolf 一口一次）：牙齒咬進去的尖銳一下
+        PadRumble.Play(PadRumble.Settings.wolfBite);      //   ＋甩頭撕扯的短餘震
         CalculateSpeed();
 
         int maxW = Mathf.Max(1, Mathf.RoundToInt(maxWolvesToStop));

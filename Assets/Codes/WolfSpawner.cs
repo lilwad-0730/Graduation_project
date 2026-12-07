@@ -28,8 +28,19 @@ public class WolfSpawner : MonoBehaviour, IResettable
     [Tooltip("新狼生成後，主角必須「離開出生點多少距離」後，這隻狼才開始啟動追逐")]
     public float startChasePlayerDistance = 8f;
 
-    [Tooltip("新狼生成時的漸變顯現（淡入）時間")]
+    [Tooltip("新狼生成時的漸變顯現（淡入）時間（★1207 spawnOffScreen 開著時不淡入）")]
     public float fadeDuration = 1.5f;
+
+    // ★1207 M：狼群出場改在螢幕外，不要讓她看到狼淡入；放出去追時先快跑衝進鏡頭，靠近她才恢復原本速度
+    [Header("★1207 鏡頭外出場")]
+    [Tooltip("打勾＝狼生在鏡頭外（她身後那一側畫面邊緣再往外 offScreenMargin 米），不淡入，直接不透明")]
+    public bool spawnOffScreen = true;
+    [Tooltip("生在畫面邊緣外多遠（米）：要大於狼身體的一半，整隻才看不到")]
+    public float offScreenMargin = 3f;
+    [Tooltip("放出去追時的出場衝刺速度（米/秒）。她走路 6")]
+    public float entryRushSpeed = 13f;
+    [Tooltip("衝進鏡頭後，離她多近（米）就恢復原本的追擊速度")]
+    public float entryRushEndDistance = 9f;
 
     private bool hasSpawned = false;
     private GameObject spawnedWolf;
@@ -190,6 +201,7 @@ public class WolfSpawner : MonoBehaviour, IResettable
 
         // 複製生成新狼 (依照 spawnOffset 位置偏置生成，防止與主角重疊)
         Vector3 spawnPos = transform.position + spawnOffset;
+        bool offScreen = spawnOffScreen && TryOffScreenSpawn(ref spawnPos);   // ★1207
         spawnedWolf = Instantiate(wolfTemplate, spawnPos, transform.rotation);
         spawnedWolf.name = "Spawned_Wolf_" + System.Guid.NewGuid().ToString().Substring(0, 4);
         spawnedWolf.SetActive(true);
@@ -213,8 +225,49 @@ public class WolfSpawner : MonoBehaviour, IResettable
             spawnedWolfEnemy.enabled = false; // 暫時關閉狼的追蹤邏輯
         }
 
-        // 啟動淡入協程
-        StartCoroutine(FadeInWolf(spawnedWolf));
+        // 啟動淡入協程（★1207 生在鏡頭外就不淡入：她看不到牠出現，等牠衝進畫面時已經是整隻）
+        if (!offScreen) StartCoroutine(FadeInWolf(spawnedWolf));
+        _rushOnActivate = offScreen;
+    }
+
+    private bool _rushOnActivate;   // ★1207 這隻是鏡頭外生的：放出去追時先衝刺
+
+    /// <summary>★1207 把生成位置移到鏡頭外（她身後那一側的畫面邊緣再往外 offScreenMargin 米），高度用地面射線對齊原本離地的高度。
+    /// 原本的位置已經在畫面外更遠的地方就不動。沒有鏡頭回傳 false（照舊淡入）。</summary>
+    private bool TryOffScreenSpawn(ref Vector3 pos)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        Vector3 vp = cam.WorldToViewportPoint(pos);
+        if (vp.z <= 0f) return false;
+        float behind = spawnOffset.x <= 0f ? -1f : 1f;   // 狼生在她身後：spawnOffset 往左就是左邊
+        float edgeX = cam.ViewportToWorldPoint(new Vector3(behind < 0f ? 0f : 1f, 0.5f, vp.z)).x + behind * Mathf.Max(0f, offScreenMargin);
+        float newX = behind < 0f ? Mathf.Min(pos.x, edgeX) : Mathf.Max(pos.x, edgeX);
+        if (!Mathf.Approximately(newX, pos.x))
+        {
+            // 高度：新位置的地面＋原本位置離地的高度（地面找不到就維持原本高度）
+            if (GroundY(pos.x, pos.y, out float g0) && GroundY(newX, pos.y, out float g1)) pos.y = g1 + (pos.y - g0);
+            Debug.Log($"【狼出生點】★1207 '{gameObject.name}' 生在鏡頭外：x {pos.x:F1} → {newX:F1}（畫面邊緣 {edgeX - behind * offScreenMargin:F1}），不淡入");
+            pos.x = newX;
+        }
+        return true;
+    }
+
+    private bool GroundY(float x, float nearY, out float y)
+    {
+        y = nearY;
+        RaycastHit[] hits = Physics.RaycastAll(new Vector3(x, nearY + 15f, transform.position.z + spawnOffset.z), Vector3.down, 40f, ~0, QueryTriggerInteraction.Ignore);
+        float best = float.NegativeInfinity;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider c = hits[i].collider;
+            if (c == null || c.GetComponentInParent<PlayerMovement>() != null || c.GetComponentInParent<WolfEnemy>() != null) continue;
+            if (hits[i].point.y > nearY + 6f) continue;   // 頭頂上的平台、天花板不算
+            if (hits[i].point.y > best) best = hits[i].point.y;
+        }
+        if (float.IsNegativeInfinity(best)) return false;
+        y = best;
+        return true;
     }
 
     private void ActivateWolf()
@@ -231,6 +284,7 @@ public class WolfSpawner : MonoBehaviour, IResettable
         {
             spawnedWolfEnemy.enabled = true; // 啟動追擊
             spawnedWolfEnemy.StartChase();   // 強制設為追擊狀態
+            if (_rushOnActivate) spawnedWolfEnemy.BeginEntryRush(entryRushSpeed, entryRushEndDistance);   // ★1207 鏡頭外生的：先快跑衝進畫面
             Debug.Log($"【狼出生點】主角已離開拉開距離 ({startChasePlayerDistance}米)，新狼 '{spawnedWolf.name}' 啟動追逐主角！");
         }
     }

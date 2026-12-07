@@ -820,6 +820,28 @@ public class WolfEnemy : MonoBehaviour, IResettable
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetLookBackFlag() { PlayerHasLookedBack = false; }
 
+    // ★1207 出場衝刺：從鏡頭外生出來的狼，放出去追的時候先用快跑衝進鏡頭，進了鏡頭而且靠近她（rushEndDistance 以內）才交還原本的追擊速度
+    private bool _entryRush;
+    private float _entryRushSpeed, _entryRushEnd, _entryRushUntil;
+    private Camera _rushCam;
+
+    /// <summary>★1207 WolfSpawner 放狼出去追時呼叫：先以 speed 快跑衝進鏡頭，進了畫面且離她 endDistance 以內就恢復原本速度（最多 maxSeconds 秒）。</summary>
+    public void BeginEntryRush(float speed, float endDistance, float maxSeconds = 6f)
+    {
+        _entryRush = true;
+        _entryRushSpeed = Mathf.Max(0.5f, speed);
+        _entryRushEnd = Mathf.Max(biteApproachDistance + 0.5f, endDistance);
+        _entryRushUntil = Time.time + Mathf.Max(0.5f, maxSeconds);
+    }
+
+    private bool WolfOnScreen()
+    {
+        if (_rushCam == null) _rushCam = Camera.main;
+        if (_rushCam == null) return true;
+        Vector3 vp = _rushCam.WorldToViewportPoint(col != null ? col.bounds.center : transform.position);
+        return vp.z > 0f && vp.x > 0.02f && vp.x < 0.98f;
+    }
+
     private void ChasePlayer()
     {
         float dirToPlayerX = player.position.x - transform.position.x;
@@ -862,8 +884,18 @@ public class WolfEnemy : MonoBehaviour, IResettable
             // 123 木頭人退後狀態下平滑淡出去同步
             _smoothedOverlapIntensity = Mathf.MoveTowards(_smoothedOverlapIntensity, 0f, desyncTransitionSpeed * Time.deltaTime);
         }
+        else if (_entryRush && !(WolfOnScreen() && realDistance <= _entryRushEnd) && Time.time < _entryRushUntil)
+        {
+            // ★1207 出場衝刺：還沒進鏡頭、或還沒靠近她，一律快跑（不吃分離、個體差，衝進來的那一下要整齊有氣勢）
+            currentSpeed = _entryRushSpeed * GetPlayerTerrainSpeedFactor();
+        }
         else
         {
+            if (_entryRush)
+            {
+                _entryRush = false;
+                Debug.Log($"【狼】★1207 {name} 出場衝刺結束（{(Time.time >= _entryRushUntil ? "超時" : "進了鏡頭、靠近她")}，離她 {realDistance:F1}m），恢復原本追擊速度");
+            }
             // ★0919 速度基準重新定義（見 Header 說明）：
             //   ・貼身：跟著玩家「實際水平速度」× finalChaseSpeedRatio
             //   ・遠距：維持原本的 Catch-up 絕對速度（乘地形係數），才追得回落後的距離
@@ -1488,6 +1520,7 @@ public class WolfEnemy : MonoBehaviour, IResettable
 
     public void ResetToInitialState()
     {
+        _entryRush = false;   // ★1207
         StopAllCoroutines();
         if (isAttached)
         {

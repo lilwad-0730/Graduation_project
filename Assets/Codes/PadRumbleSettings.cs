@@ -118,8 +118,10 @@ public class PadRumbleSettings : ScriptableObject
     public RumblePreset ruinsHeavyLandingHit = new RumblePreset(1.0f, 1.0f, 0.10f, false);
     [Tooltip("墜落後砸地：沉重餘震（低頻為主，慢慢退）")]
     public RumblePreset ruinsHeavyLanding = new RumblePreset(1.0f, 0.30f, 0.80f, true);
-    [Tooltip("狼咬住她：尖銳")]
-    public RumblePreset wolfBite = new RumblePreset(0.50f, 0.70f, 0.20f, true);
+    [Tooltip("狼咬住她：牙齒咬進去那一下（高頻全開、極短、不漸弱）。★1207 跟推巨石拉開對比：咬＝尖、短、高頻；推＝沉、長、只有低頻")]
+    public RumblePreset wolfBiteHit = new RumblePreset(0.60f, 1.00f, 0.08f, false);
+    [Tooltip("狼咬住她：咬住後甩頭撕扯的餘震（跟上面同時觸發，較短）")]
+    public RumblePreset wolfBite = new RumblePreset(0.35f, 0.50f, 0.25f, true);
     [Range(0f, 1f), Tooltip("持續：身上掛著狼時的拉扯，每隻狼的低頻")]
     public float wolvesAttachedLowPerWolf = 0.12f;
     [Range(0f, 1f), Tooltip("持續：身上掛著狼時的拉扯，低頻上限")]
@@ -134,10 +136,14 @@ public class PadRumbleSettings : ScriptableObject
     public RumblePreset leverPull = new RumblePreset(0.40f, 0.30f, 0.15f, true);
     [Tooltip("石門打開：低沉的研磨")]
     public RumblePreset stoneDoorOpen = new RumblePreset(0.30f, 0.10f, 1.00f, true);
-    [Range(0f, 1f), Tooltip("持續：推石頭真的在移動時，低頻")]
-    public float rockPushLow = 0.12f;
-    [Range(0f, 1f), Tooltip("持續：推石頭真的在移動時，高頻")]
-    public float rockPushHigh = 0.05f;
+    [Range(0f, 1f), Tooltip("持續：推巨石的低頻，最弱（★1207 沉重、不平均的研磨：強度在最弱～最強之間不規則起伏）")]
+    public float rockPushLowMin = 0f;   // ★1207 M：推巨石不震（0／0）
+    [Range(0f, 1f), Tooltip("持續：推巨石的低頻，最強")]
+    public float rockPushLowMax = 0f;
+    [Range(0f, 1f), Tooltip("持續：推巨石的高頻（★1207 預設 0：只有低頻，跟狼咬的尖銳高頻分開）")]
+    public float rockPushHigh = 0f;
+    [Tooltip("推巨石研磨起伏的快慢（每秒大約起伏幾次）")]
+    public float rockPushGrindRate = 1.8f;
     [Tooltip("可破壞物碎掉")]
     public RumblePreset destructibleBreak = new RumblePreset(0.50f, 0.60f, 0.20f, true);
     [Range(0f, 1f), Tooltip("持續：龍捲風／風暴轉場，低頻最大值（逐漸增強）")]

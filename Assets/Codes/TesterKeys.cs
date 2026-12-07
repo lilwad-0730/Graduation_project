@@ -16,6 +16,9 @@ using UnityEngine.SceneManagement;
 ///   F5（★1017，SampleScene）：直接到廢墟推巨石，按兩次——
 ///     第一次（還不在廢墟）：傳到廢墟落地的地方（P12 左邊），照正常流程翻開命運之書、光球在 P12；
 ///     第二次（已經在廢墟、巨石還沒放下）：光球放到 P13、她傳到光球旁（碰到就照正常流程放巨石、砸牆、滾到起點）。
+///   Shift+F5（★1207，任何場景，連主選單都可以）：一鍵直接到「推巨石」——不在廢墟就先載入廢墟（Ruined），
+///     自動做完上面 F5 的兩步（傳到落地處、等落地演出跑完 → 光球放到 P13、她傳到光球旁），碰到光球照正常流程放下巨石、砸牆，
+///     之後就是推巨石。落地若有要按的文字卡（命運之書），照常按掉就會自己接下去。巨石已經放下了就直接傳到巨石左邊。
 ///   F4（★1017，CottonCastle）：傳到上層城堡跳崖處上方，直接掉進跳崖觸發區（看墜落、落進廢墟那一段）。
 ///   F10（★1021，任何場景）：直接跳到「結局漫畫」——跟玻璃館吃完最後一根燭火之後一樣，進 Book 場景翻結尾漫畫，翻完自動捲名單。
 ///     用來測結局漫畫的翻頁、倒數圈，不用每次從頭打到玻璃館。
@@ -67,6 +70,11 @@ public class TesterKeys : MonoBehaviour
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.F10)) { JumpToEndingComic(); return; }
+        if (Input.GetKeyDown(KeyCode.F5) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+        {
+            TesterBoulderJump.Begin();   // ★1207 一鍵到推巨石（可能要換場景，交給跨場景的執行者）
+            return;
+        }
 
         bool next = Input.GetKeyDown(KeyCode.F8);
         bool prev = Input.GetKeyDown(KeyCode.F7);
@@ -221,5 +229,89 @@ public class TesterKeys : MonoBehaviour
         pos.z = _pm.transform.position.z;   // 深度照她原本的（水下是 −0.4）
         _pm.WarpTo(pos);
         Debug.LogWarning($"【測試鍵】★1016 傳送到{label} {pos}");
+    }
+}
+
+/// <summary>
+/// ★1207 Shift+F5：從任何場景一鍵到廢墟「推巨石」。要換場景，所以自己是跨場景（DontDestroyOnLoad）的，跑完就刪掉自己。
+/// 步驟跟手動按兩次 F5 一樣，只是自動接起來、而且中途在墜落（操作被鎖）也照樣傳送（傳送會結束墜落，落地照正常流程）。
+/// </summary>
+public class TesterBoulderJump : MonoBehaviour
+{
+    private static TesterBoulderJump _running;
+
+    public static void Begin()
+    {
+        if (_running != null) { Debug.Log("【測試鍵】Shift+F5：已經在前往推巨石了"); return; }
+        GameObject go = new GameObject("★1207_TesterBoulderJump");
+        DontDestroyOnLoad(go);
+        _running = go.AddComponent<TesterBoulderJump>();
+        _running.StartCoroutine(_running.Run());
+    }
+
+    private void OnDestroy() { if (_running == this) _running = null; }
+
+    private System.Collections.IEnumerator Run()
+    {
+        Debug.LogWarning("【測試鍵】★1207 Shift+F5：直接到推巨石");
+        // 1. 不在廢墟場景：載入
+        if (!SceneManager.GetActiveScene().name.ToLower().Contains("ruined"))
+        {
+            if (!Application.CanStreamedLevelBeLoaded("Ruined")) { Debug.LogWarning("【測試鍵】Shift+F5：Build Settings 裡找不到 Ruined 場景"); Destroy(gameObject); yield break; }
+            Time.timeScale = 1f;
+            SceneManager.LoadScene("Ruined");
+            yield return null;
+            yield return null;
+        }
+
+        PlayerMovement pm = null;
+        float t = 0f;
+        while (pm == null && t < 10f) { pm = FindAnyObjectByType<PlayerMovement>(); t += Time.unscaledDeltaTime; yield return null; }
+        if (pm == null) { Debug.LogWarning("【測試鍵】Shift+F5：找不到主角"); Destroy(gameObject); yield break; }
+        yield return new WaitForSeconds(0.5f);   // 等場景裡各系統 Start 跑完（光球路徑點、廢墟光球導演搬 P14 要兩幀）
+
+        // 巨石已經放下了：直接傳到巨石左邊
+        LeverSystem lever = FindAnyObjectByType<LeverSystem>();
+        Rigidbody rock = lever != null ? lever.targetRock : null;
+        if (rock != null && !rock.isKinematic)
+        {
+            Warp(pm, rock.position + new Vector3(-3f, 1f, 0f), "巨石左邊（巨石已經放下）");
+            Destroy(gameObject);
+            yield break;
+        }
+
+        // 2. 還在天上（廢墟上方的墜落）：傳到廢墟落地處，等落地演出跑完
+        if (pm.transform.position.y > -60f)
+        {
+            GameObject p12 = GameObject.Find("P12");
+            Vector3 land = p12 != null ? p12.transform.position + new Vector3(-6f, 0f, 0f) : new Vector3(55f, -123f, 0f);
+            Warp(pm, land, "廢墟落地處");
+            yield return null;
+        }
+        t = 0f;
+        bool told = false;
+        while (t < 60f)
+        {
+            bool ready = !PlayerRespawnSystem.IsAnyRespawning && !pm.IsControlLocked && Mathf.Approximately(Time.timeScale, 1f) && pm.transform.position.y < -60f;
+            if (ready) break;
+            if (!told && t > 4f) { told = true; Debug.Log("【測試鍵】Shift+F5：等落地演出（有文字卡就照常按掉）"); }
+            t += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        yield return new WaitForSeconds(0.3f);
+
+        // 3. 光球放到 P13、她傳到光球旁：碰到光球照正常流程放巨石、砸牆
+        GuidanceLight g = FindAnyObjectByType<GuidanceLight>(FindObjectsInactive.Include);
+        if (g == null || !g.TeleportToWaypointName("P13")) { Debug.LogWarning("【測試鍵】Shift+F5：找不到光球或 P13"); Destroy(gameObject); yield break; }
+        yield return null;
+        Warp(pm, g.transform.position + new Vector3(-1.2f, -0.6f, 0f), "廢墟 P13 光球旁（碰到就放巨石）");
+        Destroy(gameObject);
+    }
+
+    private static void Warp(PlayerMovement pm, Vector3 pos, string label)
+    {
+        pos.z = pm.transform.position.z;
+        pm.WarpTo(pos);
+        Debug.LogWarning($"【測試鍵】★1207 Shift+F5 傳送到{label} {pos}");
     }
 }
