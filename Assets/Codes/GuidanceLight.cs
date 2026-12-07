@@ -1284,8 +1284,11 @@ public class GuidanceLight : MonoBehaviour, IResettable
         }
         else if (targetIdx > nearestIndex)
         {
-            TeleportLight(waypoints[nearestIndex].position, targetIdx);
-            Debug.Log($"💡【光絮重置】玩家重生，最近的路徑點 {nearestIndex} 已觸發過而跳過，光絮改往未觸發的路徑點 {targetIdx} ({(waypoints[targetIdx] != null ? waypoints[targetIdx].name : "null")})");
+            // ★1207 荒原：光球已經從上一個點出發了，重生後直接在下一個點等她。
+            //   原本是放回上一個點（x30）再飛一次去 x150，看起來像同一段又演一遍。其他關卡照舊。
+            bool waitThere = IsDesertScene() && waypoints[targetIdx] != null;
+            TeleportLight(waypoints[waitThere ? targetIdx : nearestIndex].position, targetIdx);
+            Debug.Log($"💡【光絮重置】玩家重生，最近的路徑點 {nearestIndex} 已觸發過而跳過，光絮{(waitThere ? "直接在" : "改往")}未觸發的路徑點 {targetIdx} ({(waypoints[targetIdx] != null ? waypoints[targetIdx].name : "null")}){(waitThere ? " 等她" : "")}");
         }
         else
         {
