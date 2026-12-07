@@ -1675,6 +1675,11 @@ public class PlayerMovement : MonoBehaviour
                 //   9.5 ≈ 跳起後往下掉 3.5 公尺，掉 10 公尺（約 12 m/s）以上接近全力
                 if (impact > 9.5f && !isUnderwater && !_controlledFall && !_waitingForRuinsLanding && !PadRumble.InDesert)
                     PadRumble.Play(PadRumble.Settings.hardLanding.Scaled(Mathf.Clamp01((impact - 9.5f) / 3f + 0.3f)));
+                // ★1208 棉花堡：一般跳完落地給很軟的一下（像踩進棉花）
+                else if (impact >= PadRumble.Settings.cottonLandingMinSpeed && impact <= 9.5f && !isUnderwater && !_controlledFall
+                         && !PlayerRespawnSystem.IsAnyRespawning
+                         && gameObject.scene.name.IndexOf("cotton", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    PadRumble.Play(PadRumble.Settings.cottonLanding);
             }
 
             _lastAirTime = 0f;

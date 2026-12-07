@@ -90,6 +90,10 @@ public class PadRumbleSettings : ScriptableObject
     [Header("棉花堡")]
     [Tooltip("踩到彈跳區：棉花般有彈性")]
     public RumblePreset jumpBoost = new RumblePreset(0.20f, 0.35f, 0.12f, true);
+    [Tooltip("★1208 棉花堡一般跳躍落地：很軟很輕的一下（摔得重的落地仍走通用落地震動）")]
+    public RumblePreset cottonLanding = new RumblePreset(0.14f, 0.02f, 0.14f, true);
+    [Tooltip("★1208 落地速度至少多少（米／秒）才算跳完落地；走小台階不震")]
+    public float cottonLandingMinSpeed = 4f;
     [Tooltip("橋面缺口／地板讓她掉下去")]
     public RumblePreset bridgeGapFall = new RumblePreset(0.50f, 0.20f, 0.35f, true);
     [Tooltip("上層城堡地板崩落")]
@@ -158,6 +162,14 @@ public class PadRumbleSettings : ScriptableObject
     public RumblePreset noteCollected = new RumblePreset(0.15f, 0.10f, 0.30f, true);
     [Tooltip("吸收光絮補氧：緩慢湧起")]
     public RumblePreset oxygenRestore = new RumblePreset(0.30f, 0.05f, 0.60f, true);
+    [Tooltip("★1208 撿到搖鈴：細碎三下（高頻為主）")]
+    public RumblePreset nurseryBell = new RumblePreset(0.04f, 0.22f, 0.06f, true);
+    [Tooltip("★1208 撿到音樂盒：柔的兩下")]
+    public RumblePreset nurseryMusicBox = new RumblePreset(0.18f, 0.03f, 0.18f, true);
+    [Tooltip("★1208 撿到奶瓶：溫的一下")]
+    public RumblePreset nurseryBottle = new RumblePreset(0.15f, 0.02f, 0.28f, true);
+    [Tooltip("★1208 從荒原綠洲沉進水裡：厚的一下，慢慢散掉")]
+    public RumblePreset oasisDive = new RumblePreset(0.40f, 0.03f, 1.20f, true);
     [Tooltip("缺氧時心跳：每一下心跳一個脈衝，強度乘缺氧程度")]
     public RumblePreset suffocationPulse = new RumblePreset(0.30f, 0f, 0.12f, true);
     [Tooltip("擋路巨石移開／碎開（水中悶響）")]

@@ -188,6 +188,8 @@ public class OasisSinkFX : MonoBehaviour
         _inst = fx;
         fx.BuildUI();
         fx.StartCoroutine(fx.Intro());
+        // ★1208 手把震動：沉進水裡。文字卡版本入水時世界會停住，所以用「暫停時也照震」的方式送
+        PadRumble.PlayUI(PadRumble.Settings.oasisDive);
         SceneManager.sceneLoaded += fx.OnLoaded;
         return fx;
     }

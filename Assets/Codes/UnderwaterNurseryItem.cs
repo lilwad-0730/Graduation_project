@@ -171,6 +171,8 @@ public class UnderwaterNurseryItem : MonoBehaviour, IResettable
         UnderwaterCheckpoint.MarkHere(this, "拾取育兒物品 " + gameObject.name);
         UnderwaterMemoryPulseDirector.NotifyNurseryItemCollected(transform.position);
 
+        PlayPickupRumble();
+
         // 播放超清晰響亮接觸音效
         if (contactClip != null)
         {
@@ -184,6 +186,27 @@ public class UnderwaterNurseryItem : MonoBehaviour, IResettable
         else
         {
             gameObject.SetActive(false);
+        }
+    }
+
+    // ★1208 手把震動：每樣東西手感不同。節奏掛在震動系統上跑，物品淡出被關掉也震得完
+    private void PlayPickupRumble()
+    {
+        PadRumbleRunner runner = PadRumbleRunner.Get();
+        if (runner == null) return;
+        PadRumbleSettings cfg = PadRumble.Settings;
+        string n = gameObject.name.ToLowerInvariant();
+        if (n.Contains("bell")) runner.StartCoroutine(RumbleBeats(cfg.nurseryBell, 3, 0.12f));
+        else if (n.Contains("music")) runner.StartCoroutine(RumbleBeats(cfg.nurseryMusicBox, 2, 0.34f));
+        else PadRumble.Play(cfg.nurseryBottle);
+    }
+
+    private static IEnumerator RumbleBeats(RumblePreset preset, int beats, float gap)
+    {
+        for (int i = 0; i < beats; i++)
+        {
+            PadRumble.Play(preset);
+            if (i < beats - 1) yield return new WaitForSeconds(gap);
         }
     }
 
