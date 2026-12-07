@@ -2384,6 +2384,10 @@ public class PlayerMovement : MonoBehaviour
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z);
             rb.AddForce(Vector3.up * jumpForce, ForceMode.VelocityChange);
 
+            // ★1208 手把震動：棉花堡起跳也輕輕彈一下（落地另外一下）
+            if (gameObject.scene.name.IndexOf("cotton", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                PadRumble.Play(PadRumble.Settings.cottonJump);
+
             // ★ 起跳瞬間零延遲切斷腳步聲音量，完美銜接起跳音效！
             if (_footstepSource != null)
             {

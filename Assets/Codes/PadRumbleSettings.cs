@@ -90,8 +90,10 @@ public class PadRumbleSettings : ScriptableObject
     [Header("棉花堡")]
     [Tooltip("踩到彈跳區：棉花般有彈性")]
     public RumblePreset jumpBoost = new RumblePreset(0.20f, 0.35f, 0.12f, true);
+    [Tooltip("★1208 棉花堡起跳：腳下彈一下")]
+    public RumblePreset cottonJump = new RumblePreset(0.22f, 0.14f, 0.10f, true);
     [Tooltip("★1208 棉花堡一般跳躍落地：很軟很輕的一下（摔得重的落地仍走通用落地震動）")]
-    public RumblePreset cottonLanding = new RumblePreset(0.14f, 0.02f, 0.14f, true);
+    public RumblePreset cottonLanding = new RumblePreset(0.32f, 0.08f, 0.17f, true);
     [Tooltip("★1208 落地速度至少多少（米／秒）才算跳完落地；走小台階不震")]
     public float cottonLandingMinSpeed = 4f;
     [Tooltip("橋面缺口／地板讓她掉下去")]
@@ -101,9 +103,9 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("跳下雲端開始墜落")]
     public RumblePreset skyDiveStart = new RumblePreset(0.25f, 0.15f, 0.60f, true);
     [Tooltip("抓住可推拉的箱子")]
-    public RumblePreset crateGrab = new RumblePreset(0.15f, 0.10f, 0.08f, true);
+    public RumblePreset crateGrab = new RumblePreset(0.22f, 0.10f, 0.10f, true);
     [Range(0f, 1f), Tooltip("持續：拖著箱子移動時的摩擦（低頻，只在箱子真的在移動時）")]
-    public float crateDragLow = 0.06f;
+    public float crateDragLow = 0.12f;   // ★1208 加一點阻力感
     [Range(0f, 1f), Tooltip("持續：拖著箱子移動時的摩擦（高頻）")]
     public float crateDragHigh = 0.12f;
 
@@ -141,9 +143,9 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("石門打開：低沉的研磨")]
     public RumblePreset stoneDoorOpen = new RumblePreset(0.30f, 0.10f, 1.00f, true);
     [Range(0f, 1f), Tooltip("持續：推巨石的低頻，最弱（★1207 沉重、不平均的研磨：強度在最弱～最強之間不規則起伏）")]
-    public float rockPushLowMin = 0f;   // ★1207 M：推巨石不震（0／0）
+    public float rockPushLowMin = 0.08f;   // ★1208 加一點阻力感
     [Range(0f, 1f), Tooltip("持續：推巨石的低頻，最強")]
-    public float rockPushLowMax = 0f;
+    public float rockPushLowMax = 0.22f;   // ★1208 加一點阻力感
     [Range(0f, 1f), Tooltip("持續：推巨石的高頻（★1207 預設 0：只有低頻，跟狼咬的尖銳高頻分開）")]
     public float rockPushHigh = 0f;
     [Tooltip("推巨石研磨起伏的快慢（每秒大約起伏幾次）")]

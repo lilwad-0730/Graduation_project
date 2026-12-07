@@ -103,10 +103,15 @@ MonoBehaviour:
     high: 0.35
     seconds: 0.12
     fade: 1
+  cottonJump:
+    low: 0.22
+    high: 0.14
+    seconds: 0.1
+    fade: 1
   cottonLanding:
-    low: 0.14
-    high: 0.02
-    seconds: 0.14
+    low: 0.32
+    high: 0.08
+    seconds: 0.17
     fade: 1
   cottonLandingMinSpeed: 4
   bridgeGapFall:
@@ -125,11 +130,11 @@ MonoBehaviour:
     seconds: 0.6
     fade: 1
   crateGrab:
-    low: 0.15
+    low: 0.22
     high: 0.1
-    seconds: 0.08
+    seconds: 0.1
     fade: 1
-  crateDragLow: 0.06
+  crateDragLow: 0.12
   crateDragHigh: 0.12
   skyFallMaxLow: 0.08
   skyFallMaxHigh: 0.05
@@ -175,8 +180,8 @@ MonoBehaviour:
     high: 0.1
     seconds: 1
     fade: 1
-  rockPushLowMin: 0
-  rockPushLowMax: 0
+  rockPushLowMin: 0.08
+  rockPushLowMax: 0.22
   rockPushHigh: 0
   rockPushGrindRate: 1.8
   destructibleBreak:
