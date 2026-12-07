@@ -169,9 +169,45 @@ public class RollingRockVisual : MonoBehaviour
 
     private float _spinDegPerSec;   // ★1024 視覺滾動的角速度（有慣性）
 
+    // ───────── ★1207 手把震動：推巨石摩擦、巨石下滾追來（越近越強）、巨石撞擊 ─────────
+    private PlayerMovement _rumblePlayer;
+    private bool _rumblePush, _rumbleChase;
+    private float _lastImpactRumble = -99f;
+
+    private Vector3? RumblePlayerPos()
+    {
+        if (_rumblePlayer == null) _rumblePlayer = FindFirstObjectByType<PlayerMovement>();
+        return _rumblePlayer != null ? _rumblePlayer.transform.position : (Vector3?)null;
+    }
+
+    private void UpdateRumble()
+    {
+        if (PadRumble.InDesert) return;
+        // 推巨石：她真的在推、而且石頭真的在動才有摩擦；只有「正在被推」的那一顆算
+        bool push = rb != null && IsBeingPushedByPlayer && ActivelyPushed == this && Mathf.Abs(rb.linearVelocity.x) > 0.15f;
+        if (push) { PadRumble.SetContinuous("rockPush", PadRumble.Settings.rockPushLow, PadRumble.Settings.rockPushHigh); _rumblePush = true; }
+        else if (_rumblePush) { PadRumble.ClearContinuous("rockPush"); _rumblePush = false; }
+
+        // 失敗下滾追來：越近越強（距離 12 公尺內線性增強）
+        bool chase = false;
+        if (rb != null && IsRollingBack && rb.linearVelocity.sqrMagnitude > 0.09f)
+        {
+            Vector3? pp = RumblePlayerPos();
+            if (pp.HasValue)
+            {
+                float near = 1f - Mathf.Clamp01(Mathf.Abs(pp.Value.x - transform.position.x) / 12f);
+                PadRumble.SetContinuous("boulder", PadRumble.Settings.boulderRumbleMaxLow * near, PadRumble.Settings.boulderRumbleMaxHigh * near);
+                chase = true;
+            }
+        }
+        if (chase) _rumbleChase = true;
+        else if (_rumbleChase) { PadRumble.ClearContinuous("boulder"); _rumbleChase = false; }
+    }
+
     void Update()
     {
         EnsureRoundPushCollider();
+        UpdateRumble();   // ★1207
         if (rb == null || visualTransform == null) return;
 
         // ★1024 滾動速度改取「沿坡面的實際速度」（方向跟水平速度一致）：原本只看水平速度，坡上推石時轉得比實際移動慢，會像在打滑；
@@ -813,6 +849,18 @@ public class RollingRockVisual : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
+        // ★1207 手把震動：巨石撞擊（速度夠大、不是撞到玩家、人在附近、0.5 秒內不重複；強度依撞擊速度）
+        float relV = collision.relativeVelocity.magnitude;
+        if (relV > 4f && Time.time - _lastImpactRumble > 0.5f && !PadRumble.InDesert
+            && collision.collider.GetComponentInParent<PlayerMovement>() == null)
+        {
+            Vector3? pp = RumblePlayerPos();
+            if (pp.HasValue && Mathf.Abs(pp.Value.x - transform.position.x) < 25f)
+            {
+                _lastImpactRumble = Time.time;
+                PadRumble.Play(PadRumble.Settings.boulderImpact.Scaled(Mathf.Clamp(relV / 10f, 0.4f, 1f)));
+            }
+        }
         if (impactSFX != null && collision.relativeVelocity.magnitude > 2.0f)
         {
             if (AudioManager.Instance != null)
@@ -933,6 +981,8 @@ public class RollingRockVisual : MonoBehaviour
     private void OnDisable()
     {
         s_Rocks.Remove(this);
+        if (_rumblePush) { PadRumble.ClearContinuous("rockPush"); _rumblePush = false; }   // ★1207
+        if (_rumbleChase) { PadRumble.ClearContinuous("boulder"); _rumbleChase = false; }
         // static 會跨場景留著，物件被關掉／場景卸載時一定要清掉，否則相機會對著不存在的石頭下沉
         SetPushedState(false);
         IsRollingBack = false;

@@ -230,6 +230,7 @@ public class LeverSystem : MonoBehaviour, IResettable
     private void PullLever()
     {
         isPulled = true;
+        PadRumble.Play(PadRumble.Settings.leverPull);   // ★1207 手把震動：拉桿喀一聲（isPulled 擋住重複）
         Debug.Log($"【拉桿系統】拉桿 '{gameObject.name}' 已被拉下！");
 
         // 1. 執行拉桿視覺效果

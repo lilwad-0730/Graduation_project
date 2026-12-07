@@ -311,6 +311,7 @@ public class QuestClearBarrierRock : MonoBehaviour
         }
 
         // 5. 巨石震動與消散演出
+        PadRumble.Play(PadRumble.Settings.barrierRockClear);   // ★1207 手把震動：擋路巨石開始震動消散的悶響（_hasTriggered 擋住，演出只走一遍）
         if (disappearSFX != null)
         {
             AudioSource.PlayClipAtPoint(disappearSFX, transform.position, AudioManager.ScaleSfx(sfxVolume));

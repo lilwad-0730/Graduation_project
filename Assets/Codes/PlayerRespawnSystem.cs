@@ -181,6 +181,8 @@ public class PlayerRespawnSystem : MonoBehaviour
     /// <summary>★1002 重生流程在黑屏中、IResettable 全部重置完之後觸發（玩家尚未傳送）。</summary>
     public static event System.Action OnResettablesReset;
 
+    private bool _noDeathRumbleOnce;   // ★1207 救援升級走完整重生時設 true：TriggerRespawn 這一次不放死亡震動
+
     public static string NextSceneSpawnTargetName = "";
     public static Vector3? NextSceneCustomSpawnPos = null;
 
@@ -572,9 +574,14 @@ public class PlayerRespawnSystem : MonoBehaviour
         PlayerRespawnSystem real = ForwardTarget();   // ★1008 不在玩家身上的，轉給玩家身上的
         if (real != null) { real.TriggerRespawn(); return; }
 
+        bool wasBypass = _noDeathRumbleOnce;   // ★1207 救援升級（不是死亡）：這一次不震
+        _noDeathRumbleOnce = false;
+
         this.enabled = true; // 強制開啟，確保重生不會因為被其他腳本停用而死鎖
         if (!_isRespawning)
         {
+            // ★1207 手把震動：一般死亡（荒原以外；荒原有自己的死亡震動／死亡套件）。_isRespawning 擋住重入，一次死亡只震一次
+            if (!wasBypass && !PadRumble.InDesert) PadRumble.Play(PadRumble.Settings.deathGeneric);
             // 巨石壓迫期間死亡（狼咬滿等）一律回 Challenge Player Spawn，不走一般存檔點
             if (BoulderChallengeController.TryGetChallengeRespawnPos(out Vector3 challengePos))
             {
@@ -615,6 +622,8 @@ public class PlayerRespawnSystem : MonoBehaviour
 
         this.enabled = true;
         if (_isRespawning) return;
+
+        if (PadRumble.InDesert) PadRumble.Play(PadRumble.Settings.birdHitDeath);   // ★1207 手把震動：被鳥撞死（只荒原）
 
         _fallOffScreenThisDeath = true;
         if (BoulderChallengeController.TryGetChallengeRespawnPos(out Vector3 challengePos))
@@ -800,6 +809,7 @@ public class PlayerRespawnSystem : MonoBehaviour
         {
             Debug.LogWarning($"【救援】{RescueEscalateWindow:F0} 秒內第 2 次卡住（{reason}）→ 改走完整重生，把存檔點之後的機關也重置");
             GameRecoveryGuard.ReportSoftLock("RescueEscalated", reason + "\n（只搬人沒用，已改走完整重生）");
+            _noDeathRumbleOnce = true;   // ★1207 救援不是死亡：不放死亡震動
             TriggerRespawn();
             return;
         }
@@ -833,6 +843,7 @@ public class PlayerRespawnSystem : MonoBehaviour
         _isRespawning = true;
         IsAnyRespawning = true;  // 全域通知：重生開始
         _isWaitingForPlayerMove = false;
+        if (!PadRumble.InDesert) PadRumble.ClearAllContinuous();   // ★1207 重生：拖箱、狼拉扯、墜落…所有持續震動一律斷掉（荒原不動）
 
         // 強制確保 UI 一定存在
         if (_fadeImage == null || _messageText == null) CreatePersistentUI();

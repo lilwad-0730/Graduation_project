@@ -152,7 +152,13 @@ public sealed class InGameSettingsNav : MonoBehaviour
             int tabStep = PadInput.MenuTabStep;
             if (dx != 0 || dy != 0 || confirm) { if (!InputPrompt.IsPad) _kbTouched = true; }
             if (tabStep != 0) SwitchCategory((int)_switcher.CurrentCategory + tabStep);
-            else if (dx != 0 || dy != 0) Move(dx, dy);
+            else if (dx != 0 || dy != 0)
+            {
+                // ★1207 手把震動：焦點真的換位置才「喀」一下（滑桿調音量另外在 Move 裡震）
+                Zone zBefore = _zone; int iBefore = _idx, bBefore = _backIdx;
+                Move(dx, dy);
+                if (zBefore != _zone || iBefore != _idx || bBefore != _backIdx) PadRumble.PlayUIPad(PadRumble.Settings.uiMove);
+            }
             else if (confirm) Confirm();
         }
         UpdateVisuals();
@@ -178,6 +184,7 @@ public sealed class InGameSettingsNav : MonoBehaviour
         if (i == (int)_switcher.CurrentCategory) return;
         _switcher.ShowCategory((SettingsCategorySwitcher.Category)i);
         RebuildContent();
+        PadRumble.PlayUIPad(PadRumble.Settings.uiMove);   // ★1207 手把震動：切分頁
     }
 
     private void Move(int dx, int dy)
@@ -198,7 +205,7 @@ public sealed class InGameSettingsNav : MonoBehaviour
         {
             if (_content.Count == 0) { _zone = Zone.Tab; return; }
             Node cur = _content[_idx];
-            if (dx != 0 && cur.slider != null) { cur.slider.SetFromPad(Mathf.Clamp01(cur.slider.Value + dx * 0.05f)); return; }
+            if (dx != 0 && cur.slider != null) { cur.slider.SetFromPad(Mathf.Clamp01(cur.slider.Value + dx * 0.05f)); PadRumble.PlayUIPad(PadRumble.Settings.uiSliderTick); return; }   // ★1207 手把震動：滑桿每一格
             Vector2 dir = dx != 0 ? new Vector2(dx, 0f) : new Vector2(0f, dy);
             int n = Neighbor(_idx, dir);
             if (n >= 0) _idx = n;
@@ -216,8 +223,8 @@ public sealed class InGameSettingsNav : MonoBehaviour
     {
         if (_zone == Zone.Back)
         {
-            if (_backIdx == 0) { if (_toMenu != null) _toMenu.BackToMenu(); }
-            else if (_close != null) _close.SetPopupVisible(false);
+            if (_backIdx == 0) { if (_toMenu != null) { PadRumble.PlayUIPad(PadRumble.Settings.uiConfirm); _toMenu.BackToMenu(); } }   // ★1207 手把震動
+            else if (_close != null) { PadRumble.PlayUIPad(PadRumble.Settings.uiBack); _close.SetPopupVisible(false); }
             return;
         }
         if (_zone == Zone.Tab) { if (_content.Count > 0) { _zone = Zone.Content; _idx = 0; } return; }
@@ -226,7 +233,7 @@ public sealed class InGameSettingsNav : MonoBehaviour
             DisplaySettingsOption o = _content[_idx].option;
             if (o == null) return;
             DisplaySettingsController c = o.GetComponentInParent<DisplaySettingsController>();
-            if (c != null) c.SelectOption(o);
+            if (c != null) { c.SelectOption(o); PadRumble.PlayUIPad(PadRumble.Settings.uiConfirm); }   // ★1207 手把震動：確定
         }
     }
 

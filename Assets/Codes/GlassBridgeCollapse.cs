@@ -227,6 +227,7 @@ public class GlassBridgeCollapse : MonoBehaviour, IResettable
                     _state = State.Arming;
                     _t = 0f;
                     PlayCrack(1.05f, 0.75f);
+                    PadRumble.Play(PadRumble.Settings.glassBridgeCollapse);   // ★1207 手把震動：碎橋開始崩（狀態 Idle→Arming 只走一次）
                     Debug.Log($"【碎橋】她踏上橋（x={px:F1}），身後開始崩塌");
                 }
                 break;
@@ -241,6 +242,7 @@ public class GlassBridgeCollapse : MonoBehaviour, IResettable
                 {
                     _state = State.Finale;
                     PlayCollapse();
+                    PadRumble.Play(PadRumble.Settings.glassBridgeCollapse);   // ★1207 手把震動：點燃後整座橋崩下去（Running→Finale 只走一次）
                     Debug.Log($"【碎橋】最後一根燭火點燃：整座橋往她腳邊崩下去（前緣 x={_front:F1}，她 x={px:F1}）");
                     break;
                 }

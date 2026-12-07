@@ -114,10 +114,25 @@ public class GlassShatterFX : MonoBehaviour, IResettable
         StartCoroutine(ShatterSequenceRoutine());
     }
 
+    // ★1207 手把震動（持續）的 key：踩上快碎的玻璃那段高頻細顫，每片自己一個；碎掉、重置、停用時一定清掉
+    private string _crackRumbleKey;
+    private void StopCrackRumble()
+    {
+        if (_crackRumbleKey == null) return;
+        PadRumble.ClearContinuous(_crackRumbleKey);
+        _crackRumbleKey = null;
+    }
+    private void OnDisable() { StopCrackRumble(); }
+
     private IEnumerator ShatterSequenceRoutine()
     {
         float timer = 0f;
         float dustTimer = 0f;
+
+        // ★1207 手把震動：踩上去玻璃出現裂痕的細尖一下（isTriggered 擋住重複）＋ 快碎前的高頻細顫
+        PadRumble.Play(PadRumble.Settings.glassCrack);
+        _crackRumbleKey = "crackFloor" + GetInstanceID();
+        PadRumble.SetContinuous(_crackRumbleKey, 0f, PadRumble.Settings.crackFloorWarningHigh);
 
         while (timer < delayBeforeShatter)
         {
@@ -138,6 +153,8 @@ public class GlassShatterFX : MonoBehaviour, IResettable
         }
 
         transform.position = initialPos;
+        StopCrackRumble();
+        PadRumble.Play(PadRumble.Settings.glassShatter);   // ★1207 手把震動：踩上去的玻璃地板碎裂（鏡牆演出直接呼叫 ExecuteShatter 不走這裡，由 mirrorAbsorb 管）
         ExecuteShatter();
     }
 
@@ -460,6 +477,7 @@ public class GlassShatterFX : MonoBehaviour, IResettable
         }
 
         StopAllCoroutines();
+        StopCrackRumble();   // ★1207
         isTriggered = false;
         isShattered = false;
 

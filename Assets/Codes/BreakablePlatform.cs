@@ -225,6 +225,11 @@ public class BreakablePlatform : MonoBehaviour, IResettable
             overlayObj.SetActive(true);
         }
 
+        // ★1207 手把震動：裂痕出現的細尖一下，接著踩在快裂的地板上高頻細顫（持續，掉落前清掉）
+        PadRumble.Play(PadRumble.Settings.glassCrack);
+        _crackRumbleKey = "crackFloor" + GetInstanceID();
+        PadRumble.SetContinuous(_crackRumbleKey, 0f, PadRumble.Settings.crackFloorWarningHigh);
+
         float timer = 0f;
         while (timer < shakeDuration)
         {
@@ -262,6 +267,8 @@ public class BreakablePlatform : MonoBehaviour, IResettable
 
         // Step 3: 掉落 (開啟物理重力)
         currentState = BreakState.Falling;
+        StopCrackRumble();
+        PadRumble.Play(PadRumble.Settings.glassShatter);   // ★1207 手把震動：平台碎裂掉落（狀態只會走到這裡一次）
 
         rb.isKinematic = false;
         rb.useGravity = true;
@@ -289,6 +296,17 @@ public class BreakablePlatform : MonoBehaviour, IResettable
         }
     }
 
+    // ★1207 手把震動（持續）的 key：每片平台自己一個，掉落、重置、停用時一定清掉
+    private string _crackRumbleKey;
+    private void StopCrackRumble()
+    {
+        if (_crackRumbleKey == null) return;
+        PadRumble.ClearContinuous(_crackRumbleKey);
+        _crackRumbleKey = null;
+    }
+
+    private void OnDisable() { StopCrackRumble(); }
+
     private void SetPlatformVisible(bool visible)
     {
         if (mainSr != null) mainSr.enabled = visible;
@@ -305,6 +323,7 @@ public class BreakablePlatform : MonoBehaviour, IResettable
 
     public void ResetToInitialState()
     {
+        StopCrackRumble();   // ★1207
         if (breakCoroutine != null)
         {
             StopCoroutine(breakCoroutine);

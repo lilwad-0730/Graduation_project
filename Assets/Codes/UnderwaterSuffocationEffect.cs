@@ -300,8 +300,24 @@ public class UnderwaterSuffocationEffect : MonoBehaviour, IResettable
             }
         }
 
+        UpdateHeartbeatRumble();   // ★1207 手把震動：缺氧心跳
+
         // 將目前半徑推給三層 Shader
         UpdateLayerMaterials();
+    }
+
+    // ★1207 手把震動：氧氣快用完（缺氧程度 > 0.45，跟畫面心跳暗角同一個門檻與節奏）時，每一下心跳一個低頻脈衝，越缺氧越強越快。
+    //   咚（0.05）用全強度、噠（0.30）用 6 成，跟 HeartbeatPulse 的一大一小對上。演出暫停（_holdCount）、重生中不跳。
+    private float _hbRumblePhase;
+    private void UpdateHeartbeatRumble()
+    {
+        float hv = HeartbeatPulse.Smooth(0.45f, 1f, Danger01);
+        if (hv <= 0.01f || !effectEnabled || !delayDone || PlayerRespawnSystem.IsAnyRespawning) { _hbRumblePhase = 0f; return; }
+        float prev = _hbRumblePhase;
+        float cur = prev + Time.deltaTime * HeartbeatPulse.Bps(hv, 1.0f, 2.1f);
+        if (prev < 0.05f && cur >= 0.05f) PadRumble.Play(PadRumble.Settings.suffocationPulse.Scaled(hv));
+        if (prev < 0.30f && cur >= 0.30f) PadRumble.Play(PadRumble.Settings.suffocationPulse.Scaled(hv * 0.6f));
+        _hbRumblePhase = cur >= 1f ? cur - Mathf.Floor(cur) : cur;
     }
 
     // ==========================================

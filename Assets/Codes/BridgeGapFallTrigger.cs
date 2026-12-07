@@ -33,6 +33,7 @@ public class BridgeGapFallTrigger : MonoBehaviour
         if (pm != null)
         {
             _triggering = true;
+            PadRumble.Play(PadRumble.Settings.bridgeGapFall);   // ★1207 手把震動：掉進橋面缺口（_triggering 擋住重複，一次只震一下）
             StartCoroutine(RespawnRoutine(pm));
         }
     }

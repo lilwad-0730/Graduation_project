@@ -163,8 +163,11 @@ public class ShadowMonsterDread : MonoBehaviour
         _inited = true;
     }
 
+    private bool _dreadRumbling;   // ★1207 手把震動（持續）有沒有開著
+
     private void OnDisable()
     {
+        if (_dreadRumbling) { PadRumble.ClearContinuous("monsterDread"); _dreadRumbling = false; }   // ★1207
         if (_root != null) _root.SetActive(false);
         if (_ov != null) _ov.enabled = false;
         RestoreHidden();
@@ -178,6 +181,7 @@ public class ShadowMonsterDread : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (_dreadRumbling) { PadRumble.ClearContinuous("monsterDread"); _dreadRumbling = false; }   // ★1207
         if (_root != null) Destroy(_root);
         if (_ov != null) Destroy(_ov.gameObject);
         for (int i = 0; i < _ghosts.Count; i++) if (_ghosts[i].go != null) Destroy(_ghosts[i].go);
@@ -335,6 +339,7 @@ public class ShadowMonsterDread : MonoBehaviour
         if (!_inited) return;
         if (!Enabled)
         {
+            if (_dreadRumbling) { PadRumble.ClearContinuous("monsterDread"); _dreadRumbling = false; }   // ★1207
             if (_root != null && _root.activeSelf) _root.SetActive(false);
             if (_ov != null) _ov.enabled = false;
             if (_hidden.Count > 0) RestoreHidden();
@@ -359,6 +364,18 @@ public class ShadowMonsterDread : MonoBehaviour
 
         float dread = ComputeDread(visible);
         _dread = Mathf.MoveTowards(_dread, dread, dt * 0.9f);
+
+        // ★1207 手把震動（持續）：影子怪物逼近，越近越強，只有低頻（像心跳壓迫）。吃的是上面已經算好、平滑過的 _dread；降到 0 就清掉
+        if (_dread > 0.01f && !PlayerRespawnSystem.IsAnyRespawning)
+        {
+            PadRumble.SetContinuous("monsterDread", PadRumble.Settings.monsterDreadMaxLow * _dread, 0f);
+            _dreadRumbling = true;
+        }
+        else if (_dreadRumbling)
+        {
+            PadRumble.ClearContinuous("monsterDread");
+            _dreadRumbling = false;
+        }
 
         if (twitching && visible && _head != null) UpdateTwitch(dt, _dread);
 

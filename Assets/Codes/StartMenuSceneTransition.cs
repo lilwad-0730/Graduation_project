@@ -54,6 +54,7 @@ public sealed class StartMenuSceneTransition : MonoBehaviour
         }
 
         transitionRequested = true;
+        PadRumble.PlayUIPad(PadRumble.Settings.menuStartGame);   // ★1207 手把震動：按「開始遊戲」柔和湧起（只有手把操作時）
         GameFlow.StartNewRun();   // ★1011 新的一輪：上一輪留下來的狀態統一在這裡清掉
 
         Collider2D buttonCollider = GetComponent<Collider2D>();

@@ -218,7 +218,37 @@ public class BackgroundShadowCreature : MonoBehaviour
 
         UpdateEelUndulation();
         UpdateProximityAudio();
+        UpdateRumble();   // ★1207
     }
+
+    // ★1207 手把震動（持續）：巨獸游經主角附近時的深沉低鳴，只有低頻；hearDistance 內越近越強（平滑），離開就清掉。每隻巨獸用自己的 key。
+    private string _rumbleKey;
+    private bool _rumbling;
+    private void UpdateRumble()
+    {
+        if (_playerTransform == null) return;
+        float dist = Vector2.Distance(
+            new Vector2(transform.position.x, transform.position.y),
+            new Vector2(_playerTransform.position.x, _playerTransform.position.y));
+        float near = 1f - Mathf.Clamp01(dist / Mathf.Max(1f, hearDistance));
+        if (near > 0.01f)
+        {
+            if (_rumbleKey == null) _rumbleKey = "shadowCreature" + GetInstanceID();
+            PadRumble.SetContinuous(_rumbleKey, PadRumble.Settings.shadowCreatureLow * Mathf.SmoothStep(0f, 1f, near), 0f);
+            _rumbling = true;
+        }
+        else StopRumble();
+    }
+
+    private void StopRumble()
+    {
+        if (!_rumbling) return;
+        PadRumble.ClearContinuous(_rumbleKey);
+        _rumbling = false;
+    }
+
+    private void OnDisable() { StopRumble(); }
+    private void OnDestroy() { StopRumble(); }
 
     private IEnumerator WaypointReachedRoutine()
     {

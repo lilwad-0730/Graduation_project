@@ -78,6 +78,7 @@ public class AtmosphericCrackFloor : MonoBehaviour, IResettable
     {
         if (hasCracked) return;
         hasCracked = true;
+        if (!PadRumble.InDesert) PadRumble.Play(PadRumble.Settings.glassCrack);   // ★1207 手把震動：氣氛龜裂地板出現裂痕（hasCracked 擋住重複）
 
         if (crackSFX != null)
         {

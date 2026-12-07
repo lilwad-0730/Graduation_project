@@ -1,0 +1,237 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c049b2b16b2c5f34996b898b44eafd33, type: 3}
+  m_Name: PadRumbleSettings
+  m_EditorClassIdentifier: Assembly-CSharp::PadRumbleSettings
+  intensity: 1
+  braceStart:
+    low: 0.5
+    high: 0.15
+    seconds: 0.15
+    fade: 1
+  braceEnd:
+    low: 0.15
+    high: 0.25
+    seconds: 0.1
+    fade: 1
+  braceDenied:
+    low: 0
+    high: 0.25
+    seconds: 0.06
+    fade: 0
+  windPetrify:
+    low: 0.8
+    high: 0.4
+    seconds: 0.4
+    fade: 1
+  windPetrifyFinal:
+    low: 1
+    high: 0.6
+    seconds: 0.8
+    fade: 1
+  unpetrify:
+    low: 0.2
+    high: 0.2
+    seconds: 0.12
+    fade: 1
+  birdHitDeath:
+    low: 0.9
+    high: 0.9
+    seconds: 0.3
+    fade: 1
+  orbCollected:
+    low: 0.25
+    high: 0.1
+    seconds: 0.5
+    fade: 1
+  shelterCollapse:
+    low: 0.6
+    high: 0.3
+    seconds: 0.3
+    fade: 1
+  windTelegraphHigh: 0.06
+  windPushLow: 0.15
+  windPushHigh: 0.35
+  windBracingLow: 0.08
+  windBracingHigh: 0.15
+  uiMove:
+    low: 0
+    high: 0.08
+    seconds: 0.04
+    fade: 0
+  uiConfirm:
+    low: 0.12
+    high: 0.18
+    seconds: 0.08
+    fade: 1
+  uiBack:
+    low: 0
+    high: 0.1
+    seconds: 0.05
+    fade: 0
+  uiSliderTick:
+    low: 0
+    high: 0.05
+    seconds: 0.03
+    fade: 0
+  menuStartGame:
+    low: 0.3
+    high: 0.1
+    seconds: 0.6
+    fade: 1
+  hardLanding:
+    low: 0.45
+    high: 0.2
+    seconds: 0.15
+    fade: 1
+  deathGeneric:
+    low: 0.7
+    high: 0.4
+    seconds: 0.35
+    fade: 1
+  jumpBoost:
+    low: 0.2
+    high: 0.35
+    seconds: 0.12
+    fade: 1
+  bridgeGapFall:
+    low: 0.5
+    high: 0.2
+    seconds: 0.35
+    fade: 1
+  upperFloorCollapse:
+    low: 0.7
+    high: 0.3
+    seconds: 0.5
+    fade: 1
+  skyDiveStart:
+    low: 0.25
+    high: 0.15
+    seconds: 0.6
+    fade: 1
+  crateGrab:
+    low: 0.15
+    high: 0.1
+    seconds: 0.08
+    fade: 1
+  crateDragLow: 0.06
+  crateDragHigh: 0.12
+  skyFallMaxLow: 0.18
+  skyFallMaxHigh: 0.1
+  ruinsHeavyLanding:
+    low: 1
+    high: 0.5
+    seconds: 0.45
+    fade: 1
+  wolfBite:
+    low: 0.5
+    high: 0.7
+    seconds: 0.2
+    fade: 1
+  wolvesAttachedLowPerWolf: 0.12
+  wolvesAttachedLowCap: 0.45
+  boulderRumbleMaxLow: 0.6
+  boulderRumbleMaxHigh: 0.15
+  boulderImpact:
+    low: 1
+    high: 0.6
+    seconds: 0.6
+    fade: 1
+  leverPull:
+    low: 0.4
+    high: 0.3
+    seconds: 0.15
+    fade: 1
+  stoneDoorOpen:
+    low: 0.3
+    high: 0.1
+    seconds: 1
+    fade: 1
+  rockPushLow: 0.12
+  rockPushHigh: 0.05
+  destructibleBreak:
+    low: 0.5
+    high: 0.6
+    seconds: 0.2
+    fade: 1
+  tornadoMaxLow: 0.5
+  tornadoMaxHigh: 0.4
+  ruinsOrbCollected:
+    low: 0.25
+    high: 0.1
+    seconds: 0.5
+    fade: 1
+  noteCollected:
+    low: 0.15
+    high: 0.1
+    seconds: 0.3
+    fade: 1
+  oxygenRestore:
+    low: 0.3
+    high: 0.05
+    seconds: 0.6
+    fade: 1
+  suffocationPulse:
+    low: 0.3
+    high: 0
+    seconds: 0.12
+    fade: 1
+  barrierRockClear:
+    low: 0.6
+    high: 0.1
+    seconds: 0.8
+    fade: 1
+  shadowCreatureLow: 0.15
+  glassCrack:
+    low: 0.05
+    high: 0.4
+    seconds: 0.08
+    fade: 0
+  glassShatter:
+    low: 0.5
+    high: 0.9
+    seconds: 0.25
+    fade: 1
+  crackFloorWarningHigh: 0.12
+  glassBridgeCollapse:
+    low: 0.8
+    high: 0.7
+    seconds: 0.6
+    fade: 1
+  candleLit:
+    low: 0.15
+    high: 0.05
+    seconds: 0.5
+    fade: 1
+  mirrorCrateGrab:
+    low: 0.1
+    high: 0.15
+    seconds: 0.08
+    fade: 1
+  mirrorCrateDragLow: 0.04
+  mirrorCrateDragHigh: 0.14
+  mirrorAbsorb:
+    low: 0.4
+    high: 0.3
+    seconds: 1.5
+    fade: 1
+  monsterGlassBreak:
+    low: 0.7
+    high: 0.8
+    seconds: 0.3
+    fade: 1
+  monsterDreadMaxLow: 0.35
+  glassFinale:
+    low: 0.4
+    high: 0.2
+    seconds: 1
+    fade: 1

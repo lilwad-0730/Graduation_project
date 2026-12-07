@@ -1,0 +1,179 @@
+using UnityEngine;
+
+/// <summary>
+/// ★1207 手把震動的一次性預設（low＝左邊大馬達／低頻，high＝右邊小馬達／高頻；fade＝在 seconds 內線性減弱到 0）。
+/// </summary>
+[System.Serializable]
+public struct RumblePreset
+{
+    [Range(0f, 1f)] public float low;
+    [Range(0f, 1f)] public float high;
+    public float seconds;
+    public bool fade;
+
+    public RumblePreset(float low, float high, float seconds, bool fade)
+    {
+        this.low = low; this.high = high; this.seconds = seconds; this.fade = fade;
+    }
+
+    /// <summary>★1207 把強度（low/high）乘上 k（0～1），時間不變。</summary>
+    public RumblePreset Scaled(float k)
+    {
+        k = Mathf.Clamp01(k);
+        return new RumblePreset(low * k, high * k, seconds, fade);
+    }
+}
+
+/// <summary>
+/// ★1207 荒原手把震動的數值表。放在 Resources/PadRumble/PadRumbleSettings.asset，
+/// 執行中直接在 Inspector 改就會立刻生效（載入的是同一個物件），方便邊玩邊調手感。
+/// 找不到這個資源時，程式用欄位初始值（＝下面的預設）照樣能跑。
+/// </summary>
+[CreateAssetMenu(fileName = "PadRumbleSettings", menuName = "Game/Pad Rumble Settings")]
+public class PadRumbleSettings : ScriptableObject
+{
+    [Range(0f, 1f), Tooltip("全部震動的總倍率（再乘上 PadRumble.Intensity，之後設定頁的滑桿用）")]
+    public float intensity = 1f;
+
+    [Header("一次性震動")]
+    [Tooltip("主動按 S 石化（石頭合上的一下）")]
+    public RumblePreset braceStart = new RumblePreset(0.5f, 0.15f, 0.15f, true);
+    [Tooltip("放開 S 解除硬撐")]
+    public RumblePreset braceEnd = new RumblePreset(0.15f, 0.25f, 0.10f, true);
+    [Tooltip("冷卻中按 S 沒作用")]
+    public RumblePreset braceDenied = new RumblePreset(0f, 0.25f, 0.06f, false);
+    [Tooltip("被風石化（第 1～3 次）")]
+    public RumblePreset windPetrify = new RumblePreset(0.8f, 0.4f, 0.40f, true);
+    [Tooltip("被風石化第 4 次（要死了）")]
+    public RumblePreset windPetrifyFinal = new RumblePreset(1.0f, 0.6f, 0.80f, true);
+    [Tooltip("被風石化結束")]
+    public RumblePreset unpetrify = new RumblePreset(0.2f, 0.2f, 0.12f, true);
+    [Tooltip("被鳥撞死")]
+    public RumblePreset birdHitDeath = new RumblePreset(0.9f, 0.9f, 0.30f, true);
+    [Tooltip("拿到光球")]
+    public RumblePreset orbCollected = new RumblePreset(0.25f, 0.1f, 0.5f, true);
+    [Tooltip("假掩體碎掉")]
+    public RumblePreset shelterCollapse = new RumblePreset(0.6f, 0.3f, 0.30f, true);
+
+    [Header("持續震動（風）")]
+    [Range(0f, 1f), Tooltip("風來前沙塵線預告：只有高頻，乘預告進度 0～1")]
+    public float windTelegraphHigh = 0.06f;
+    [Range(0f, 1f), Tooltip("被風吹：低頻（乘推力強度 0～1）")]
+    public float windPushLow = 0.15f;
+    [Range(0f, 1f), Tooltip("被風吹：高頻（乘推力強度 0～1）")]
+    public float windPushHigh = 0.35f;
+    [Range(0f, 1f), Tooltip("按 S 硬撐中風打在石頭上：低頻")]
+    public float windBracingLow = 0.08f;
+    [Range(0f, 1f), Tooltip("按 S 硬撐中風打在石頭上：高頻")]
+    public float windBracingHigh = 0.15f;
+
+    // ================= ★1207 以下是荒原以外的各區震動（暫停時只有 UI 那組會震） =================
+
+    [Header("主介面／選單（暫停時也會震）")]
+    [Tooltip("選單游標移動：極輕的「喀」")]
+    public RumblePreset uiMove = new RumblePreset(0f, 0.08f, 0.04f, false);
+    [Tooltip("確定")]
+    public RumblePreset uiConfirm = new RumblePreset(0.12f, 0.18f, 0.08f, true);
+    [Tooltip("返回／取消")]
+    public RumblePreset uiBack = new RumblePreset(0f, 0.10f, 0.05f, false);
+    [Tooltip("手把左右調音量滑桿每一格")]
+    public RumblePreset uiSliderTick = new RumblePreset(0f, 0.05f, 0.03f, false);
+    [Tooltip("主選單按「開始遊戲」、轉場開始：柔和湧起")]
+    public RumblePreset menuStartGame = new RumblePreset(0.30f, 0.10f, 0.60f, true);
+
+    [Header("通用（荒原以外）")]
+    [Tooltip("從高處落地（只在落地速度夠大時，強度乘 0～1 依速度）")]
+    public RumblePreset hardLanding = new RumblePreset(0.45f, 0.20f, 0.15f, true);
+    [Tooltip("一般死亡（掉崖、被狼咬死等，荒原以外）")]
+    public RumblePreset deathGeneric = new RumblePreset(0.70f, 0.40f, 0.35f, true);
+
+    [Header("棉花堡")]
+    [Tooltip("踩到彈跳區：棉花般有彈性")]
+    public RumblePreset jumpBoost = new RumblePreset(0.20f, 0.35f, 0.12f, true);
+    [Tooltip("橋面缺口／地板讓她掉下去")]
+    public RumblePreset bridgeGapFall = new RumblePreset(0.50f, 0.20f, 0.35f, true);
+    [Tooltip("上層城堡地板崩落")]
+    public RumblePreset upperFloorCollapse = new RumblePreset(0.70f, 0.30f, 0.50f, true);
+    [Tooltip("跳下雲端開始墜落")]
+    public RumblePreset skyDiveStart = new RumblePreset(0.25f, 0.15f, 0.60f, true);
+    [Tooltip("抓住可推拉的箱子")]
+    public RumblePreset crateGrab = new RumblePreset(0.15f, 0.10f, 0.08f, true);
+    [Range(0f, 1f), Tooltip("持續：拖著箱子移動時的摩擦（低頻，只在箱子真的在移動時）")]
+    public float crateDragLow = 0.06f;
+    [Range(0f, 1f), Tooltip("持續：拖著箱子移動時的摩擦（高頻）")]
+    public float crateDragHigh = 0.12f;
+
+    [Header("廢墟")]
+    [Range(0f, 1f), Tooltip("持續：從天空墜落，低頻最大值（乘墜落速度比例）")]
+    public float skyFallMaxLow = 0.18f;
+    [Range(0f, 1f), Tooltip("持續：從天空墜落，高頻最大值（乘墜落速度比例）")]
+    public float skyFallMaxHigh = 0.10f;
+    [Tooltip("墜落後重重砸地（RuinsHeavyLandingFX 觸發的那一下）")]
+    public RumblePreset ruinsHeavyLanding = new RumblePreset(1.0f, 0.50f, 0.45f, true);
+    [Tooltip("狼咬住她：尖銳")]
+    public RumblePreset wolfBite = new RumblePreset(0.50f, 0.70f, 0.20f, true);
+    [Range(0f, 1f), Tooltip("持續：身上掛著狼時的拉扯，每隻狼的低頻")]
+    public float wolvesAttachedLowPerWolf = 0.12f;
+    [Range(0f, 1f), Tooltip("持續：身上掛著狼時的拉扯，低頻上限")]
+    public float wolvesAttachedLowCap = 0.45f;
+    [Range(0f, 1f), Tooltip("持續：巨石滾動追來，低頻最大值（越近越強）")]
+    public float boulderRumbleMaxLow = 0.60f;
+    [Range(0f, 1f), Tooltip("持續：巨石滾動追來，高頻最大值（越近越強）")]
+    public float boulderRumbleMaxHigh = 0.15f;
+    [Tooltip("巨石撞牆／撞擊")]
+    public RumblePreset boulderImpact = new RumblePreset(1.0f, 0.60f, 0.60f, true);
+    [Tooltip("拉桿：機關喀一聲")]
+    public RumblePreset leverPull = new RumblePreset(0.40f, 0.30f, 0.15f, true);
+    [Tooltip("石門打開：低沉的研磨")]
+    public RumblePreset stoneDoorOpen = new RumblePreset(0.30f, 0.10f, 1.00f, true);
+    [Range(0f, 1f), Tooltip("持續：推石頭真的在移動時，低頻")]
+    public float rockPushLow = 0.12f;
+    [Range(0f, 1f), Tooltip("持續：推石頭真的在移動時，高頻")]
+    public float rockPushHigh = 0.05f;
+    [Tooltip("可破壞物碎掉")]
+    public RumblePreset destructibleBreak = new RumblePreset(0.50f, 0.60f, 0.20f, true);
+    [Range(0f, 1f), Tooltip("持續：龍捲風／風暴轉場，低頻最大值（逐漸增強）")]
+    public float tornadoMaxLow = 0.50f;
+    [Range(0f, 1f), Tooltip("持續：龍捲風／風暴轉場，高頻最大值（逐漸增強）")]
+    public float tornadoMaxHigh = 0.40f;
+    [Tooltip("廢墟拿到光球")]
+    public RumblePreset ruinsOrbCollected = new RumblePreset(0.25f, 0.10f, 0.50f, true);
+
+    [Header("水下（水裡觸感悶，以低頻為主）")]
+    [Tooltip("收集到紙條／筆記")]
+    public RumblePreset noteCollected = new RumblePreset(0.15f, 0.10f, 0.30f, true);
+    [Tooltip("吸收光絮補氧：緩慢湧起")]
+    public RumblePreset oxygenRestore = new RumblePreset(0.30f, 0.05f, 0.60f, true);
+    [Tooltip("缺氧時心跳：每一下心跳一個脈衝，強度乘缺氧程度")]
+    public RumblePreset suffocationPulse = new RumblePreset(0.30f, 0f, 0.12f, true);
+    [Tooltip("擋路巨石移開／碎開（水中悶響）")]
+    public RumblePreset barrierRockClear = new RumblePreset(0.60f, 0.10f, 0.80f, true);
+    [Range(0f, 1f), Tooltip("持續：背景巨大生物經過時的深沉低鳴（低頻）")]
+    public float shadowCreatureLow = 0.15f;
+
+    [Header("玻璃館")]
+    [Tooltip("玻璃出現裂痕：細尖的一下")]
+    public RumblePreset glassCrack = new RumblePreset(0.05f, 0.40f, 0.08f, false);
+    [Tooltip("玻璃地板／平台碎裂")]
+    public RumblePreset glassShatter = new RumblePreset(0.50f, 0.90f, 0.25f, true);
+    [Range(0f, 1f), Tooltip("持續：踩在快裂的地板上（高頻細顫）")]
+    public float crackFloorWarningHigh = 0.12f;
+    [Tooltip("玻璃橋崩塌")]
+    public RumblePreset glassBridgeCollapse = new RumblePreset(0.80f, 0.70f, 0.60f, true);
+    [Tooltip("點燃燭火：溫暖柔和")]
+    public RumblePreset candleLit = new RumblePreset(0.15f, 0.05f, 0.50f, true);
+    [Tooltip("抓住鏡子箱")]
+    public RumblePreset mirrorCrateGrab = new RumblePreset(0.10f, 0.15f, 0.08f, true);
+    [Range(0f, 1f), Tooltip("持續：推拉鏡子箱移動時，低頻")]
+    public float mirrorCrateDragLow = 0.04f;
+    [Range(0f, 1f), Tooltip("持續：推拉鏡子箱移動時，高頻（玻璃感）")]
+    public float mirrorCrateDragHigh = 0.14f;
+    [Tooltip("鏡牆吸收演出")]
+    public RumblePreset mirrorAbsorb = new RumblePreset(0.40f, 0.30f, 1.50f, true);
+    [Tooltip("影子怪物撞碎玻璃")]
+    public RumblePreset monsterGlassBreak = new RumblePreset(0.70f, 0.80f, 0.30f, true);
+    [Range(0f, 1f), Tooltip("持續：影子怪物逼近，低頻最大值（越近越強，像心跳壓迫）")]
+    public float monsterDreadMaxLow = 0.35f;
+    [Tooltip("玻璃館結尾熄燈")]
+    public RumblePreset glassFinale = new RumblePreset(0.40f, 0.20f, 1.00f, true);
+}

@@ -105,6 +105,7 @@ public class GlassFinaleBlackout : MonoBehaviour
             if (step > _stepNow)
             {
                 _flickerT = 0f;   // 熄下一段：先閃一下
+                PadRumble.Play(PadRumble.Settings.glassFinale.Scaled(0.5f + 0.5f * step / stepCount));   // ★1207 手把震動：每熄一段燈一下（step > _stepNow 才進來，每段一次；越後面越強）
                 if (lightOutSfx != null)
                 {
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(lightOutSfx, lightOutVolume);

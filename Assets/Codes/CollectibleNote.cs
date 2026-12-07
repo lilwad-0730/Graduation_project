@@ -130,6 +130,7 @@ public class CollectibleNote : MonoBehaviour
     {
         if (_isCollected) return;
         _isCollected = true;
+        if (!PadRumble.InDesert) PadRumble.Play(PadRumble.Settings.noteCollected);   // ★1207 手把震動：撿到紙條／日誌（_isCollected 擋住重複）
         StoryCardNoteHook.OnNotePicked(this);   // ★1125 日誌張數／日誌卡只從這裡算，撿到才算、每張只算一次
         UnderwaterCheckpoint.MarkHere(this, "撿到日誌 " + gameObject.name);
         UnderwaterMemoryPulseDirector.NotifyNoteCollected(transform.position);

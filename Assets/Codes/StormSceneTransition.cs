@@ -46,6 +46,7 @@ public class StormSceneTransition : MonoBehaviour
     private void OnDisable()
     {
         if (isTransitioning) IsAnyTransitioning = false;
+        PadRumble.ClearContinuous("tornado");   // ★1207
     }
 
     private void Awake()
@@ -176,8 +177,12 @@ public class StormSceneTransition : MonoBehaviour
         while (elapsed < suctionDuration)
         {
             elapsed += Time.deltaTime;
+            // ★1207 手把震動（持續）：被風暴吸進去，逐漸增強；之後維持最強直到換場景（換場景時 Runner 會清掉）
+            float tk = Mathf.Clamp01(elapsed / Mathf.Max(0.1f, suctionDuration));
+            PadRumble.SetContinuous("tornado", PadRumble.Settings.tornadoMaxLow * tk, PadRumble.Settings.tornadoMaxHigh * tk);
             yield return null;
         }
+        PadRumble.SetContinuous("tornado", PadRumble.Settings.tornadoMaxLow, PadRumble.Settings.tornadoMaxHigh);
 
         pm.StopWindSuction();
         pm.isCutsceneFrozen = true;

@@ -113,6 +113,10 @@ public class BreakableGlassFloor : MonoBehaviour, IResettable
 
     private IEnumerator ShatterRoutine()
     {
+        // ★1207 手把震動（沒掛 GlassShatterFX 的玻璃地磚）：裂痕細尖一下＋快碎前的高頻細顫，碎掉時清掉
+        PadRumble.Play(PadRumble.Settings.glassCrack);
+        _crackRumbleKey = "crackFloor" + GetInstanceID();
+        PadRumble.SetContinuous(_crackRumbleKey, 0f, PadRumble.Settings.crackFloorWarningHigh);
         float timer = 0f;
 
         while (timer < delayBeforeShatter)
@@ -127,6 +131,8 @@ public class BreakableGlassFloor : MonoBehaviour, IResettable
             yield return null;
         }
 
+        StopCrackRumble();
+        PadRumble.Play(PadRumble.Settings.glassShatter);   // ★1207 手把震動：玻璃地磚碎裂
         if (destructible != null)
         {
             destructible.Shatter();
@@ -136,6 +142,16 @@ public class BreakableGlassFloor : MonoBehaviour, IResettable
             gameObject.SetActive(false);
         }
     }
+
+    // ★1207 手把震動（持續）的 key：每片自己一個，碎掉、重置、停用時一定清掉
+    private string _crackRumbleKey;
+    private void StopCrackRumble()
+    {
+        if (_crackRumbleKey == null) return;
+        PadRumble.ClearContinuous(_crackRumbleKey);
+        _crackRumbleKey = null;
+    }
+    private void OnDisable() { StopCrackRumble(); }
 
     public void ResetToInitialState()
     {
@@ -151,6 +167,7 @@ public class BreakableGlassFloor : MonoBehaviour, IResettable
         }
 
         StopAllCoroutines();
+        StopCrackRumble();   // ★1207
         isTriggered = false;
         RestoreShimmer();   // ★1101
         transform.position = originalPosition;

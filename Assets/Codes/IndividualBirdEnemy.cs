@@ -2801,7 +2801,16 @@ public class IndividualBirdEnemy : MonoBehaviour, IResettable
         {
             if (currentState == BirdState.Diving)
             {
-                if (harmless || PlayerPetrification.IsGodMode)
+                // ★1207 跟距離判定（AttackCoroutine）一樣的豁免：石化中（主動硬撐或被風石化）是石頭、啄不動；演出／重生中不算。
+                //   原本碰撞這條路漏了，鳥一撞到石像就走「墜落出畫面」死亡（會關掉碰撞、穿過地板掉下去）。
+                PlayerPetrification stonePet = hitObj.GetComponentInParent<PlayerPetrification>();
+                if (stonePet == null) stonePet = hitObj.GetComponentInChildren<PlayerPetrification>();
+                bool isStone = stonePet != null && stonePet.isPetrified;
+                if (isStone || PlayerMovement.IsHardCutsceneLocked || PlayerRespawnSystem.IsAnyRespawning)
+                {
+                    if (isStone) Debug.LogWarning($"🪨【鳥群系統】{gameObject.name} 撞上石化中的主角（碰撞判定）！啄不動，彈飛！");
+                }
+                else if (harmless || PlayerPetrification.IsGodMode)
                 {
                     if (!harmless) Debug.LogWarning($"🛡️【無敵模式】{gameObject.name} 碰撞無敵主角！鳥怪正常彈開，主角不觸發死亡重生！");
                 }

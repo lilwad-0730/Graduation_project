@@ -596,6 +596,7 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
             yield return MeltAndAbsorbLightRoutine(currentLight);
 
             // E. 【吸收完全結束後，再觸發全螢幕白光閃爍】
+            PadRumble.Play(PadRumble.Settings.mirrorAbsorb);   // ★1207 手把震動：每顆光球被鏡牆吸收、白光閃那一下（迴圈每顆一次）
             TriggerWhiteScreenFlash(whiteFlashDuration);
 
             // F. ⏱️ 每個光球間隔 intervalBetweenLights 秒後再啟動下一顆光球
@@ -875,6 +876,7 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
         if (triggerShatterAtEnd && mirrorWall != null)
         {
             Debug.Log("💥【鏡牆演出】4 顆光球充能完畢，觸發鏡牆玻璃碎裂特效！");
+            PadRumble.Play(PadRumble.Settings.glassShatter);   // ★1207 手把震動：鏡牆碎裂（結尾只走一次）
 
             // 播放鏡牆碎裂音效
             if (mirrorShatterSFX != null)

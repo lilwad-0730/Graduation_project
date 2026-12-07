@@ -942,6 +942,7 @@ public class GuidanceLight : MonoBehaviour, IResettable
         if (UnderwaterSuffocationEffect.Instance != null)
         {
             UnderwaterSuffocationEffect.Instance.RestoreBreath(0.45f);
+            PadRumble.Play(PadRumble.Settings.oxygenRestore);   // ★1207 手把震動：吸收光絮補氧（只有水下才有 UnderwaterSuffocationEffect；每次吸收序列只走一遍）
         }
         UnderwaterCheckpoint.MarkHere(this, "吸收光絮");   // 只在水下作用
 

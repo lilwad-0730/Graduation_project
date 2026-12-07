@@ -79,6 +79,9 @@ public class Destructible : MonoBehaviour, IResettable
         hasShattered = true;
         OnShattered?.Invoke();
 
+        // ★1207 手把震動：可破壞物碎掉（hasShattered 擋住重複）。荒原有自己的（假掩體碎掉）；玻璃館的玻璃由各自的腳本（地板、橋、怪物撞）決定，這裡不重複
+        if (!PadRumble.InDesert && !PadRumble.InGlassHall) PadRumble.Play(PadRumble.Settings.destructibleBreak);
+
         // 播放碎裂音效
         if (shatterSFX != null)
         {

@@ -161,6 +161,7 @@ public class RuinsDoor : MonoBehaviour
             if (speed >= minImpactSpeed)
             {
                 Debug.Log($"【廢墟機關門】偵測到巨石 '{hitObject.name}' 撞擊，撞擊速度：{speed:F2}。觸發門的碎裂崩塌！");
+                if (!destructible.HasShattered) PadRumble.Play(PadRumble.Settings.stoneDoorOpen);   // ★1207 手把震動：石門被撞開的低沉研磨（只在真的還沒碎的那一次）
                 destructible.Shatter();
             }
             else

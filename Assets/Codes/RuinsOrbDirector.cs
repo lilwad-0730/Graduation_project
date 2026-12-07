@@ -210,6 +210,7 @@ public class RuinsOrbDirector : MonoBehaviour
     private void OnDestroy()
     {
         PushPhase = false;
+        PadRumble.ClearContinuous("tornado");   // ★1207
         if (_orb != null) _orb.DepartureGate = null;
         PlayerRespawnSystem.OnResettablesReset -= OnResettablesReset;
     }
@@ -412,6 +413,7 @@ public class RuinsOrbDirector : MonoBehaviour
         _hasPushStartPos = true;
         Flare(40);
         PlayOrbSfx();
+        PadRumble.Play(PadRumble.Settings.ruinsOrbCollected);   // ★1207 手把震動：廢墟碰到光球（_stage 切成 Releasing，一次只走一遍）
         yield return new WaitForSeconds(0.15f);   // ★1024 0.35→0.15，碰到光球到巨石放下少等 0.2 秒
         if (_rock != null && _rock.isKinematic)
         {
@@ -622,8 +624,12 @@ public class RuinsOrbDirector : MonoBehaviour
                 tt.position = new Vector3(nx, Mathf.Lerp(tt.position.y, camY, dt * 6f), _tornado.fixedZ);
                 FadeOrb(1f - Mathf.Clamp01((tt.position.x - (targetX - halfW)) / halfW));
                 if (fx != null) fx.SetManual(Mathf.Lerp(0.45f, 1f, Mathf.InverseLerp(startX, targetX, tt.position.x)), +1f, StormBoostFX.RuinsDustColor);
+                // ★1207 手把震動（持續）：龍捲風越逼近越強（0.2～1 倍）
+                float tk = Mathf.Lerp(0.2f, 1f, Mathf.InverseLerp(startX, targetX, tt.position.x));
+                PadRumble.SetContinuous("tornado", PadRumble.Settings.tornadoMaxLow * tk, PadRumble.Settings.tornadoMaxHigh * tk);
                 yield return null;
             }
+            PadRumble.SetContinuous("tornado", PadRumble.Settings.tornadoMaxLow, PadRumble.Settings.tornadoMaxHigh);   // ★1207 掃到她：最強，維持到換場景（Runner 換場景時清掉）
             float hold = Mathf.Max(sweepHoldSeconds, voiceEnd - Time.unscaledTime);   // 語音還沒播完就繼續颳風，播完才進文字卡
             if (fx != null) { fx.SetManual(1f, +1f, StormBoostFX.RuinsDustColor, hold + 8f); fx.Hit(1f); }   // 掃到她（罩到文字卡、黑幕）
             float h = 0f;

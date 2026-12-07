@@ -406,6 +406,7 @@ public class DesertOrbDirector : MonoBehaviour
         // 4 從此按住 S 有效；時間放回來
         Time.timeScale = prevScale;
         Collected = true;
+        PadRumble.Play(PadRumble.Settings.orbCollected);   // ★1207 手把震動：拿到光球
         StoryProgress.Unlock(38, "荒原拿到光球");   // 書開到 039（光把她罩住）
         pm.isCutsceneFrozen = false;
         _busy = false;

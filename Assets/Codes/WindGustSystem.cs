@@ -298,10 +298,12 @@ public class WindGustSystem : MonoBehaviour, IResettable
         if (_stoppedForever || Time.time < _holdCalmUntil || orbHold)
         {
             timer = 0f;
+            PadRumble.ClearContinuous("wind");   // ★1207 手把震動：風屏息／停風時不震
             return;
         }
 
         timer += Time.deltaTime;
+        UpdateWindRumble();
 
         // ★全域推力：風痕在哪裡出現（跟著鏡頭鋪滿全屏），推力就在哪裡——兩者永遠同步。
         //   原本推力只在 WindParticles／WindParticles (1) 兩個觸發盒內，盒子外面看得到風痕卻沒有風。
@@ -315,6 +317,17 @@ public class WindGustSystem : MonoBehaviour, IResettable
                 {
                     float dirX = WindDirectionX;
                     pm.ApplyWindPush(dirX * (windForce * 0.22f) * PushStrength01);
+
+                    // ★1207 被動石化也跟著全域推力走：推得到她的地方就石化得到她。
+                    //   原本石化只靠 StormHazardWave 的觸發盒判定，實測（12/7 log）石化全落在兩個固定盒子
+                    //   （約 x -5～55、62～122）裡，x 122 以後的後段只推不石化。M 12/7：後段也要石化。
+                    //   規則跟 StormHazardWave 一樣：每陣風只試一次（免疫中試到也算用掉，見那邊的說明）；
+                    //   掩體、石化中、演出鎖定、水下在上面已經排除。Petrify() 自己還會擋非荒原、無敵、免疫、重生中。
+                    if (enableStormPassivePetrify && !hasAppliedWindThisGust && playerPetrify != null)
+                    {
+                        hasAppliedWindThisGust = true;
+                        playerPetrify.Petrify();
+                    }
                 }
             }
         }
@@ -334,6 +347,45 @@ public class WindGustSystem : MonoBehaviour, IResettable
             }
         }
     }
+
+    /// <summary>
+    /// ★1207 手把震動（持續型）：沙塵線預告＝只有高頻、逐漸變強；被風吹＝低＋高頻乘推力強度；
+    /// 按 S 硬撐＝風打在石頭上的輕微震動；躲在掩體、被動石化（石化那一下已有單獨的震動）、過場鎖定、水下＝不震。
+    /// </summary>
+    private void UpdateWindRumble()
+    {
+        PadRumbleSettings cfg = PadRumble.Settings;
+
+        // 重生期間風還在跑，但她不在風裡：不震
+        if (PlayerRespawnSystem.IsAnyRespawning) { PadRumble.ClearContinuous("wind"); return; }
+
+        if (IsPushActive && enableWindPush)
+        {
+            EnsurePlayerReference();
+            PlayerMovement pm = playerRb != null ? playerRb.GetComponent<PlayerMovement>() : null;
+            bool blocked = IsPlayerSheltered || PlayerMovement.IsHardCutsceneLocked || (pm != null && pm.isUnderwater);
+            if (blocked) { PadRumble.ClearContinuous("wind"); return; }
+
+            float s = PushStrength01;
+            if (playerPetrify != null && playerPetrify.IsBracing)
+                PadRumble.SetContinuous("wind", cfg.windBracingLow * s, cfg.windBracingHigh * s);
+            else if (playerPetrify != null && playerPetrify.isPetrified)
+                PadRumble.ClearContinuous("wind");
+            else
+                PadRumble.SetContinuous("wind", cfg.windPushLow * s, cfg.windPushHigh * s);
+        }
+        else if (IsTelegraphing)
+        {
+            PadRumble.SetContinuous("wind", 0f, cfg.windTelegraphHigh * TelegraphProgress01);
+        }
+        else
+        {
+            PadRumble.ClearContinuous("wind");
+        }
+    }
+
+    private void OnDisable() { PadRumble.ClearContinuous("wind"); }   // ★1207
+    private void OnDestroy() { PadRumble.ClearContinuous("wind"); }   // ★1207
 
     private void SwitchToState(WindState newState)
     {

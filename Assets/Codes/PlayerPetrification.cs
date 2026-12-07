@@ -73,9 +73,9 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     [Tooltip("★1206 保險：等風停最多等幾秒（陣風系統卡住時不會永遠石化）")]
     public float maxWaitForWindStopSeconds = 10f;
 
-    [Tooltip("解除石化後，給予玩家移動避難的免疫時間 (秒，預設 5)")]
+    [Tooltip("解除石化後，給予玩家移動避難的免疫時間 (秒，預設 2.5)。\n★1207 原本 5：風停 0.5 秒後解除、3 秒後下一陣風就來，免疫還沒過，每陣風又只試一次石化 → 石化後的下一陣風永遠只推不石化。\n要小於 pauseDuration − unpetrifyAfterWindDelay（3.5 − 0.5 ＝ 3 秒）下一陣風才會照常石化")]
     [Range(0f, 10f)]
-    public float unpetrifyGraceDuration = 5.0f;
+    public float unpetrifyGraceDuration = 2.5f;   // ★1207 5 → 2.5
 
     [Tooltip("開局／重生／場景重置後的免疫時間 (秒，預設 5)。\n重生完剛好遇到吹風的話，沒有這段保護會一重生就直接被石化。\n風一波最多吹 2.5 秒，5 秒蓋得過去；重生時剛好在停風期的話會花掉一部分，不夠再往上加")]
     [Range(0f, 10f)]
@@ -101,7 +101,8 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     // ★1205 試玩回饋：7 秒不夠用。荒原後段沒掩體，風週期 7.5 秒（吹 3、停 4.5），放開 S 後只剩不到 4.5 秒能走路充能，
     //   7 秒永遠趕不上下一陣風（只能隔一陣撐一次、三陣就石化三次死）。模擬 135～270 公尺空地：7／6／5 秒過關率約 9%，
     //   4 秒約 84%，3.5 秒約 100%（反應慢的玩家約 94%）。團隊定案取 6：試玩發現荒原後段沒有石化區（x122 以後風只推不石化），4～5 秒都太簡單，連石化功能都用不到。
-    public float braceRechargeWalkSeconds = 4f;   // 2026-12-06 改 4 秒
+    //   ★1207 後段改成也會石化（WindGustSystem 全域推力那裡一併試石化），冷卻 4.3 秒；後段沒有掩體，難度要重新試玩確認。
+    public float braceRechargeWalkSeconds = 4.3f;   // 2026-12-06 改 4 秒；2026-12-07 試過 5、4、4.5、4.1 秒，定 4.3 秒（後段已改成會石化）
 
     private float _braceCharge = 1f;          // 0～1，1＝可以硬撐
     private bool _braceDeniedHold = false;    // 這一次按住 S 已經被拒絕過（放開前就算冷卻好了也不會自己石化，要重新按）
@@ -168,6 +169,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
 
     private void OnDisable()
     {
+        EndPetrifyFall(false);   // ★1207
         RestoreStoneSwap();   // ★1206 玩家被關掉（場景切換／重生隱藏）時一律換回原材質
     }
 
@@ -323,6 +325,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
                     _braceDeniedHold = true;
                     Debug.Log($"⏳【石化系統】硬撐冷卻中（能量 {_braceCharge * 100f:F0}%）：按 S 沒有作用，要繼續走路把能量走滿。");
                     PetrifyCooldownIcon.NotifyDenied();
+                    PadRumble.Play(PadRumble.Settings.braceDenied);   // ★1207 手把震動：冷卻中按 S 沒作用
                 }
             }
             else if (!holding && isPetrified && _bracing)
@@ -379,6 +382,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         _bracing = true;
         isPetrified = true;
         Debug.Log("🪨【石化系統】主動石化：她把自己變成石頭，硬撐過去（放開 ⬇/S 解除）。");
+        PadRumble.Play(PadRumble.Settings.braceStart);   // ★1207 手把震動：石頭合上的一下
 
         if (playerMovement != null) playerMovement.enabled = false;
         if (rb != null)
@@ -390,9 +394,8 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         if (animator != null) animator.speed = 0f;
         ApplyPetrifyVisual(true);
 
-        // ★1206 在空中按住 ⬇/S 硬撐：一樣是石頭，要垂直掉到地面，不能停在半空
-        if (rb != null && airbornePetrifyWindDrift && (playerMovement == null || !playerMovement.isUnderwater))
-            StartCoroutine(AirbornePetrifyDrift());
+        // ★1207 主動硬撐只能在地上開始（canBrace 要 isGrounded），一律原地石化、不跑落地漂移。
+        //   原本也跑 AirbornePetrifyDrift，荒原後段站在岩柱上時 SweepTest 掃不到貼著腳的平台，石像會穿過平台掉下去。
 
         if (petrifySFX != null)
         {
@@ -408,6 +411,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         _bracing = false;
         isPetrified = false;
         graceTimer = 0.3f;
+        PadRumble.Play(PadRumble.Settings.braceEnd);   // ★1207 手把震動：放開 S 解除
 
         // ★1125 硬撐結束＝開始冷卻：能量歸零，要走路才充得回來
         if (braceCooldownEnabled)
@@ -511,12 +515,15 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         if (isPetrified) return;
 
         // ★1206 空中被石化要落地：不再看 isGrounded（起跳那幾幀還沒更新、會誤判成在地上而釘在半空），
-        //   一律交給 AirbornePetrifyDrift 自己往下掃地面；本來就站在地上的話第一步就判定落地，什麼都不動。
+        //   一律交給 AirbornePetrifyDrift 自己往下找地面；本來就站在地上的話第一步就判定落地，什麼都不動
+        //   （★1207 找地面改用射線，貼著岩柱平台也找得到，不會再穿下去）。
         bool wasAirborne = playerMovement == null || !playerMovement.isUnderwater;
 
         isPetrified = true;
         currentPetrifyCount++;
         Debug.LogWarning($"🔊【石化系統】主角被石化！播放石化音效 (次數：{currentPetrifyCount}/{maxPetrifyCount})");
+        // ★1207 手把震動：被風石化；最後一次（要死了）震得最重
+        PadRumble.Play(currentPetrifyCount >= maxPetrifyCount ? PadRumble.Settings.windPetrifyFinal : PadRumble.Settings.windPetrify);
 
         // 停止角色動作與物理
         if (playerMovement != null) playerMovement.enabled = false;
@@ -572,13 +579,68 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     public float airborneDriftDecay = 2f;
     [Tooltip("石頭往下掉的最高速度 (公尺/秒)")]
     public float airborneFallMaxSpeed = 18f;
+    [Tooltip("★1207 打勾（預設）＝空中被石化時用真的物理往下掉（重力＋碰撞），不會穿過地面；取消＝舊的自己搬位置（會被風吹一小段，但偶爾穿地）")]
+    public bool airbornePhysicsFall = true;
+
+    private bool _petrifyFallActive;
+    private RigidbodyConstraints _petrifyFallSavedConstraints;
 
     /// <summary>
-    /// ★1018 空中石化的漂移。石化時剛體是 kinematic（不吃物理），所以這裡自己每個物理步移動：
-    /// 水平＝風向 × 衰減的速度；垂直＝重力。每一步先用 SweepTest 掃，撞到東西（地面、牆、石頭）那個方向就停，不會穿進去。
-    /// 落地之後不再水平滑動。石化結束（Unpetrify）、重生、死亡任何一個發生就立刻停。
+    /// ★1207 空中被石化：用真的物理往下掉（重力＋碰撞），撞到地面停穩才固定成石像。
+    /// 原本是 kinematic 自己搬位置、靠射線／SweepTest 找地面，只要漏判一次就整個穿過地面掉進 DeathZone
+    /// （12/7 log：從岩柱掩體出來在空中被石化，石像一路掉到 y -11 碰到 DeathZone）。
+    /// 碰撞交給物理引擎，跟她平常站在地上是同一套，不會再穿。左右鎖住，只會垂直落下。
+    /// 本來就站在地上：維持 kinematic 原地石化，什麼都不動。
     /// </summary>
     private IEnumerator AirbornePetrifyDrift()
+    {
+        if (!airbornePhysicsFall) { yield return StartCoroutine(AirbornePetrifyDriftKinematic()); yield break; }
+        if (rb == null || TryGetGroundGap(0.05f, out _)) yield break;   // 已經在地上：原地石化
+
+        _petrifyFallSavedConstraints = rb.constraints;
+        _petrifyFallActive = true;
+        rb.isKinematic = false;
+        rb.useGravity = true;
+        rb.constraints = _petrifyFallSavedConstraints | RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezeRotation;
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+
+        WaitForFixedUpdate wait = new WaitForFixedUpdate();
+        int restingSteps = 0;
+        float elapsed = 0f;
+        while (_petrifyFallActive && isPetrified && rb != null && !rb.isKinematic)
+        {
+            yield return wait;
+            if (!_petrifyFallActive || rb == null) yield break;
+            elapsed += Time.fixedDeltaTime;
+            Vector3 v = rb.linearVelocity;
+            if (v.y < -airborneFallMaxSpeed) { v.y = -airborneFallMaxSpeed; rb.linearVelocity = v; }
+            restingSteps = v.y > -0.05f ? restingSteps + 1 : 0;   // 被地面擋住、不再往下掉
+            if (restingSteps >= 3 || elapsed > 5f) break;          // 5 秒保險：掉進坑裡由 DeathZone 接手
+        }
+        EndPetrifyFall(true);
+    }
+
+    /// <summary>★1207 結束物理下落：還原剛體限制；freeze＝仍在石化中就把她固定在落地的位置。</summary>
+    private void EndPetrifyFall(bool freeze)
+    {
+        if (!_petrifyFallActive) return;
+        _petrifyFallActive = false;
+        if (rb == null) return;
+        rb.constraints = _petrifyFallSavedConstraints;
+        if (freeze && isPetrified)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.isKinematic = true;
+        }
+    }
+
+    /// <summary>
+    /// ★1018 舊版空中石化漂移（airbornePhysicsFall 取消時才用）。石化時剛體是 kinematic，這裡自己每個物理步移動：
+    /// 水平＝風向 × 衰減的速度；垂直＝重力。每一步先找地面，撞到就停。射線／SweepTest 漏判時會穿過地面，所以預設不用。
+    /// </summary>
+    private IEnumerator AirbornePetrifyDriftKinematic()
     {
         // 風向：優先用陣風系統（石化多半就是被風吹出來的）；沒有就往她背後
         float dirX = 0f;
@@ -606,9 +668,17 @@ public class PlayerPetrification : MonoBehaviour, IResettable
             {
                 vy = Mathf.Max(-airborneFallMaxSpeed, vy + Physics.gravity.y * dt);
 
-                // 垂直：先掃，撞到地面就落地
+                // 垂直：先找地面，撞到就落地。
+                // ★1207 SweepTest 掃不到「已經貼著／稍微陷進去」的碰撞體（站在岩柱上就是這樣），只靠它會穿過平台掉下去；
+                //   先用跟 PlayerMovement.CheckGrounded 一樣的「從身體中心往下打射線」找地面，SweepTest 只當備援。
                 float dy = vy * dt;
-                if (dy < 0f && rb.SweepTest(Vector3.down, out RaycastHit downHit, -dy + 0.02f, QueryTriggerInteraction.Ignore))
+                if (dy < 0f && TryGetGroundGap(-dy + 0.02f, out float gap))
+                {
+                    pos.y -= Mathf.Max(0f, gap - 0.01f);
+                    landed = true;
+                    vx = 0f;
+                }
+                else if (dy < 0f && rb.SweepTest(Vector3.down, out RaycastHit downHit, -dy + 0.02f, QueryTriggerInteraction.Ignore))
                 {
                     pos.y -= Mathf.Max(0f, downHit.distance - 0.01f);
                     landed = true;
@@ -637,6 +707,50 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         }
     }
 
+    private Collider _bodyCollider;
+
+    /// <summary>
+    /// ★1207 腳底到地面的距離（gap，可能是負的＝已經陷進去一點）。gap ≤ maxDrop 才回傳 true。
+    /// 跟 PlayerMovement.CheckGrounded 一樣從身體中心（中央、左右腳邊）往下打射線，射線起點在平台上方，貼著平台也打得到。
+    /// </summary>
+    private bool TryGetGroundGap(float maxDrop, out float gap)
+    {
+        gap = 0f;
+        if (_bodyCollider == null)
+        {
+            Transform root = rb != null ? rb.transform : transform;
+            _bodyCollider = root.GetComponent<Collider>();
+            if (_bodyCollider == null || _bodyCollider.isTrigger)
+            {
+                _bodyCollider = null;
+                foreach (var c in root.GetComponentsInChildren<Collider>())
+                    if (!c.isTrigger) { _bodyCollider = c; break; }
+            }
+            if (_bodyCollider == null) return false;
+        }
+
+        Bounds b = _bodyCollider.bounds;
+        float ext = b.extents.y;
+        float sideX = b.extents.x * 0.75f;
+        int mask = ~0;   // 所有圖層都算地面（自己的碰撞框下面會跳過），不會因為地面放在 Ignore Raycast 圖層又退回 SweepTest 沉下去
+        Transform self = rb != null ? rb.transform : transform;
+        bool found = false;
+        float best = float.MaxValue;
+        for (int i = -1; i <= 1; i++)
+        {
+            Vector3 origin = b.center + Vector3.right * (sideX * i);
+            RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, ext + maxDrop, mask, QueryTriggerInteraction.Ignore);
+            foreach (var h in hits)
+            {
+                if (h.collider.transform.IsChildOf(self)) continue;
+                if (h.distance < best) { best = h.distance; found = true; }
+            }
+        }
+        if (!found) return false;
+        gap = best - ext;
+        return gap <= maxDrop;
+    }
+
     private IEnumerator UnpetrifySequence()
     {
         // ★1206 被狂風石化：等這陣風停了、再過 unpetrifyAfterWindDelay 秒才解除（沒有陣風系統＝照舊固定秒數）
@@ -662,7 +776,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     }
 
     /// <summary>
-    /// 解除石化 (嚴格單次觸發，並給予 unpetrifyGraceDuration 秒的移動避難緩衝期，預設 5)
+    /// 解除石化 (嚴格單次觸發，並給予 unpetrifyGraceDuration 秒的移動避難緩衝期，預設 2.5)
     /// </summary>
     public void Unpetrify()
     {
@@ -671,6 +785,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
         EnsureComponents();
         isPetrified = false;
         Debug.Log($"🔊【石化系統】石化解除！播放解除石化音效，並給予 {unpetrifyGraceDuration} 秒避難免疫期。");
+        PadRumble.Play(PadRumble.Settings.unpetrify);   // ★1207 手把震動：被風石化結束
 
         // 僅在解除石化瞬間播放一次音效
         if (unpetrifySFX != null)
@@ -679,9 +794,10 @@ public class PlayerPetrification : MonoBehaviour, IResettable
             else AudioSource.PlayClipAtPoint(unpetrifySFX, transform.position, AudioManager.ScaleSfx(sfxVolume));
         }
 
-        // 給予免疫緩衝期，讓玩家有充裕時間跑進掩體（秒數看 unpetrifyGraceDuration，預設 5）
+        // 給予免疫緩衝期，讓玩家有充裕時間跑進掩體（秒數看 unpetrifyGraceDuration，預設 2.5）
         graceTimer = unpetrifyGraceDuration;
 
+        EndPetrifyFall(false);   // ★1207 還在往下掉就解除：先把左右鎖還原
         if (rb != null)
         {
             rb.isKinematic = false;
@@ -927,6 +1043,7 @@ public class PlayerPetrification : MonoBehaviour, IResettable
     {
         StopAllCoroutines();
         EnsureComponents();
+        EndPetrifyFall(false);   // ★1207 下落協程被停掉了，剛體的左右鎖要還原
 
         isPetrified = false;
         currentPetrifyCount = 0;

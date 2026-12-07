@@ -282,6 +282,7 @@ public class WindShelter : MonoBehaviour, IResettable
         if (isPlayerInside)
         {
             WindGustSystem.UnregisterPlayerShelter();
+            PadRumble.Play(PadRumble.Settings.shelterCollapse);   // ★1207 手把震動：假掩體碎在她頭上（不受逃跑免疫秒數影響）
 
             // 3. ★碎裂跟失去保護是同一幀，中間那 0.8 秒她還在保護中、畫面上也沒有任何預兆
             //    （Destructible.Shatter() 是被呼叫的當下直接爆，沒有碎裂前的搖晃）。

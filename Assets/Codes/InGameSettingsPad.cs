@@ -42,7 +42,8 @@ public class InGameSettingsPad : MonoBehaviour
             var st = PixeLadder.EasyTransition.SceneTransitioner.Instance;
             if (st != null && st.IsTransitioning) return;
             _setting.SetActive(true);
+            PadRumble.PlayUIPad(PadRumble.Settings.uiConfirm);   // ★1207 手把震動：開設定
         }
-        else if (PadInput.MenuBackDown) _setting.SetActive(false);
+        else if (PadInput.MenuBackDown) { _setting.SetActive(false); PadRumble.PlayUIPad(PadRumble.Settings.uiBack); }   // ★1207 手把震動：關設定
     }
 }

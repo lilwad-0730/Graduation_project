@@ -131,6 +131,7 @@ public class JumpBoostZone : MonoBehaviour, IResettable
         originalJumpForce = player.jumpForce;
         player.jumpForce = originalJumpForce + additionalJumpForce;
         isBoostApplied = true;
+        PadRumble.Play(PadRumble.Settings.jumpBoost);   // ★1207 手把震動：彈跳加成生效（isBoostApplied 擋住重複，進區／吸收光絮各一次）
 
         // 生成特效並跟隨玩家
         if (boostEffectPrefab != null)

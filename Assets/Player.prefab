@@ -390,6 +390,6 @@ MonoBehaviour:
   useStoneMaterial: 1
   stoneMaterial: {fileID: 2100000, guid: aa8dfc34d8474e06b9e556d74eacf1e8, type: 2}
   respawnGraceDuration: 5
-  braceRechargeWalkSeconds: 4
+  braceRechargeWalkSeconds: 4.3
   currentPetrifyCount: 0
   isPetrified: 0

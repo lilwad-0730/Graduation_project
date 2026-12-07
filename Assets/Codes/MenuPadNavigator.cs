@@ -318,13 +318,14 @@ public sealed class MenuPadNavigator : MonoBehaviour
 
     private bool Active { get { return InputPrompt.IsPad || _kbTouched; } }
 
-    private void Sfx() { if (_main != null) _main.PlaySelectSfx(); }
+    private void Sfx() { if (_main != null) _main.PlaySelectSfx(); PadRumble.PlayUIPad(PadRumble.Settings.uiMove); }   // ★1207 手把震動：選單移動
 
     private void GoBack()
     {
         CameraFocusOnClick f = MenuPage.Current == MenuPage.Kind.Settings ? _setBackFocus : _credBackFocus;
         if (f == null) return;
         if (_main != null) _main.PlayConfirmSfx();
+        PadRumble.PlayUIPad(PadRumble.Settings.uiBack);   // ★1207 手把震動：返回
         f.Focus();
     }
 
@@ -394,6 +395,7 @@ public sealed class MenuPadNavigator : MonoBehaviour
             if (dx != 0 && cur.slider != null)
             {
                 cur.slider.SetFromPad(Mathf.Clamp01(cur.slider.Value + dx * 0.05f));
+                PadRumble.PlayUIPad(PadRumble.Settings.uiSliderTick);   // ★1207 手把震動：滑桿每一格
                 return;
             }
             Vector2 dir = dx != 0 ? new Vector2(dx, 0f) : new Vector2(0f, dy);
@@ -421,7 +423,7 @@ public sealed class MenuPadNavigator : MonoBehaviour
             DisplaySettingsOption o = _content[_idx].option;
             if (o == null) return;
             DisplaySettingsController c = o.GetComponentInParent<DisplaySettingsController>();
-            if (c != null) { c.SelectOption(o); if (_main != null) _main.PlayConfirmSfx(); }
+            if (c != null) { c.SelectOption(o); if (_main != null) _main.PlayConfirmSfx(); PadRumble.PlayUIPad(PadRumble.Settings.uiConfirm); }   // ★1207 手把震動：確定
         }
     }
 

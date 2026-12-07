@@ -169,6 +169,7 @@ public class SkyDiveTeleportTrigger : MonoBehaviour
             {
                 if (CliffSceneLoader.IsBusy) return;
                 _sharedTeleportStartTime = Time.unscaledTime;
+                PadRumble.Play(PadRumble.Settings.skyDiveStart);   // ★1207 手把震動：跳下雲端開始墜落（CliffSceneLoader.IsBusy 擋住重複）
                 Debug.Log($"☁️【SkyDiveTeleportTrigger】'{name}' 偵測到主角跳崖，白霧 → 換場景 [{loadSceneName}]");
                 CliffSceneLoader.Begin(loadSceneName, transitionColor, fadeOutDuration, arrivalHoldSeconds, fadeInDuration, arrivalCardId, transitionSFX, sfxVolume);
                 return;
@@ -178,6 +179,7 @@ public class SkyDiveTeleportTrigger : MonoBehaviour
             if (targetDropPoint != null)
             {
                 _sharedTeleportStartTime = Time.unscaledTime;
+                if (!keepControlledFall) PadRumble.Play(PadRumble.Settings.skyDiveStart);   // ★1207 手把震動：跳下去那一下（接力型是墜落途中的傳送，不重複震）
                 Debug.Log($"☁️【SkyDiveTeleportTrigger】偵測到主角 '{hitObj.name}' 進入跳崖觸發區！開始極速白霧轉場至 '{targetDropPoint.name}'！");
                 StartCoroutine(SkyDiveTeleportRoutine(pm));
             }

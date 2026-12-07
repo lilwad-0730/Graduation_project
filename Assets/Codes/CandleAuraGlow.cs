@@ -194,6 +194,7 @@ public class CandleAuraGlow : MonoBehaviour, IResettable
             _lightTimer = _lightDuration;
             LightingReleaseAt = Time.time;
             if (_player != null) _player.EndCandleLightAnim(true);
+            PadRumble.Play(PadRumble.Settings.candleLit);   // ★1207 手把震動：燭火點燃完成（_isLighting 擋住，一次點燃只震一下）
             PlayFadeInAnimation();
             if (LightingCompleted != null) LightingCompleted(this);
         }

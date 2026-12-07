@@ -260,6 +260,7 @@ public class MonsterGlassBreaker : MonoBehaviour, IResettable
     /// <summary>使用 mirror wall_001 的 Destructible 設定製作實體玻璃碎片。</summary>
     private void BreakTarget(GlassTarget t)
     {
+        PadRumble.Play(PadRumble.Settings.monsterGlassBreak);   // ★1207 手把震動：怪物撞碎玻璃（呼叫端用 t.broken 擋住，每片只一次）
         Shatter(t.tr);
     }
 

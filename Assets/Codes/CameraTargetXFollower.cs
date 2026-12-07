@@ -178,6 +178,10 @@ public class CameraTargetXFollower : MonoBehaviour
     private float _ruinMaxY = float.MaxValue;
     private float _desertMinX = float.MinValue;
     private float _desertMaxX = float.MaxValue;
+    // ★1207 荒原背景掛 ParallaxBackground（0.35），會跟著鏡頭左右移動；上面兩個數字只是「計算當下」的照片。
+    //   重生時鏡頭從很遠的地方跳回來、背景還沒跟上就算，邊界會整排歪掉（實測 [-209 ~ 153.4]，正常約 [-17 ~ 346]），
+    //   之後光球從 waypoints_3（x≈150）飛往 x≈270 時鏡頭卡在 x≈120。所以另外記住「最左／最右是哪張圖」，夾邊界時每幀即時讀。
+    private Component _desertLeftBg, _desertRightBg;
     private float _desertMinY = float.MinValue;
     private float _desertMaxY = float.MaxValue;
 
@@ -499,6 +503,7 @@ public class CameraTargetXFollower : MonoBehaviour
         float sMinY = float.MaxValue, sMaxY = float.MinValue;
         float rMinY = float.MaxValue, rMaxY = float.MinValue;
         float dMinY = float.MaxValue, dMaxY = float.MinValue;
+        Component dLeft = null, dRight = null;
 
         _fallingBoundsList.Clear();
 
@@ -525,8 +530,8 @@ public class CameraTargetXFollower : MonoBehaviour
 
                 if (isDesertScene)
                 {
-                    dMinX = Mathf.Min(dMinX, b.min.x);
-                    dMaxX = Mathf.Max(dMaxX, b.max.x);
+                    if (b.min.x < dMinX) { dMinX = b.min.x; dLeft = sr; }
+                    if (b.max.x > dMaxX) { dMaxX = b.max.x; dRight = sr; }
                     dMinY = Mathf.Min(dMinY, b.min.y);
                     dMaxY = Mathf.Max(dMaxY, b.max.y);
                 }
@@ -577,8 +582,8 @@ public class CameraTargetXFollower : MonoBehaviour
 
                 if (isDesertScene)
                 {
-                    dMinX = Mathf.Min(dMinX, b.min.x);
-                    dMaxX = Mathf.Max(dMaxX, b.max.x);
+                    if (b.min.x < dMinX) { dMinX = b.min.x; dLeft = c; }
+                    if (b.max.x > dMaxX) { dMaxX = b.max.x; dRight = c; }
                     dMinY = Mathf.Min(dMinY, b.min.y);
                     dMaxY = Mathf.Max(dMaxY, b.max.y);
                 }
@@ -612,7 +617,7 @@ public class CameraTargetXFollower : MonoBehaviour
         if (uMinX < uMaxX) { _upperMinX = uMinX; _upperMaxX = uMaxX; }
         if (sMinX < sMaxX) { _skyMinX = sMinX; _skyMaxX = sMaxX; }
         if (rMinX < rMaxX) { _ruinMinX = rMinX; _ruinMaxX = rMaxX; }
-        if (dMinX < dMaxX) { _desertMinX = dMinX; _desertMaxX = dMaxX; }
+        if (dMinX < dMaxX) { _desertMinX = dMinX; _desertMaxX = dMaxX; _desertLeftBg = dLeft; _desertRightBg = dRight; }
         if (uMinY < uMaxY) { _upperMinY = uMinY; _upperMaxY = uMaxY; }
         if (sMinY < sMaxY) { _skyMinY = sMinY; _skyMaxY = sMaxY; }
         if (rMinY < rMaxY) { _ruinMinY = rMinY; _ruinMaxY = rMaxY; }
@@ -1224,6 +1229,16 @@ public class CameraTargetXFollower : MonoBehaviour
         return (b != null && b.IsValid) ? b : null;
     }
 
+    /// <summary>★1207 讀背景圖（SpriteRenderer 或 Collider）現在的左右邊界；物件不見或被關掉回傳 false。</summary>
+    private static bool TryGetLiveBoundsX(Component c, out float minX, out float maxX)
+    {
+        minX = maxX = 0f;
+        if (c == null) return false;
+        if (c is Renderer r && r.enabled && r.gameObject.activeInHierarchy) { minX = r.bounds.min.x; maxX = r.bounds.max.x; return true; }
+        if (c is Collider col && col.enabled && col.gameObject.activeInHierarchy) { minX = col.bounds.min.x; maxX = col.bounds.max.x; return true; }
+        return false;
+    }
+
     private float GetClampedX(float rawX, float orthoSize, float playerY)
     {
         if (!enableHorizontalBoundaryClamp) return rawX;
@@ -1246,6 +1261,9 @@ public class CameraTargetXFollower : MonoBehaviour
         {
             minBoundX = _desertMinX;
             maxBoundX = _desertMaxX;
+            // ★1207 即時讀最左／最右那張背景（跟著視差移動），不用計算當下的舊數字
+            if (TryGetLiveBoundsX(_desertLeftBg, out float liveMin, out _)) minBoundX = liveMin;
+            if (TryGetLiveBoundsX(_desertRightBg, out _, out float liveMax)) maxBoundX = liveMax;
         }
         else
         {

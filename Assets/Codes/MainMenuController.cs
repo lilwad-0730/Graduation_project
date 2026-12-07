@@ -356,6 +356,7 @@ public class MainMenuController : MonoBehaviour
         int next = _kbIndex < 0 ? (delta > 0 ? 0 : _items.Count - 1) : (_kbIndex + delta + _items.Count) % _items.Count;
         SetKeyboardSelection(next);
         PlaySfx(selectSfx, 0.5f);
+        PadRumble.PlayUIPad(PadRumble.Settings.uiMove);   // ★1207 手把震動：首頁游標移動
     }
 
     private void SetKeyboardSelection(int index)
@@ -382,6 +383,7 @@ public class MainMenuController : MonoBehaviour
     {
         if (_kbIndex < 0 || _kbIndex >= _items.Count) return;
         PlaySfx(confirmSfx, 0.8f);
+        PadRumble.PlayUIPad(PadRumble.Settings.uiConfirm);   // ★1207 手把震動：首頁確定
         _items[_kbIndex].activate?.Invoke();
     }
 
