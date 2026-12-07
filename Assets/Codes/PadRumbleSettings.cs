@@ -164,6 +164,14 @@ public class PadRumbleSettings : ScriptableObject
     public RumblePreset barrierRockClear = new RumblePreset(0.60f, 0.10f, 0.80f, true);
     [Range(0f, 1f), Tooltip("持續：背景巨大生物經過時的深沉低鳴（低頻）")]
     public float shadowCreatureLow = 0.15f;
+    [Tooltip("★1207 她跟巨獸黑影（畫面上的輪廓）距離多近才開始震（米）。邊緣從 0 開始、越近越強，疊在黑影上最強")]
+    public float shadowCreatureRumbleDistance = 1f;
+    [Tooltip("★1207 水下撞到石頭：極小的一下（只有撞到石頭側面或頭頂撞到；落在石頭上不算）")]
+    public RumblePreset underwaterRockBump = new RumblePreset(0.10f, 0.06f, 0.07f, true);
+    [Tooltip("★1207 撞石頭時往石頭方向的速度至少多少（米／秒）才震，輕輕貼著游不算")]
+    public float underwaterRockBumpMinSpeed = 1.2f;
+    [Tooltip("★1207 撞石頭震動的冷卻（秒），擠在岩縫裡不會一直震")]
+    public float underwaterRockBumpCooldown = 0.4f;
 
     [Header("玻璃館")]
     [Tooltip("玻璃出現裂痕：細尖的一下")]

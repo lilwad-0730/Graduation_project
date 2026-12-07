@@ -3808,6 +3808,45 @@ public class PlayerMovement : MonoBehaviour
     {
         CheckPushingCollision(collision);
         CacheGroundContact(collision);
+        CheckUnderwaterRockBump(collision);   // ★1207
+    }
+
+    // ★1207 手把震動：水下撞到石頭＝極小的一下。
+    //   石頭＝名字裡有 rock／stone 的實心碰撞體（水下場景的 SM_Rocks_xx、RockN、SMRockN…），擋路巨石（有自己的演出震動）不算。
+    //   只算撞到側面或頭頂撞到（接觸面朝上＝落在石頭上不算，水下本來就不放落地震動），往石頭方向的速度要夠、有冷卻。
+    private float _rockBumpReadyAt;
+    private void CheckUnderwaterRockBump(Collision c)
+    {
+        if (!isUnderwater || c == null || c.contactCount == 0 || Time.time < _rockBumpReadyAt) return;
+        if (PlayerRespawnSystem.IsAnyRespawning || isCutsceneFrozen) return;
+        Collider col = c.collider;
+        if (col == null || col.isTrigger || !IsRockCollider(col)) return;
+
+        PadRumbleSettings cfg = PadRumble.Settings;
+        float best = 0f;
+        for (int i = 0; i < c.contactCount; i++)
+        {
+            Vector3 n = c.GetContact(i).normal;   // 從石頭指向她
+            if (n.y > 0.7f) continue;             // 落在石頭上
+            float into = Mathf.Abs(Vector3.Dot(c.relativeVelocity, n));
+            if (into > best) best = into;
+        }
+        if (best < cfg.underwaterRockBumpMinSpeed) return;
+        _rockBumpReadyAt = Time.time + cfg.underwaterRockBumpCooldown;
+        PadRumble.Play(cfg.underwaterRockBump);
+        if (PadRumble.DebugLog) Debug.Log($"【震動】水下撞到石頭 {col.name} 速度 {best:F1}");
+    }
+
+    private static bool IsRockCollider(Collider col)
+    {
+        if (col.GetComponentInParent<QuestClearBarrierRock>() != null) return false;
+        Transform t = col.transform;
+        for (int i = 0; i < 3 && t != null; i++, t = t.parent)
+        {
+            string n = t.name.ToLowerInvariant();
+            if (n.Contains("rock") || n.Contains("stone")) return true;
+        }
+        return false;
     }
 
     private void OnCollisionStay(Collision collision)

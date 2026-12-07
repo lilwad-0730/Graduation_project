@@ -45,8 +45,13 @@ public class UnderwaterNurseryItem : MonoBehaviour, IResettable
     private bool hasPlayedProximity = false;
     private bool isCollected = false;
 
+    /// <summary>★1207 已經撿起（UnderwaterItemLook 撿起後就停止漂浮、光紋）。</summary>
+    public bool IsCollected => isCollected;
+
     private void Awake()
     {
+        // ★1207 水下融入效果（水色染色、柔光、漂浮、光紋）：要在下面記下原本顏色之前加上，撿起淡出與重生還原才會用染過色的顏色
+        if (GetComponent<UnderwaterItemLook>() == null) gameObject.AddComponent<UnderwaterItemLook>();
         EnsureAudioSource();
         originalPosition = transform.position;
         originalScale = transform.localScale != Vector3.zero ? transform.localScale : Vector3.one;

@@ -221,16 +221,17 @@ public class BackgroundShadowCreature : MonoBehaviour
         UpdateRumble();   // ★1207
     }
 
-    // ★1207 手把震動（持續）：巨獸游經主角附近時的深沉低鳴，只有低頻；hearDistance 內越近越強（平滑），離開就清掉。每隻巨獸用自己的 key。
+    // ★1207 手把震動（持續）：巨獸黑影的深沉低鳴，只有低頻。每隻巨獸用自己的 key。
+    //   M 12/7：改成她跟「黑影本身」（畫面上看到的輪廓，不是巨獸中心點）的距離在 shadowCreatureRumbleDistance（預設 1 米）內才震：
+    //   邊緣 1 米處從 0 開始、越近越強，疊在黑影上＝最強；離開就清掉。聽覺（hearDistance）不受影響，照舊。
     private string _rumbleKey;
     private bool _rumbling;
     private void UpdateRumble()
     {
         if (_playerTransform == null) return;
-        float dist = Vector2.Distance(
-            new Vector2(transform.position.x, transform.position.y),
-            new Vector2(_playerTransform.position.x, _playerTransform.position.y));
-        float near = 1f - Mathf.Clamp01(dist / Mathf.Max(1f, hearDistance));
+        float range = Mathf.Max(0.05f, PadRumble.Settings.shadowCreatureRumbleDistance);
+        float dist = SilhouetteDistanceXY(new Vector2(_playerTransform.position.x, _playerTransform.position.y), range);
+        float near = 1f - Mathf.Clamp01(dist / range);
         if (near > 0.01f)
         {
             if (_rumbleKey == null) _rumbleKey = "shadowCreature" + GetInstanceID();
@@ -238,6 +239,69 @@ public class BackgroundShadowCreature : MonoBehaviour
             _rumbling = true;
         }
         else StopRumble();
+    }
+
+    /// <summary>
+    /// ★1207 她（畫面上的 x、y）到黑影輪廓的距離；疊在黑影上＝0。比 maxCare 還遠就直接回傳很大的數（先用包圍盒粗篩）。
+    /// 程式生成的鰻魚剪影：逐個三角形投影到畫面上量（擺尾也算進去）；換成自己的模型：用模型的包圍盒。
+    /// </summary>
+    private float SilhouetteDistanceXY(Vector2 p, float maxCare)
+    {
+        Renderer[] rs = _silRenderers != null ? _silRenderers : (_silRenderers = GetComponentsInChildren<Renderer>(true));
+        bool any = false;
+        Bounds all = default;
+        for (int i = 0; i < rs.Length; i++)
+        {
+            if (rs[i] == null || !rs[i].enabled || !rs[i].gameObject.activeInHierarchy) continue;
+            if (!any) { all = rs[i].bounds; any = true; } else all.Encapsulate(rs[i].bounds);
+        }
+        if (!any) return float.MaxValue;
+        float boxDist = RectDistance(all, p);
+        if (boxDist > maxCare) return float.MaxValue;
+        if (_eelMeshFilter == null || _eelBaseVerts == null) return boxDist;
+
+        Vector3[] lv = _eelWorkReady ? _eelWorkVerts : _eelBaseVerts;
+        if (_eelWorldXY == null || _eelWorldXY.Length != lv.Length) _eelWorldXY = new Vector2[lv.Length];
+        Matrix4x4 m = _eelMeshFilter.transform.localToWorldMatrix;
+        for (int i = 0; i < lv.Length; i++) { Vector3 w = m.MultiplyPoint3x4(lv[i]); _eelWorldXY[i] = new Vector2(w.x, w.y); }
+        int[] tris = _eelTris != null ? _eelTris : (_eelTris = _eelMeshFilter.sharedMesh.triangles);
+        float best = float.MaxValue;
+        for (int i = 0; i + 2 < tris.Length; i += 3)
+        {
+            float d = PointTriangleDistance(p, _eelWorldXY[tris[i]], _eelWorldXY[tris[i + 1]], _eelWorldXY[tris[i + 2]]);
+            if (d < best) { best = d; if (best <= 0f) break; }
+        }
+        return best;
+    }
+
+    private Renderer[] _silRenderers;
+    private Vector2[] _eelWorldXY;
+    private int[] _eelTris;
+    private bool _eelWorkReady;
+
+    private static float RectDistance(Bounds b, Vector2 p)
+    {
+        float dx = Mathf.Max(b.min.x - p.x, 0f, p.x - b.max.x);
+        float dy = Mathf.Max(b.min.y - p.y, 0f, p.y - b.max.y);
+        return Mathf.Sqrt(dx * dx + dy * dy);
+    }
+
+    private static float PointTriangleDistance(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+    {
+        float d1 = Cross(b - a, p - a), d2 = Cross(c - b, p - b), d3 = Cross(a - c, p - c);
+        bool hasNeg = d1 < 0f || d2 < 0f || d3 < 0f, hasPos = d1 > 0f || d2 > 0f || d3 > 0f;
+        if (!(hasNeg && hasPos)) return 0f;   // 在三角形裡（兩種繞向都算）
+        return Mathf.Min(SegDistance(p, a, b), Mathf.Min(SegDistance(p, b, c), SegDistance(p, c, a)));
+    }
+
+    private static float Cross(Vector2 u, Vector2 v) { return u.x * v.y - u.y * v.x; }
+
+    private static float SegDistance(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float len2 = ab.sqrMagnitude;
+        float t = len2 > 1e-8f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2) : 0f;
+        return Vector2.Distance(p, a + ab * t);
     }
 
     private void StopRumble()
@@ -516,6 +580,7 @@ public class BackgroundShadowCreature : MonoBehaviour
 
         Mesh m = _eelMeshFilter.sharedMesh;
         m.vertices = _eelWorkVerts;
+        _eelWorkReady = true;   // ★1207 震動量距離用擺尾後的頂點
     }
 
     // ──────────────────────────────────────────────────────────────────────────
