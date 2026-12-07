@@ -29,6 +29,13 @@ public class CandleCollectible : MonoBehaviour, IResettable
     public AudioClip collectSFX;
     [Range(0f, 1f)] public float sfxVolume = 0.9f;
 
+    [Header("★1207 打到書頭怪後碎掉")]
+    [Tooltip("燭火攻擊書頭怪生效後，燭台照玻璃平台的碎法碎掉（見 CandleShatter）。重生時照原本規則復原")]
+    public bool shatterOnMonsterHit = true;
+    [Tooltip("碎掉前先抖幾秒（玻璃平台是 2 秒；這裡只要讓攻擊的光先看得到）")]
+    public float shatterShakeSeconds = 0.25f;
+    private GameObject _shatterClone;
+
     [Header("【狀態觀察 (勿手動修改)】")]
     public bool isCollected = false;
 
@@ -197,6 +204,24 @@ public class CandleCollectible : MonoBehaviour, IResettable
             }
         }
 
+        // ★1207 燭台碎掉：原地放替身照玻璃平台碎法碎開，燭台本體（燭台圖、火光、粒子）整個藏起來，重生時 ResetToInitialState 照舊打開
+        if (shatterOnMonsterHit)
+        {
+            if (_shatterClone != null) Destroy(_shatterClone);
+            _shatterClone = CandleShatter.Play(this, shatterShakeSeconds);
+            if (_shatterClone != null)
+            {
+                RefreshVisualComponents();
+                foreach (var renderer in _renderers)
+                    if (renderer != null) renderer.enabled = false;
+                foreach (var l in _lights)
+                    if (l != null) l.enabled = false;
+                foreach (var ps in _particles)
+                    if (ps != null) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                Debug.Log($"【燭台碎裂】{gameObject.name} 打到書頭怪後碎掉（照玻璃平台碎法）");
+            }
+        }
+
         return true;
     }
 
@@ -315,6 +340,8 @@ public class CandleCollectible : MonoBehaviour, IResettable
         }
 
         if (!isCollected && !missed) return; // 沒被收集、也沒漏掉，不需要重置
+
+        if (_shatterClone != null) { Destroy(_shatterClone); _shatterClone = null; }   // ★1207 碎裂替身還在就先清掉
 
         StopAllCoroutines();
         isCollected = false;

@@ -498,6 +498,16 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
     public bool walkWhileOnScreen = true;
     [Tooltip("★1207 在鏡頭內的一般行走速度（公尺/秒）。M 12/7 定 5.2（她走路 6）")]
     public float onScreenWalkSpeed = 5.2f;
+    [Tooltip("★1207 盡量把書頭怪留在鏡頭內：身體中心要在畫面邊緣往內 keepInViewInset 以內；快被甩出去就跟著鏡頭的速度走，已經出了畫面就追進來（最快 candleRushSpeed）。她點燭火、撲擊、被震退、最後衝刺時不管")]
+    public bool keepInView = true;
+    [Tooltip("★1207 身體中心至少要在畫面內多深（畫面寬的比例，0.12＝離畫面邊緣 12% 寬）")]
+    [Range(0f, 0.45f)] public float keepInViewInset = 0.12f;
+    [Tooltip("★1207 離「該在的位置」每差 1 公尺，多追多快（公尺/秒）。越大越緊貼")]
+    public float keepInViewGain = 1.2f;
+    [Tooltip("★1207 「留在鏡頭內」的追趕最多追到離她多遠就停（公尺，算在揮爪距離 attackTriggerDistance 之外）：只負責讓她看得到牠，不負責抓她；抓人照原本的節奏（她停著、漏點燭火、撲擊）")]
+    public float keepInViewSafeMargin = 5f;
+    [Tooltip("★1207 「留在鏡頭內」追趕時的加速度（公尺/秒²）：比衝回鏡頭溫和，看起來是緊跟，不是突然暴衝")]
+    public float keepInViewAccel = 7f;
     [Tooltip("★1207 被燭火打退後：震退一結束就加速衝回鏡頭內（壓迫感），衝進畫面才降回行走速度")]
     public bool rushBackAfterCandleHit = true;
     [Tooltip("★1207 衝回鏡頭的速度（公尺/秒）")]
@@ -3915,18 +3925,40 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         bool onScreen = walkWhileOnScreen && !rushing && MonsterOnScreen();
         if (onScreen) desired = Mathf.Min(desired, walkCap);
         if (rushing) desired = Mathf.Max(desired, candleRushSpeed);
+        // ★1207 盡量留在鏡頭內：身體中心比「畫面邊緣往內 keepInViewInset」還外面，就至少跟著鏡頭的速度走，再依差多遠追回來
+        //   （她走 6、行走上限 5.2：不這樣做她一直往前走就會把牠甩出畫面）。她點燭火時不管，不然會打亂點燭火的緩衝速度
+        bool holding = false;
+        if (keepInView && !busy && !rushing && side != 0f && MonsterViewGap(side, out float gapM))
+        {
+            float camV = 0f;
+            if (_mainCam != null)
+            {
+                float cx = _mainCam.transform.position.x;
+                if (!float.IsNaN(_camPrevX)) camV = (cx - _camPrevX) / dt * side;   // 鏡頭往「遠離牠」的方向移動多快
+                _camPrevX = cx;
+            }
+            _camAwaySmooth = Mathf.Lerp(_camAwaySmooth, Mathf.Clamp(camV, 0f, 15f), 1f - Mathf.Exp(-8f * dt));
+            // 安全距離：離她已經在「揮爪距離＋keepInViewSafeMargin」以內就不再為了留在畫面裡追（不會因為這條被抓）
+            if (gapM > 0f && lag > attackTriggerDistance + Mathf.Max(0f, keepInViewSafeMargin))
+            {
+                float hold = _camAwaySmooth + Mathf.Max(0f, keepInViewGain) * gapM;
+                if (hold > desired) { desired = Mathf.Min(hold, Mathf.Max(candleRushSpeed, walkCap)); holding = true; }
+            }
+        }
+        else _camPrevX = float.NaN;
         if (!busy) _approachSpeed = -1f;
         if (_dirSpeed < 0f) _dirSpeed = desired;
         float dirAcc = Mathf.Max(0.1f, directorAccel);
         if (onScreen && _dirSpeed > walkCap) dirAcc = Mathf.Max(dirAcc, onScreenBrake);
         if (rushing) dirAcc = Mathf.Max(dirAcc, candleRushAccel);
+        else if (holding && desired > _dirSpeed) dirAcc = Mathf.Max(dirAcc, keepInViewAccel);
         if (busy && useCandleGrace && !_finaleDash && desired < _dirSpeed) dirAcc = Mathf.Max(dirAcc, candleGraceBrake);   // ★1125b 開始點燭火降到逼近速度要快一點，不然減速那一秒就多走好幾公尺
         _dirSpeed = Mathf.MoveTowards(_dirSpeed, desired, dirAcc * dt);
 
         if (!_isHitShrinking)
             PlayAnimationByName(_dirSpeed > Mathf.Max(0.01f, chaseSpeed) * 1.05f ? runAnimationName : walkAnimationName);
 
-        DebugLag = lag; DebugSpeed = _dirSpeed; DebugPace = rushing ? "衝回鏡頭" : onScreen && desired >= walkCap - 0.01f ? "鏡頭內步行" : busy ? "點燭" : (stall > 0f ? "她停著" : (Relief01 > 0f ? "喘息" : (Surge01 > 0f ? "漏點逼近" : "導演")));
+        DebugLag = lag; DebugSpeed = _dirSpeed; DebugPace = rushing ? "衝回鏡頭" : holding ? "留在鏡頭內" : onScreen && desired >= walkCap - 0.01f ? "鏡頭內步行" : busy ? "點燭" : (stall > 0f ? "她停著" : (Relief01 > 0f ? "喘息" : (Surge01 > 0f ? "漏點逼近" : "導演")));
         if ((Application.isEditor || TesterMode.Enabled) && Time.time >= _nextDirectorLog)
         {
             _nextDirectorLog = Time.time + 2f;
@@ -3936,6 +3968,39 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
 
         if (lag <= attackTriggerDistance) return;   // 進到揮爪距離：Update 的 CheckCatch 出爪
         SetMonsterX(Mathf.MoveTowards(mx, px, _dirSpeed * dt));
+    }
+
+    private float _camPrevX = float.NaN, _camAwaySmooth;   // ★1207 鏡頭往遠離怪物方向的速度（平滑過）
+
+    /// <summary>★1207 書頭怪身體中心離「畫面邊緣往內 keepInViewInset」還差幾公尺（正值＝太外面、要追；負值＝已經夠裡面）。
+    /// side：她在牠的哪一邊（+1＝她在右邊，牠從畫面左邊進來）。</summary>
+    private bool MonsterViewGap(float side, out float gapM)
+    {
+        gapM = 0f;
+        if (_mainCam == null) _mainCam = Camera.main;
+        if (_mainCam == null) return false;
+        Vector3 c = transform.position;
+        bool any = false;
+        float minX = c.x, maxX = c.x;
+        if (_renderers != null)
+        {
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                Renderer r = _renderers[i];
+                if (!(r is SkinnedMeshRenderer) || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                Bounds b = r.bounds;
+                if (!any) { minX = b.min.x; maxX = b.max.x; c = b.center; any = true; }
+                else { minX = Mathf.Min(minX, b.min.x); maxX = Mathf.Max(maxX, b.max.x); }
+            }
+        }
+        float midX = (minX + maxX) * 0.5f;
+        Vector3 vp = _mainCam.WorldToViewportPoint(new Vector3(midX, c.y, c.z));
+        if (vp.z <= 0f) return false;
+        float w = Mathf.Abs(_mainCam.ViewportToWorldPoint(new Vector3(1f, 0.5f, vp.z)).x - _mainCam.ViewportToWorldPoint(new Vector3(0f, 0.5f, vp.z)).x);
+        if (w < 0.01f) return false;
+        float depth = side > 0f ? vp.x : 1f - vp.x;   // 從牠進來的那一側算，中心進到畫面多深（比例）
+        gapM = (keepInViewInset - depth) * w;
+        return true;
     }
 
     /// <summary>★1207 書頭怪的身體（任何一部分）有沒有在主鏡頭畫面內（只看左右）。身體網格看不到（淡出、關掉）時用怪物原點。</summary>
