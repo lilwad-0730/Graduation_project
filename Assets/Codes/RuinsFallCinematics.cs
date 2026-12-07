@@ -264,6 +264,7 @@ public class RuinsFallCinematics : MonoBehaviour
         _voiceEndTime = Time.time + len;
         _nextLineTime = Time.time + len + Mathf.Max(0f, lineGap);
         if (_nextLine >= lines.Length) _narrationDone = true;
+        if (PadRumble.DebugLog) Debug.Log($"【手把震動】t={Time.time:F2} 旁白第 {_nextLine} 句開始，長 {len:F1} 秒（講到 t={_voiceEndTime:F2}）");   // ★1207 診斷：對照震動
     }
 
     private void OnDisable()

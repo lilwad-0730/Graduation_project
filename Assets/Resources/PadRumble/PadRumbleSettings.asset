@@ -125,12 +125,20 @@ MonoBehaviour:
     fade: 1
   crateDragLow: 0.06
   crateDragHigh: 0.12
-  skyFallMaxLow: 0.18
-  skyFallMaxHigh: 0.1
+  skyFallMaxLow: 0.08
+  skyFallMaxHigh: 0.05
+  skyFallNarrationScale: 0.4
+  skyFallWaveAmount: 0.6
+  skyFallWavePeriod: 1.4
+  ruinsHeavyLandingHit:
+    low: 1
+    high: 1
+    seconds: 0.1
+    fade: 0
   ruinsHeavyLanding:
     low: 1
-    high: 0.5
-    seconds: 0.45
+    high: 0.3
+    seconds: 0.8
     fade: 1
   wolfBite:
     low: 0.5
@@ -222,14 +230,29 @@ MonoBehaviour:
   mirrorAbsorb:
     low: 0.4
     high: 0.3
-    seconds: 1.5
+    seconds: 0.5
     fade: 1
   monsterGlassBreak:
     low: 0.7
     high: 0.8
     seconds: 0.3
     fade: 1
-  monsterDreadMaxLow: 0.35
+  heartbeatLub:
+    low: 0.45
+    high: 0.05
+    seconds: 0.1
+    fade: 1
+  heartbeatDub:
+    low: 0.25
+    high: 0
+    seconds: 0.08
+    fade: 1
+  heartbeatDubDelay: 0.16
+  heartbeatFarDistance: 30
+  heartbeatNearDistance: 4
+  heartbeatSlowBpm: 60
+  heartbeatFastBpm: 150
+  heartbeatFarStrength: 0.7
   glassFinale:
     low: 0.4
     high: 0.2

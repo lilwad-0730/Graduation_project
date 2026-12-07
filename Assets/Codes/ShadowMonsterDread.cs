@@ -163,11 +163,17 @@ public class ShadowMonsterDread : MonoBehaviour
         _inited = true;
     }
 
-    private bool _dreadRumbling;   // ★1207 手把震動（持續）有沒有開著
+    // ★1207 手把震動：書頭怪心跳。出現（離開 Dormant）後到死亡（Vanishing）前一直跳，離她越近跳越快。
+    //   不看怪物看不看得見（它淡出時心跳也照跳），也不受 Enabled（視覺效果開關）影響
+    private float _hbNext = -1f;      // 下一個「咚」還要幾秒（<0＝還沒開始）
+    private float _hbDub = -1f;       // 「噠」還要幾秒（<0＝沒有排）
+    private float _hbClose;           // 平滑過的接近程度 0（遠）～1（近）
+    private bool _hbExclusive;        // 這個元件有沒有把 PadRumble 切到獨佔模式
 
     private void OnDisable()
     {
-        if (_dreadRumbling) { PadRumble.ClearContinuous("monsterDread"); _dreadRumbling = false; }   // ★1207
+        _hbNext = -1f; _hbDub = -1f;   // ★1207 心跳重來
+        if (_hbExclusive) { _hbExclusive = false; PadRumble.ExclusiveMode = false; }
         if (_root != null) _root.SetActive(false);
         if (_ov != null) _ov.enabled = false;
         RestoreHidden();
@@ -181,7 +187,7 @@ public class ShadowMonsterDread : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_dreadRumbling) { PadRumble.ClearContinuous("monsterDread"); _dreadRumbling = false; }   // ★1207
+        if (_hbExclusive) { _hbExclusive = false; PadRumble.ExclusiveMode = false; }   // ★1207
         if (_root != null) Destroy(_root);
         if (_ov != null) Destroy(_ov.gameObject);
         for (int i = 0; i < _ghosts.Count; i++) if (_ghosts[i].go != null) Destroy(_ghosts[i].go);
@@ -337,9 +343,14 @@ public class ShadowMonsterDread : MonoBehaviour
     private void LateUpdate()
     {
         if (!_inited) return;
+        if (_pm == null && Time.unscaledTime >= _nextPmLookup)
+        {
+            _pm = Object.FindAnyObjectByType<PlayerMovement>();
+            _nextPmLookup = Time.unscaledTime + 1f;
+        }
+        UpdateHeartbeat(Time.deltaTime);   // ★1207
         if (!Enabled)
         {
-            if (_dreadRumbling) { PadRumble.ClearContinuous("monsterDread"); _dreadRumbling = false; }   // ★1207
             if (_root != null && _root.activeSelf) _root.SetActive(false);
             if (_ov != null) _ov.enabled = false;
             if (_hidden.Count > 0) RestoreHidden();
@@ -356,26 +367,8 @@ public class ShadowMonsterDread : MonoBehaviour
         // 材質本身是半透明的話，完全現身時 BodyAlpha 也不到 1；線團要以「完全現身＝全黑」為準
         float alpha = visible ? Mathf.Clamp01(BodyAlpha() / _refAlpha) : 0f;
 
-        if (_pm == null && Time.unscaledTime >= _nextPmLookup)
-        {
-            _pm = Object.FindAnyObjectByType<PlayerMovement>();
-            _nextPmLookup = Time.unscaledTime + 1f;
-        }
-
         float dread = ComputeDread(visible);
         _dread = Mathf.MoveTowards(_dread, dread, dt * 0.9f);
-
-        // ★1207 手把震動（持續）：影子怪物逼近，越近越強，只有低頻（像心跳壓迫）。吃的是上面已經算好、平滑過的 _dread；降到 0 就清掉
-        if (_dread > 0.01f && !PlayerRespawnSystem.IsAnyRespawning)
-        {
-            PadRumble.SetContinuous("monsterDread", PadRumble.Settings.monsterDreadMaxLow * _dread, 0f);
-            _dreadRumbling = true;
-        }
-        else if (_dreadRumbling)
-        {
-            PadRumble.ClearContinuous("monsterDread");
-            _dreadRumbling = false;
-        }
 
         if (twitching && visible && _head != null) UpdateTwitch(dt, _dread);
 
@@ -407,6 +400,45 @@ public class ShadowMonsterDread : MonoBehaviour
         if (_mpb.HasColor(ID_BaseColor)) return Mathf.Clamp01(_mpb.GetColor(ID_BaseColor).a);
         if (_mpb.HasColor(ID_Color)) return Mathf.Clamp01(_mpb.GetColor(ID_Color).a);
         return 1f;
+    }
+
+    /// <summary>★1207 書頭怪心跳：「咚—噠」一拍，間隔由距離決定（遠 60 下／分 → 近 150 下／分，設定在 PadRumbleSettings）。
+    /// 每一拍開始時才決定下一拍的長度，所以快慢是一拍一拍自然變化，不會中途跳拍。</summary>
+    private void UpdateHeartbeat(float dt)
+    {
+        var st = _ctrl != null ? _ctrl.currentState : ShadowMonsterController.MonsterState.Dormant;
+        bool present = _ctrl != null
+                       && st != ShadowMonsterController.MonsterState.Dormant
+                       && st != ShadowMonsterController.MonsterState.Vanishing;
+        // ★1207 牠在場的整段（含她死掉重生的黑屏）只留心跳：其他震動全部關掉
+        if (present != _hbExclusive) { _hbExclusive = present; PadRumble.ExclusiveMode = present; }
+        bool active = present && _pm != null && !PlayerRespawnSystem.IsAnyRespawning;
+        if (!active) { _hbNext = -1f; _hbDub = -1f; return; }
+        if (dt <= 0f) return;   // 暫停
+
+        PadRumbleSettings rs = PadRumble.Settings;
+        // 距離：她到怪物身體邊緣（身體網格的範圍；找不到身體就用怪物原點）
+        float px = _pm.transform.position.x, dx;
+        if (_body != null) { Bounds b = _body.bounds; dx = Mathf.Max(0f, Mathf.Abs(px - b.center.x) - b.extents.x); }
+        else dx = Mathf.Abs(px - _ctrl.transform.position.x);
+        float close = Mathf.InverseLerp(Mathf.Max(rs.heartbeatFarDistance, rs.heartbeatNearDistance + 0.1f), rs.heartbeatNearDistance, dx);
+        _hbClose = _hbNext < 0f ? close : Mathf.MoveTowards(_hbClose, close, dt * 0.8f);   // 剛出現直接對準；之後平滑，不會一下暴衝
+
+        if (_hbDub >= 0f)
+        {
+            _hbDub -= dt;
+            if (_hbDub < 0f) PadRumble.PlayExclusive(rs.heartbeatDub.Scaled(Mathf.Lerp(rs.heartbeatFarStrength, 1f, _hbClose)));
+        }
+        if (_hbNext < 0f) _hbNext = 0f;   // 剛出現：馬上跳第一下
+        _hbNext -= dt;
+        if (_hbNext > 0f) return;
+
+        float bpm = Mathf.Lerp(rs.heartbeatSlowBpm, rs.heartbeatFastBpm, _hbClose);
+        float period = 60f / Mathf.Max(20f, bpm);
+        PadRumble.PlayExclusive(rs.heartbeatLub.Scaled(Mathf.Lerp(rs.heartbeatFarStrength, 1f, _hbClose)));
+        _hbDub = Mathf.Min(rs.heartbeatDubDelay, period * 0.3f);
+        _hbNext += period;
+        if (_hbNext < 0f) _hbNext = period;
     }
 
     private float ComputeDread(bool visible)

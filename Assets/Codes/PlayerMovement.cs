@@ -668,6 +668,9 @@ public class PlayerMovement : MonoBehaviour
     private bool _controlledFall;
     private float _controlledFallVy;
     private float _fallLandingK = 1f;
+    private bool _fallRumbleSilenced;   // ★1207 白霧轉場開始到砸地前：墜落震動全關（屏息），落地那下才有對比
+    /// <summary>★1207 SkyDiveTeleportTrigger 白霧開始時呼叫：之後到落地前不再有墜落震動。</summary>
+    public void SilenceFallRumble() { _fallRumbleSilenced = true; PadRumble.ClearContinuous("skyFall"); }
     /// <summary>★1114 墜落中離地面多近：1＝還很高、0＝貼地（給墜落晃動 FallSwayFX 落地前收掉用，純讀取）。</summary>
     public float FallLandingK => _fallLandingK;
     /// <summary>★1115 墜落進度 0～1（給色調漸變用，純讀取）：沒在墜落＝0；傳送進廢墟後的快速段＝1；天空段按已掉秒數除以預計總秒數。</summary>
@@ -727,6 +730,7 @@ public class PlayerMovement : MonoBehaviour
         _controlledFallVy = -Mathf.Abs(ruinsFallStartSpeed) / Mathf.Max(0.25f, ruinsFallDurationScale);
         _controlledFallStartTime = Time.time;
         _fallLandingK = 1f;
+        _fallRumbleSilenced = false;   // ★1207
         _savedDamping = rb.linearDamping;
         _savedInterpolation = rb.interpolation;
         _savedUseGravity = rb.useGravity;
@@ -777,6 +781,7 @@ public class PlayerMovement : MonoBehaviour
             float tau = Mathf.Clamp01(ControlledFallSeconds / rampSec);
             target = -terminalSpd * Mathf.Lerp(ruinsFallRampStartMult, ruinsFallRampEndMult, tau);
         }
+        float baseSpd = -target;   // ★1207 手把震動用：這一刻「播旁白（倍率 1）」的速度
         if (!drop) target *= Mathf.Max(0.1f, ruinsFallSpeedMultiplier);   // ★1120 沒播旁白時掉快一點
 
         // 離地面近就固定放慢到落地速度（快速墜落段不放慢：要重重砸到地上）
@@ -812,10 +817,27 @@ public class PlayerMovement : MonoBehaviour
         rb.useGravity = false;
         rb.linearVelocity = new Vector3(0f, _controlledFallVy, 0f);
 
-        // ★1207 手把震動（持續）：從天空墜落，強度乘「目前墜落速度 ÷ 最快墜落速度」；貼地煞車時自然減弱，EndControlledFall 會清掉
+        // ★1207 手把震動（持續）：從天空墜落。用「現在是全速還是旁白緩速」決定強度，不看坡度（越掉越快那段）：
+        //   沒旁白＝全強度；旁白緩速＝skyFallNarrationScale；比旁白速度還慢（剛開始掉）照比例更弱。
+        //   白霧轉場開始（SilenceFallRumble）以及之後的快速砸地段＝0，砸地前先安靜一下，落地那下才有對比。EndControlledFall 會清掉
+        if (drop || _fallRumbleSilenced)
         {
-            float maxSpd = Mathf.Max(1f, terminalSpd * Mathf.Max(1f, ruinsFallRampEndMult) * Mathf.Max(0.1f, ruinsFallSpeedMultiplier), drop ? Mathf.Abs(ruinsDropSpeed) : 0f);
-            float ratio = Mathf.Clamp01(Mathf.Abs(_controlledFallVy) / maxSpd);
+            PadRumble.ClearContinuous("skyFall");
+        }
+        else
+        {
+            float v = Mathf.Abs(_controlledFallVy);
+            float slow = Mathf.Max(0.5f, baseSpd);                                   // 旁白時的速度
+            float fast = slow * Mathf.Max(1f, ruinsFallFastMultiplier);              // 沒旁白時的速度
+            float narr = PadRumble.Settings.skyFallNarrationScale;
+            float ratio = v <= slow ? narr * v / slow
+                                    : Mathf.Lerp(narr, 1f, Mathf.InverseLerp(slow, fast, v));
+            ratio *= Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_fallLandingK / 0.6f));   // 天空段若看得到地面，最後一段也收掉
+            //   ★1207 一陣一陣的風：固定不變的微弱震動十幾秒後手會適應、感覺不到（實測旁白 16 秒都送同一個值，後段就覺得沒震），讓強度慢慢起伏
+            float wavePeriod = Mathf.Max(0.2f, PadRumble.Settings.skyFallWavePeriod);
+            float wave = 0.5f + 0.5f * Mathf.Sin(ControlledFallSeconds * Mathf.PI * 2f / wavePeriod);
+            float amt = PadRumble.Settings.skyFallWaveAmount;
+            ratio *= Mathf.Lerp(1f - amt * 0.5f, 1f + amt * 0.5f, wave);   // 平均剛好等於設定值，上下各擺一半
             PadRumble.SetContinuous("skyFall", PadRumble.Settings.skyFallMaxLow * ratio, PadRumble.Settings.skyFallMaxHigh * ratio);
         }
 

@@ -222,6 +222,8 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
     public float runSpeedMultiplier = 1.35f;
 
     [Header("玩家減速設定（黑影怪物靠近時）")]
+    [Tooltip("★1207 M 12/7 拿掉：預設關＝怪物再近也不把她變慢（「即將被攻擊的子彈時間」NearMissSlowMoFX 是另一套，照舊）。打勾＝回到原本，距離小於 slowdownDistance 時她只剩 slowdownFactor 的速度")]
+    public bool slowPlayerWhenClose = false;
     [Tooltip("與玩家X距離小於此值時，玩家移動速度會被降低")]
     public float slowdownDistance = 5.0f;
     [Tooltip("減速倍率（0.3 = 降為原速的 30%）")]
@@ -492,6 +494,22 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
     public float directorMaxSpeed = 8f;
     [Tooltip("怪物加速／減速（公尺/秒²）")]
     public float directorAccel = 4f;
+    [Tooltip("★1207 書頭怪身體還有任何一部分在鏡頭內時，速度最多只到 onScreenWalkSpeed，不加速；完全出了鏡頭才照節奏導演追上來。撲擊與最後衝刺不受影響")]
+    public bool walkWhileOnScreen = true;
+    [Tooltip("★1207 在鏡頭內的一般行走速度（公尺/秒）。M 12/7 定 5.2（她走路 6）")]
+    public float onScreenWalkSpeed = 5.2f;
+    [Tooltip("★1207 被燭火打退後：震退一結束就加速衝回鏡頭內（壓迫感），衝進畫面才降回行走速度")]
+    public bool rushBackAfterCandleHit = true;
+    [Tooltip("★1207 衝回鏡頭的速度（公尺/秒）")]
+    public float candleRushSpeed = 10f;
+    [Tooltip("★1207 衝回鏡頭的加速度（公尺/秒²）")]
+    public float candleRushAccel = 16f;
+    [Tooltip("★1207 身體要進到畫面內多深才算「衝進來了」（畫面寬的比例，0.15＝進到畫面左右 15% 以內）")]
+    [Range(0f, 0.45f)] public float candleRushScreenInset = 0.15f;
+    [Tooltip("★1207 衝回鏡頭最多衝幾秒（保險，避免一直衝）")]
+    public float candleRushMaxSeconds = 4f;
+    [Tooltip("★1207 在鏡頭內、速度比行走速度快時，減速到行走速度的減速度（公尺/秒²）。比 directorAccel 大，從畫面外衝進來時才不會在畫面內滑一大段")]
+    public float onScreenBrake = 12f;
 
     // ★1125b 點燭火緩衝（試玩回饋：前期怪物太快，燭火還沒亮她就被抓）
     //   Root Cause：★1119 點燭火時怪物維持「開始點那一刻的速度」（約等於她的跑速 6～8 m/s）。
@@ -3413,7 +3431,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
     private void ApplyPlayerSlowdown(float dist)
     {
         if (_pm == null) return;
-        if (dist < slowdownDistance) _pm.currentSpeed = _pm.baseSpeed * slowdownFactor;
+        if (slowPlayerWhenClose && dist < slowdownDistance) _pm.currentSpeed = _pm.baseSpeed * slowdownFactor;   // ★1207 預設關
         else if (_pm.currentSpeed < _pm.baseSpeed) _pm.currentSpeed = _pm.baseSpeed;
     }
 
@@ -3422,7 +3440,9 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
     {
         StartKnockback(candleKnockback);
         StartRelief(1f);
+        if (rushBackAfterCandleHit) _candleRush = true;   // ★1207 震退完就衝回鏡頭內
     }
+    private bool _candleRush;   // ★1207 被燭火打退後「衝回鏡頭內」進行中
 
     private void StartKnockback(float distance)
     {
@@ -3830,6 +3850,22 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         // 2. ★1118e 追逐撲擊（固定位置＋隨機）：路徑在觸發那一刻定好，不看她之後在哪、也沒有免疫
         if (RunLunge(px, lag, side, dt)) return;
 
+        // ★1207 被燭火打退後衝回鏡頭內：衝到身體進畫面 candleRushScreenInset 那麼深、離她太近、或超時就停，之後交還給鏡頭內步行
+        bool rushing = false;
+        if (_candleRush)
+        {
+            bool inside = MonsterOnScreen(candleRushScreenInset);
+            bool tooClose = lag <= attackTriggerDistance + 3f;
+            bool timeout = Time.time - _knockStart > candleKnockbackSeconds + Mathf.Max(0.5f, candleRushMaxSeconds);
+            if (inside || tooClose || timeout || _finaleDash)
+            {
+                _candleRush = false;
+                if (inside) _reliefAmount = 0f;   // 衝進來了：不再「喘息」往後退（不然一進畫面又慢慢掉出去，衝回來就白費）
+                Debug.Log($"【追逐節奏】★1207 衝回鏡頭結束（{(inside ? "進到畫面" : tooClose ? "離她太近" : timeout ? "超時" : "最後衝刺")}），離她 {lag:F1}m、速度 {_dirSpeed:F1}m/s");
+            }
+            else rushing = true;
+        }
+
         // 3. 節奏曲線：該離她多遠
         float p = (float.IsNaN(_firstCandleX) || _lastCandleByX == null) ? 0f
                 : Mathf.InverseLerp(_firstCandleX, _lastCandleByX.transform.position.x, px);
@@ -3874,16 +3910,23 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         // ★1119 她站著不動（不在喘息、不在點燭火）：怪物不再為了「回到跟隨距離」減速，原本多快就照樣衝過來
         if (!busy && _lungePhase == 0 && Relief01 <= 0f && _playerFwdSmooth < 0.5f && _dirSpeed > 0f)
             desired = Mathf.Max(desired, Mathf.Min(_dirSpeed, EffectiveMaxSpeed));
+        // ★1207 牠還在鏡頭內：不加速，最多用一般行走速度（點燭火、她停著、落後追趕都一樣）；出了鏡頭才照上面的節奏追
+        float walkCap = Mathf.Max(0.1f, onScreenWalkSpeed);
+        bool onScreen = walkWhileOnScreen && !rushing && MonsterOnScreen();
+        if (onScreen) desired = Mathf.Min(desired, walkCap);
+        if (rushing) desired = Mathf.Max(desired, candleRushSpeed);
         if (!busy) _approachSpeed = -1f;
         if (_dirSpeed < 0f) _dirSpeed = desired;
         float dirAcc = Mathf.Max(0.1f, directorAccel);
+        if (onScreen && _dirSpeed > walkCap) dirAcc = Mathf.Max(dirAcc, onScreenBrake);
+        if (rushing) dirAcc = Mathf.Max(dirAcc, candleRushAccel);
         if (busy && useCandleGrace && !_finaleDash && desired < _dirSpeed) dirAcc = Mathf.Max(dirAcc, candleGraceBrake);   // ★1125b 開始點燭火降到逼近速度要快一點，不然減速那一秒就多走好幾公尺
         _dirSpeed = Mathf.MoveTowards(_dirSpeed, desired, dirAcc * dt);
 
         if (!_isHitShrinking)
             PlayAnimationByName(_dirSpeed > Mathf.Max(0.01f, chaseSpeed) * 1.05f ? runAnimationName : walkAnimationName);
 
-        DebugLag = lag; DebugSpeed = _dirSpeed; DebugPace = busy ? "點燭" : (stall > 0f ? "她停著" : (Relief01 > 0f ? "喘息" : (Surge01 > 0f ? "漏點逼近" : "導演")));
+        DebugLag = lag; DebugSpeed = _dirSpeed; DebugPace = rushing ? "衝回鏡頭" : onScreen && desired >= walkCap - 0.01f ? "鏡頭內步行" : busy ? "點燭" : (stall > 0f ? "她停著" : (Relief01 > 0f ? "喘息" : (Surge01 > 0f ? "漏點逼近" : "導演")));
         if ((Application.isEditor || TesterMode.Enabled) && Time.time >= _nextDirectorLog)
         {
             _nextDirectorLog = Time.time + 2f;
@@ -3893,6 +3936,31 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
 
         if (lag <= attackTriggerDistance) return;   // 進到揮爪距離：Update 的 CheckCatch 出爪
         SetMonsterX(Mathf.MoveTowards(mx, px, _dirSpeed * dt));
+    }
+
+    /// <summary>★1207 書頭怪的身體（任何一部分）有沒有在主鏡頭畫面內（只看左右）。身體網格看不到（淡出、關掉）時用怪物原點。</summary>
+    private bool MonsterOnScreen(float inset = 0f)
+    {
+        if (_mainCam == null) _mainCam = Camera.main;
+        if (_mainCam == null) return false;
+        Vector3 c = transform.position;
+        float minX = c.x, maxX = c.x;
+        bool any = false;
+        if (_renderers != null)
+        {
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                Renderer r = _renderers[i];
+                if (!(r is SkinnedMeshRenderer) || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                Bounds b = r.bounds;
+                if (!any) { minX = b.min.x; maxX = b.max.x; c = b.center; any = true; }
+                else { minX = Mathf.Min(minX, b.min.x); maxX = Mathf.Max(maxX, b.max.x); }
+            }
+        }
+        Vector3 a = _mainCam.WorldToViewportPoint(new Vector3(minX, c.y, c.z));
+        Vector3 z = _mainCam.WorldToViewportPoint(new Vector3(maxX, c.y, c.z));
+        if (a.z <= 0f && z.z <= 0f) return false;
+        return Mathf.Max(a.x, z.x) >= inset && Mathf.Min(a.x, z.x) <= 1f - inset;
     }
 
     // ★1125b 點燭火緩衝的算術：怪物從 v0 照加／減速度（變慢用 candleGraceBrake）調到 v 再維持，T 秒內走了多遠
@@ -3994,7 +4062,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         // 玩家減速：距離小於 slowdownDistance 時降低玩家移動速度
         if (_pm != null)
         {
-            if (absoluteDist < slowdownDistance)
+            if (slowPlayerWhenClose && absoluteDist < slowdownDistance)   // ★1207 預設關
             {
                 _pm.currentSpeed = _pm.baseSpeed * slowdownFactor;
             }

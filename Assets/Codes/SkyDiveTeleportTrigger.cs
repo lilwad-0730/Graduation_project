@@ -194,6 +194,7 @@ public class SkyDiveTeleportTrigger : MonoBehaviour
     {
         _isTeleporting = true;
         if (keepControlledFall) _lastRelayTime = Time.unscaledTime;
+        if (keepControlledFall && pm != null && pm.IsInControlledFall) pm.SilenceFallRumble();   // ★1207 手把震動：白霧一開始就停掉墜落震動，安靜到砸地
 
         // 確保轉場 UI 畫布存在
         EnsureFadeUI();

@@ -78,7 +78,8 @@ public class RuinsHeavyLandingFX : MonoBehaviour
     private void OnLand(float impactSpeed)
     {
         if (!enableFX) return;
-        PadRumble.Play(PadRumble.Settings.ruinsHeavyLanding);   // ★1207 手把震動：墜落後重重砸地（OnHeavyRuinsLanding 一次只發一下）
+        PadRumble.Play(PadRumble.Settings.ruinsHeavyLandingHit);   // ★1207 手把震動：砸地瞬間兩顆馬達全開的短促一擊
+        PadRumble.Play(PadRumble.Settings.ruinsHeavyLanding);      // ★1207 接著低頻的沉重餘震慢慢退（OnHeavyRuinsLanding 一次只發一下）
         float k = Mathf.Clamp(impactSpeed / 14f, 0.5f, 1.4f);
         if (enableQuietMoment) StartQuietMoment();
         _kickT = 0f;

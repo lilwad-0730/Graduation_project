@@ -105,11 +105,19 @@ public class PadRumbleSettings : ScriptableObject
 
     [Header("廢墟")]
     [Range(0f, 1f), Tooltip("持續：從天空墜落，低頻最大值（乘墜落速度比例）")]
-    public float skyFallMaxLow = 0.18f;
+    public float skyFallMaxLow = 0.08f;
     [Range(0f, 1f), Tooltip("持續：從天空墜落，高頻最大值（乘墜落速度比例）")]
-    public float skyFallMaxHigh = 0.10f;
-    [Tooltip("墜落後重重砸地（RuinsHeavyLandingFX 觸發的那一下）")]
-    public RumblePreset ruinsHeavyLanding = new RumblePreset(1.0f, 0.50f, 0.45f, true);
+    public float skyFallMaxHigh = 0.05f;
+    [Range(0f, 1f), Tooltip("墜落中旁白出現、墜落緩速時，震動剩全速時的幾成（0.4＝四成）")]
+    public float skyFallNarrationScale = 0.4f;
+    [Range(0f, 1f), Tooltip("墜落震動一陣一陣起伏的幅度（以設定值為中心上下擺）：0＝固定不變（手會適應、後段感覺不到），0.6＝在 0.7～1.3 倍之間起伏")]
+    public float skyFallWaveAmount = 0.6f;
+    [Tooltip("墜落震動起伏一次幾秒")]
+    public float skyFallWavePeriod = 1.4f;
+    [Tooltip("墜落後砸地：瞬間一擊（兩顆馬達全開、不漸弱、很短），跟下面的餘震同時觸發")]
+    public RumblePreset ruinsHeavyLandingHit = new RumblePreset(1.0f, 1.0f, 0.10f, false);
+    [Tooltip("墜落後砸地：沉重餘震（低頻為主，慢慢退）")]
+    public RumblePreset ruinsHeavyLanding = new RumblePreset(1.0f, 0.30f, 0.80f, true);
     [Tooltip("狼咬住她：尖銳")]
     public RumblePreset wolfBite = new RumblePreset(0.50f, 0.70f, 0.20f, true);
     [Range(0f, 1f), Tooltip("持續：身上掛著狼時的拉扯，每隻狼的低頻")]
@@ -169,11 +177,25 @@ public class PadRumbleSettings : ScriptableObject
     [Range(0f, 1f), Tooltip("持續：推拉鏡子箱移動時，高頻（玻璃感）")]
     public float mirrorCrateDragHigh = 0.14f;
     [Tooltip("鏡牆吸收演出")]
-    public RumblePreset mirrorAbsorb = new RumblePreset(0.40f, 0.30f, 1.50f, true);
+    public RumblePreset mirrorAbsorb = new RumblePreset(0.40f, 0.30f, 0.50f, true);
     [Tooltip("影子怪物撞碎玻璃")]
     public RumblePreset monsterGlassBreak = new RumblePreset(0.70f, 0.80f, 0.30f, true);
-    [Range(0f, 1f), Tooltip("持續：影子怪物逼近，低頻最大值（越近越強，像心跳壓迫）")]
-    public float monsterDreadMaxLow = 0.35f;
+    [Tooltip("書頭怪心跳：出現後到死亡前一直跳。「咚」（第一下，較重）")]
+    public RumblePreset heartbeatLub = new RumblePreset(0.45f, 0.05f, 0.10f, true);
+    [Tooltip("書頭怪心跳：「噠」（緊接著的第二下，較輕）")]
+    public RumblePreset heartbeatDub = new RumblePreset(0.25f, 0f, 0.08f, true);
+    [Tooltip("「咚」到「噠」隔幾秒（心跳變快時會跟著縮短，最多佔一拍的 3 成）")]
+    public float heartbeatDubDelay = 0.16f;
+    [Tooltip("怪物離她這麼遠（公尺，算到怪物身體邊緣）以上＝最慢的心跳")]
+    public float heartbeatFarDistance = 30f;
+    [Tooltip("怪物離她這麼近（公尺）以內＝最快的心跳")]
+    public float heartbeatNearDistance = 4f;
+    [Tooltip("最遠時每分鐘幾下")]
+    public float heartbeatSlowBpm = 60f;
+    [Tooltip("最近時每分鐘幾下")]
+    public float heartbeatFastBpm = 150f;
+    [Range(0f, 1f), Tooltip("最遠時強度剩幾成（越近越接近 1）；1＝強度不隨距離變，只有快慢變")]
+    public float heartbeatFarStrength = 0.7f;
     [Tooltip("玻璃館結尾熄燈")]
     public RumblePreset glassFinale = new RumblePreset(0.40f, 0.20f, 1.00f, true);
 }
