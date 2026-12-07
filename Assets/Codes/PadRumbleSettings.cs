@@ -186,6 +186,8 @@ public class PadRumbleSettings : ScriptableObject
     public RumblePreset mirrorAbsorb = new RumblePreset(0.40f, 0.30f, 0.50f, true);
     [Tooltip("影子怪物撞碎玻璃")]
     public RumblePreset monsterGlassBreak = new RumblePreset(0.70f, 0.80f, 0.30f, true);
+    [Tooltip("影子怪物攻擊命中她（巨爪揮中、倒數結束強制抓人）：重擊。之後 0.85 秒重生時另有一般死亡的震動")]
+    public RumblePreset monsterAttackHit = new RumblePreset(1.0f, 0.80f, 0.50f, true);
     [Tooltip("書頭怪心跳：出現後到死亡前一直跳。「咚」（第一下，較重）")]
     public RumblePreset heartbeatLub = new RumblePreset(0.45f, 0.05f, 0.10f, true);
     [Tooltip("書頭怪心跳：「噠」（緊接著的第二下，較輕）")]

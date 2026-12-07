@@ -244,6 +244,11 @@ MonoBehaviour:
     high: 0.8
     seconds: 0.3
     fade: 1
+  monsterAttackHit:
+    low: 1
+    high: 0.8
+    seconds: 0.5
+    fade: 1
   heartbeatLub:
     low: 0.45
     high: 0.05

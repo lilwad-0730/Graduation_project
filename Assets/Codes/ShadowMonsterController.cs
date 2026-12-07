@@ -1479,6 +1479,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
             if (prb != null) prb.linearVelocity = Vector3.zero;
         }
         if (ScreenFeedbackManager.Instance != null) ScreenFeedbackManager.Instance.TriggerHitFeedback();
+        PadRumble.Play(PadRumble.Settings.monsterAttackHit);   // ★1207 手把震動：倒數結束強制抓人（上面 currentState 已切成 Devouring、前面擋掉重入，一次只走一遍）
         yield return new WaitForSeconds(0.85f);
 
         PlayerRespawnSystem rs = PlayerRespawnSystem.Instance != null ? PlayerRespawnSystem.Instance : respawnSystem;
@@ -2983,6 +2984,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
             {
                 ScreenFeedbackManager.Instance.TriggerHitFeedback();
             }
+            PadRumble.Play(PadRumble.Settings.monsterAttackHit);   // ★1207 手把震動：巨爪命中（isHit 這一段每次揮爪只走一遍）
 
             // 等待完整揮爪後續動態結束 (約 0.85 秒)
             yield return new WaitForSeconds(0.85f);
