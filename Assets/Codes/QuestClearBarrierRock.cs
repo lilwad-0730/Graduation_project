@@ -28,6 +28,16 @@ public class QuestClearBarrierRock : MonoBehaviour
              "關掉＝原本（只看 clearByDiaryCount 的設定）")]
     public bool alsoClearByDiaryCount = true;
 
+    [Header("★1208 最後一張日誌一定要撿到才開")]
+    [Tooltip("打開＝光是撿滿張數還不夠，巨石旁最後那張紙也要真的撿到。\n" +
+"原本任意 3 張就算數：上層撿滿後游到巨石 28 公尺內就開了，最後那張紙（離巨石約 23 公尺）和光球都還沒碰到。")]
+    public bool requireFinalDiary = true;
+    [Tooltip("最後那張紙（可留空：自動挑 requiredItems 裡離這顆巨石最近的）")]
+    public GameObject finalDiary;
+
+    private CollectibleNote _finalNote;
+    private bool _hasFinalNote;
+
     [Header("🎬 鏡頭特寫演出設定")]
     [Tooltip("鏡頭由主角移向巨石的平滑過渡時間 (秒)")]
     public float cameraPanToRockDuration = 1.0f;
@@ -87,6 +97,7 @@ public class QuestClearBarrierRock : MonoBehaviour
     /// </summary>
     private void Start()
     {
+        FindFinalNote();
         if (!clearByDiaryCount)
         {
             if (requiredItems == null || requiredItems.Length == 0)
@@ -112,6 +123,37 @@ public class QuestClearBarrierRock : MonoBehaviour
                              "這個數字跟場景實際張數對不上就會太早開或永遠不開。" +
                              "建議關掉 clearByDiaryCount，改用 requiredItems 清單指定要收哪幾個——那個不會算錯。");
         }
+    }
+
+    // ★1208 找出最後那張紙「看得到的那一份」。要記紙本身，不能看外層物件有沒有消失：
+    //   最後那張的外層叫 test（名字不是 _Parent 結尾），撿完只有裡面的紙被刪掉、外層一直都在。
+    private void FindFinalNote()
+    {
+        GameObject target = finalDiary;
+        if (target == null && requiredItems != null)
+        {
+            float best = float.MaxValue;
+            foreach (GameObject item in requiredItems)
+            {
+                if (item == null) continue;
+                float d = (item.transform.position - transform.position).sqrMagnitude;
+                if (d < best) { best = d; target = item; }
+            }
+        }
+        if (target == null) return;
+        foreach (CollectibleNote note in target.GetComponentsInChildren<CollectibleNote>(true))
+        {
+            SpriteRenderer sr = note.GetComponent<SpriteRenderer>();
+            if (sr != null && sr.sprite != null) { _finalNote = note; _hasFinalNote = true; break; }
+        }
+        if (_hasFinalNote) Debug.Log($"[{name}] ★1208 最後一張日誌＝{target.name}（{_finalNote.transform.position.x:F1}, {_finalNote.transform.position.y:F1}），撿到它巨石才會開");
+    }
+
+    /// <summary>找不到指定的紙時回 true（不擋，免得整關卡死）。紙已經被刪掉＝撿過了。</summary>
+    private bool FinalNoteCollected()
+    {
+        if (!requireFinalDiary || !_hasFinalNote) return true;
+        return _finalNote == null || _finalNote.IsCollected;
     }
 
     // ── 演出期間定住玩家 (作法與 GuidanceLight.BeginPlayerHold 一致) ──
@@ -203,7 +245,8 @@ public class QuestClearBarrierRock : MonoBehaviour
         if (_hasTriggered) return;
 
 
-        bool byDiary = (clearByDiaryCount || alsoClearByDiaryCount) && StoryCardNoteHook.PickedCount >= Mathf.Max(1, requiredDiaryCount);
+        bool byDiary = (clearByDiaryCount || alsoClearByDiaryCount) && StoryCardNoteHook.PickedCount >= Mathf.Max(1, requiredDiaryCount)
+                       && FinalNoteCollected();
         bool byItems = !clearByDiaryCount && CheckAllItemsCollected();
         if (byDiary || byItems)
         {
