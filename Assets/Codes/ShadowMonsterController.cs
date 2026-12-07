@@ -2962,7 +2962,8 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         {
             // ★1207 手把震動：巨爪「真的命中」，一命中就第一時間震（放在這段最前面，後面的音效、定身出任何狀況都不影響）。
             //   isHit 才會進來、後面 0.85 秒一定接重生；嚇唬式假攻擊、揮空、倒數強制抓人都不會走到這裡。已經在重生中就不震
-            if (!PlayerRespawnSystem.IsAnyRespawning) PadRumble.Play(PadRumble.Settings.monsterAttackHit);
+            //   用 PlayExclusive：書頭怪在場時手把是「只留心跳」模式，一般的 Play 會被丟掉，命中這一下要照樣震
+            if (!PlayerRespawnSystem.IsAnyRespawning) PadRumble.PlayExclusive(PadRumble.Settings.monsterAttackHit);
             Debug.Log("💥【影子怪物】巨爪命中主角！定身並觸發重擊震動反饋！");
 
             // 命中主角時立即中斷追逐音樂
