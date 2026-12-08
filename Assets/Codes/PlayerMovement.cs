@@ -668,9 +668,6 @@ public class PlayerMovement : MonoBehaviour
     private bool _controlledFall;
     private float _controlledFallVy;
     private float _fallLandingK = 1f;
-    private bool _fallRumbleSilenced;   // ★1207 白霧轉場開始到砸地前：墜落震動全關（屏息），落地那下才有對比
-    /// <summary>★1207 SkyDiveTeleportTrigger 白霧開始時呼叫：之後到落地前不再有墜落震動。</summary>
-    public void SilenceFallRumble() { _fallRumbleSilenced = true; PadRumble.ClearContinuous("skyFall"); }
     /// <summary>★1114 墜落中離地面多近：1＝還很高、0＝貼地（給墜落晃動 FallSwayFX 落地前收掉用，純讀取）。</summary>
     public float FallLandingK => _fallLandingK;
     /// <summary>★1115 墜落進度 0～1（給色調漸變用，純讀取）：沒在墜落＝0；傳送進廢墟後的快速段＝1；天空段按已掉秒數除以預計總秒數。</summary>
@@ -730,7 +727,6 @@ public class PlayerMovement : MonoBehaviour
         _controlledFallVy = -Mathf.Abs(ruinsFallStartSpeed) / Mathf.Max(0.25f, ruinsFallDurationScale);
         _controlledFallStartTime = Time.time;
         _fallLandingK = 1f;
-        _fallRumbleSilenced = false;   // ★1207
         _savedDamping = rb.linearDamping;
         _savedInterpolation = rb.interpolation;
         _savedUseGravity = rb.useGravity;
@@ -746,7 +742,6 @@ public class PlayerMovement : MonoBehaviour
         if (!_controlledFall) return;
         Debug.Log($"【墜落】耗時 {ControlledFallSeconds:F2} 秒、結束時速度 {_controlledFallVy:F1} 米／秒（{why}）");   // ★1024 方便比對每次墜落是否一致
         _lastFallEndSpeed = Mathf.Abs(_controlledFallVy);
-        PadRumble.ClearContinuous("skyFall");   // ★1207
         _controlledFall = false;
         _fallAnimFromStart = false;
         if (rb != null)
@@ -817,29 +812,7 @@ public class PlayerMovement : MonoBehaviour
         rb.useGravity = false;
         rb.linearVelocity = new Vector3(0f, _controlledFallVy, 0f);
 
-        // ★1207 手把震動（持續）：從天空墜落。用「現在是全速還是旁白緩速」決定強度，不看坡度（越掉越快那段）：
-        //   沒旁白＝全強度；旁白緩速＝skyFallNarrationScale；比旁白速度還慢（剛開始掉）照比例更弱。
-        //   白霧轉場開始（SilenceFallRumble）以及之後的快速砸地段＝0，砸地前先安靜一下，落地那下才有對比。EndControlledFall 會清掉
-        if (drop || _fallRumbleSilenced)
-        {
-            PadRumble.ClearContinuous("skyFall");
-        }
-        else
-        {
-            float v = Mathf.Abs(_controlledFallVy);
-            float slow = Mathf.Max(0.5f, baseSpd);                                   // 旁白時的速度
-            float fast = slow * Mathf.Max(1f, ruinsFallFastMultiplier);              // 沒旁白時的速度
-            float narr = PadRumble.Settings.skyFallNarrationScale;
-            float ratio = v <= slow ? narr * v / slow
-                                    : Mathf.Lerp(narr, 1f, Mathf.InverseLerp(slow, fast, v));
-            ratio *= Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_fallLandingK / 0.6f));   // 天空段若看得到地面，最後一段也收掉
-            //   ★1207 一陣一陣的風：固定不變的微弱震動十幾秒後手會適應、感覺不到（實測旁白 16 秒都送同一個值，後段就覺得沒震），讓強度慢慢起伏
-            float wavePeriod = Mathf.Max(0.2f, PadRumble.Settings.skyFallWavePeriod);
-            float wave = 0.5f + 0.5f * Mathf.Sin(ControlledFallSeconds * Mathf.PI * 2f / wavePeriod);
-            float amt = PadRumble.Settings.skyFallWaveAmount;
-            ratio *= Mathf.Lerp(1f - amt * 0.5f, 1f + amt * 0.5f, wave);   // 平均剛好等於設定值，上下各擺一半
-            PadRumble.SetContinuous("skyFall", PadRumble.Settings.skyFallMaxLow * ratio, PadRumble.Settings.skyFallMaxHigh * ratio);
-        }
+        // ★1208 墜落途中不震手把，只留砸地那一下（RuinsHeavyLandingFX）
 
         // ★1024 墜落遙測：每 0.5 秒一行（遊戲時間、高度、速度、目標速度、腳下地面、timeScale），墜落慢的時候用來看是哪一段慢
         if (Time.time >= _nextFallTelemetry)
@@ -1291,10 +1264,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnDisable()
     {
-        PadRumble.ClearContinuous("skyFall");   // ★1207
         PadRumble.ClearContinuous("wolves");   // ★1207
-        PadRumble.ClearContinuous("crateDrag");
-        PadRumble.ClearContinuous("mirrorDrag");
         if (_footstepSource != null)
         {
             _footstepSource.Stop();
@@ -2091,12 +2061,13 @@ public class PlayerMovement : MonoBehaviour
         // ==========================================
         // ★1115 手把 X 等於左 Shift（抓取）
         // ★1208 暫停中（設定開著）不抓東西：手把 X 同時是「關設定」；已經抓著就不再抓第二個（第一個會永遠掛在她身上）
-        if (Time.timeScale > 0f && pulledObject == null && (Input.GetKeyDown(KeyCode.LeftShift) || PadInput.GrabDown)) TryGrabObject();
-        if (Input.GetKeyUp(KeyCode.LeftShift) || PadInput.GrabUp) ReleaseObject();
+        // ★1208b 左右 Shift 都能抓；放開時兩邊都沒按著才放手
+        bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        if (Time.timeScale > 0f && pulledObject == null && (Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift) || PadInput.GrabDown)) TryGrabObject();
+        if (((Input.GetKeyUp(KeyCode.LeftShift) || Input.GetKeyUp(KeyCode.RightShift)) && !shiftHeld) || PadInput.GrabUp) ReleaseObject();
         // ★1208 保險：鍵早就放開了、東西還掛在她身上（放開那一下沒收到：視窗失焦、手把斷線）→ 放手
         else if (pulledObject != null && !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift) && !PadInput.GrabHeld) ReleaseObject();
         UpdateCrateGrab();   // ★1116 玻璃館鏡箱：按住 Shift 貼著就抓住（推、拉），放開 Shift 就放手
-        UpdateGrabRumble();  // ★1207 手把震動：拖箱子／石頭的摩擦
 
         // 防呆校正：沒被狼咬的時候，速度一律回到 baseSpeed
         // ★0910：原本的條件是「attachedWolvesCount == 0 || currentSpeed <= 0f」。
@@ -2789,33 +2760,8 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    /// <summary>★1207 手把震動（持續）：抓著箱子／石頭、而且她真的在地面上移動時的摩擦；鏡箱用高頻較多的玻璃感。放手、停下、跳起來、禁用都清掉。</summary>
-    private void UpdateGrabRumble()
-    {
-        bool dragging = pulledObject != null && rb != null && isGrounded && !IsControlLocked
-                        && Mathf.Abs(rb.linearVelocity.x) > 0.3f && !PadRumble.InDesert;
-        if (!dragging)
-        {
-            PadRumble.ClearContinuous("crateDrag");
-            PadRumble.ClearContinuous("mirrorDrag");
-            return;
-        }
-        if (IsHoldingCrate)
-        {
-            PadRumble.ClearContinuous("crateDrag");
-            PadRumble.SetContinuous("mirrorDrag", PadRumble.Settings.mirrorCrateDragLow, PadRumble.Settings.mirrorCrateDragHigh);
-        }
-        else
-        {
-            PadRumble.ClearContinuous("mirrorDrag");
-            PadRumble.SetContinuous("crateDrag", PadRumble.Settings.crateDragLow, PadRumble.Settings.crateDragHigh);
-        }
-    }
-
     public void ReleaseObject()
     {
-        PadRumble.ClearContinuous("crateDrag");   // ★1207
-        PadRumble.ClearContinuous("mirrorDrag");
         if (pulledObject != null)
         {
             bool crate = pulledObject.GetComponent<MirrorCrate>() != null;

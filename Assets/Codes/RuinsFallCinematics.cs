@@ -25,6 +25,9 @@ public class RuinsFallCinematics : MonoBehaviour
     public GuidanceLight subtitleStyleSource;
     [Tooltip("墜落旁白字幕的大小倍率（以光球字幕的字級為基準，只影響墜落旁白，不會改到光球的字幕）")]
     [Range(0.5f, 2f)] public float subtitleSizeMultiplier = 1.5f;
+    [Tooltip("★1208 墜落旁白字幕區的下緣／上緣（畫面比例）。墜落時她在畫面正中央，字幕不用像地面段那樣壓到最底")]
+    [Range(0f, 0.5f)] public float subtitleBottom = 0.08f;
+    [Range(0.05f, 0.6f)] public float subtitleTop = 0.20f;
 
     [Header("① 雲層視差（每朵雲以自己擺放的高度為基準：鏡頭經過它時剛好在原位）")]
     [Tooltip("前景雲的父物件（底下每朵雲都算前景）")]
@@ -258,6 +261,8 @@ public class RuinsFallCinematics : MonoBehaviour
             VoiceSubtitle.Style st = subtitleStyleSource != null && subtitleStyleSource.subtitleStyle != null
                 ? subtitleStyleSource.subtitleStyle.Clone() : new VoiceSubtitle.Style();
             st.fontSize *= subtitleSizeMultiplier;
+            st.bottom = subtitleBottom;
+            st.top = subtitleTop;
             VoiceSubtitle.Show(line.subtitle, len, st);
         }
         _nextLine++;

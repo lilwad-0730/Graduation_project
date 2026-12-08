@@ -127,6 +127,35 @@ public class GuidanceLight : MonoBehaviour, IResettable
         foreach (WaypointVoice v in waypointVoices)
             if (v != null && !string.IsNullOrWhiteSpace(v.subtitle)) { VoiceSubtitle.Show(v.subtitle, 30f, subtitleStyle); return; }
     }
+    [System.Serializable]
+    public class DepartureRise
+    {
+        [Tooltip("從這個路徑點出發時（例如 P5）")]
+        public string waypointName;
+        [Tooltip("先往正上方飛多少單位，再飛往下一個路徑點")]
+        public float riseHeight = 5f;
+    }
+
+    [Header("⤴ 出發前先上升")]
+    [Tooltip("光球離開這些路徑點時，先往上飛 riseHeight，再往下一個點飛（例如棉花堡 P5 → P6）")]
+    public DepartureRise[] departureRises;
+
+    private bool _hasRiseTarget;
+    private Vector3 _riseTarget;
+
+    private void BeginDepartureRise(Transform fromWp)
+    {
+        _hasRiseTarget = false;
+        if (fromWp == null || departureRises == null) return;
+        foreach (DepartureRise r in departureRises)
+        {
+            if (r == null || r.waypointName != fromWp.name || r.riseHeight <= 0f) continue;
+            _riseTarget = logicPosition + Vector3.up * r.riseHeight;
+            _hasRiseTarget = true;
+            return;
+        }
+    }
+
     private readonly HashSet<string> _playedWaypointVoices = new HashSet<string>();
     private float _voiceEndTime = 0f;
 
@@ -487,6 +516,13 @@ public class GuidanceLight : MonoBehaviour, IResettable
 
     private void FlyTowards(Vector3 targetPos)
     {
+        // ★1208 出發前先上升：還沒升到頂就先往上飛，到了才轉往真正的目標
+        if (_hasRiseTarget)
+        {
+            logicPosition = Vector3.MoveTowards(logicPosition, _riseTarget, CurrentMoveSpeed() * Time.deltaTime);
+            if ((logicPosition - _riseTarget).sqrMagnitude < 0.0001f) _hasRiseTarget = false;
+            return;
+        }
         logicPosition = Vector3.MoveTowards(logicPosition, targetPos, CurrentMoveSpeed() * Time.deltaTime);
     }
 
@@ -563,6 +599,7 @@ public class GuidanceLight : MonoBehaviour, IResettable
         if (_cutsceneFlightCoroutine != null) return;
 
         PlayWaypointVoice(waypoints[currentWaypointIndex]);
+        BeginDepartureRise(waypoints[currentWaypointIndex]);   // ★1208
 
         if (freezePlayer && pm != null && currentWaypointIndex + 1 < waypoints.Length)
         {
@@ -678,6 +715,7 @@ public class GuidanceLight : MonoBehaviour, IResettable
             }
             float safeMoveSpeed = Mathf.Max(0.01f, CurrentMoveSpeed());
             float timeout = Mathf.Max(3f, startDistance / safeMoveSpeed + 3f);
+            if (_hasRiseTarget) timeout += 2f * Vector3.Distance(logicPosition, _riseTarget) / safeMoveSpeed;   // ★1208 先上升多走的路
             float timer = 0f;
 
             while (Vector3.Distance(logicPosition, nextWP.position) > waypointSnapEpsilon && timer < timeout)
@@ -689,6 +727,7 @@ public class GuidanceLight : MonoBehaviour, IResettable
                 yield return null; // 等待下一幀
             }
 
+            _hasRiseTarget = false;   // ★1208 逾時也要收掉
             logicPosition = nextWP.position;
             ApplyBobbing();
             if (useCloseup && !_usingCameraTargetOverride) SetCutsceneLens(closeupLensSize);
@@ -1330,6 +1369,7 @@ public class GuidanceLight : MonoBehaviour, IResettable
 
         logicPosition = targetPosition;
         transform.position = targetPosition;
+        _hasRiseTarget = false;   // ★1208
         CachePlayerCollider();
         isWaitingForPlayerCatchup = false;
         isLockingPlayer = false;

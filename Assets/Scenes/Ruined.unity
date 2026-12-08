@@ -1144,6 +1144,78 @@ Transform:
   - {fileID: 1735768859}
   m_Father: {fileID: 1513436712}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &131015582
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 131015585}
+  - component: {fileID: 131015584}
+  - component: {fileID: 131015583}
+  m_Layer: 2
+  m_Name: "VoiceTrigger_SlopeMid\uFF08\u5EE2\u589F-3\uFF09"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &131015583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 131015582}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6f8aed61fe29564ba2e438c58af065d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VoiceLineTrigger
+  clip: {fileID: 8300000, guid: 97a100802bff4dbdb64a963b1b1b144a, type: 3}
+  volume: 1
+  subtitle: "\u5B69\u5B50\u53C8\u5728\u54ED\u9B27\uFF0C\u6211\u9700\u8981\u518D\u52AA\u529B\u4E00\u9EDE\uFF0C\n\u53EF\u662F\u5230\u5E95\u4F55\u6642\u624D\u80FD\u4F11\u606F\uFF1F"
+  subtitleStyleSource: {fileID: 2049566479}
+  subtitleSizeMultiplier: 1
+  queueGapSeconds: 0.5
+--- !u!65 &131015584
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 131015582}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3, y: 18, z: 20}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!4 &131015585
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 131015582}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 220, y: -107, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &149181804
 GameObject:
   m_ObjectHideFlags: 0
@@ -1942,6 +2014,8 @@ MonoBehaviour:
   player: {fileID: 0}
   subtitleStyleSource: {fileID: 0}
   subtitleSizeMultiplier: 1.255
+  subtitleBottom: 0.08
+  subtitleTop: 0.2
   frontLayer: {fileID: 127857098}
   backLayer: {fileID: 573838437}
   extraFrontLayers:
@@ -2892,6 +2966,10 @@ MonoBehaviour:
   spawnOffset: {x: -6, y: 0, z: 0}
   startChasePlayerDistance: 8
   fadeDuration: 1.5
+  spawnOffScreen: 1
+  offScreenMargin: 3
+  entryRushSpeed: 13
+  entryRushEndDistance: 9
   refillWhenPassedAfterRespawn: 1
   refillStartMoveDistance: 1.5
 --- !u!1 &455608029
@@ -3683,6 +3761,10 @@ MonoBehaviour:
   spawnOffset: {x: -6, y: 0, z: 0}
   startChasePlayerDistance: 8
   fadeDuration: 1.5
+  spawnOffScreen: 1
+  offScreenMargin: 3
+  entryRushSpeed: 13
+  entryRushEndDistance: 9
   refillWhenPassedAfterRespawn: 1
   refillStartMoveDistance: 1.5
 --- !u!1 &573838436
@@ -5934,6 +6016,11 @@ MonoBehaviour:
   fontAsset: {fileID: 11400000, guid: 8427bab51d56e584abc8c18d812578c4, type: 2}
   fontResourcePath: 
   fontSize: 48
+  textShadow: 1
+  textShadowColor: {r: 0, g: 0, b: 0, a: 0.35}
+  textShadowOffset: {x: 0.6, y: -0.6}
+  textShadowSoftness: 0.45
+  textShadowDilate: 0.1
   lineSpacing: 65
   characterSpacing: 2
   blockWidth: 1200
@@ -7318,6 +7405,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 379353769}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
+--- !u!134 &1117002003
+PhysicsMaterial:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ' (Instance) (Instance) (Instance) (Instance)'
+  serializedVersion: 2
+  m_DynamicFriction: 0.6
+  m_StaticFriction: 0.6
+  m_Bounciness: 0
+  m_FrictionCombine: 0
+  m_BounceCombine: 0
 --- !u!1 &1123297170
 GameObject:
   m_ObjectHideFlags: 0
@@ -7920,6 +8020,10 @@ MonoBehaviour:
   spawnOffset: {x: -6, y: 0, z: 0}
   startChasePlayerDistance: 8
   fadeDuration: 1.5
+  spawnOffScreen: 1
+  offScreenMargin: 3
+  entryRushSpeed: 13
+  entryRushEndDistance: 9
   refillWhenPassedAfterRespawn: 1
   refillStartMoveDistance: 1.5
 --- !u!1 &1249761567
@@ -7950,7 +8054,7 @@ Transform:
   m_GameObject: {fileID: 1249761567}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -20.27, y: -12.04, z: 0}
+  m_LocalPosition: {x: -16.4, y: -11.05, z: 0}
   m_LocalScale: {x: 0.69870937, y: 0.6346587, z: 0.69870937}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8335,7 +8439,7 @@ Transform:
   m_GameObject: {fileID: 1270508891}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 13.4, y: -3.23, z: 0}
+  m_LocalPosition: {x: 14.869993, y: -0.87000513, z: 0}
   m_LocalScale: {x: 0.6826, y: 0.6826, z: 0.6826}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9472,6 +9576,10 @@ MonoBehaviour:
   spawnOffset: {x: -6, y: 0, z: 0}
   startChasePlayerDistance: 8
   fadeDuration: 1.5
+  spawnOffScreen: 1
+  offScreenMargin: 3
+  entryRushSpeed: 13
+  entryRushEndDistance: 9
   refillWhenPassedAfterRespawn: 1
   refillStartMoveDistance: 1.5
 --- !u!1 &1464992050
@@ -10990,7 +11098,7 @@ Transform:
   m_GameObject: {fileID: 1547049905}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 4.090002, y: -6.93, z: 0}
+  m_LocalPosition: {x: 5.5599957, y: -4.569999, z: 0}
   m_LocalScale: {x: 0.6826, y: 0.6826, z: 0.6826}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11381,6 +11489,10 @@ MonoBehaviour:
   spawnOffset: {x: -6, y: 0, z: 0}
   startChasePlayerDistance: 8
   fadeDuration: 1.5
+  spawnOffScreen: 1
+  offScreenMargin: 3
+  entryRushSpeed: 13
+  entryRushEndDistance: 9
   refillWhenPassedAfterRespawn: 1
   refillStartMoveDistance: 1.5
 --- !u!1 &1637994717
@@ -12389,7 +12501,7 @@ Transform:
   m_GameObject: {fileID: 1734204751}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 143.4, y: -105.1, z: 0}
+  m_LocalPosition: {x: 143.4, y: -102.76, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -12638,19 +12750,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!134 &1784949770
-PhysicsMaterial:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: ' (Instance) (Instance) (Instance)'
-  serializedVersion: 2
-  m_DynamicFriction: 0.6
-  m_StaticFriction: 0.6
-  m_Bounciness: 0
-  m_FrictionCombine: 0
-  m_BounceCombine: 0
 --- !u!1 &1792095774
 GameObject:
   m_ObjectHideFlags: 0
@@ -13421,6 +13520,78 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 62.70585, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2013696195
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2013696198}
+  - component: {fileID: 2013696197}
+  - component: {fileID: 2013696196}
+  m_Layer: 2
+  m_Name: "VoiceTrigger_RockWall\uFF08\u5EE2\u589F-2\uFF09"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2013696196
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2013696195}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6f8aed61fe29564ba2e438c58af065d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VoiceLineTrigger
+  clip: {fileID: 8300000, guid: 29b7aa2a0eac44759f57727befafd238, type: 3}
+  volume: 1
+  subtitle: "\u6211\u89BA\u5F97\u81EA\u5DF1\u597D\u7D2F\uFF0C\u537B\u53C8\u89BA\u5F97\u6211\u4E0D\u5920\u52AA\u529B\uFF0C\n\u73FE\u5728\u6211\u9023\u6C42\u52A9\u90FD\u4E0D\u6562\u3002"
+  subtitleStyleSource: {fileID: 2049566479}
+  subtitleSizeMultiplier: 1
+  queueGapSeconds: 0.5
+--- !u!65 &2013696197
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2013696195}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3, y: 14, z: 20}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!4 &2013696198
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2013696195}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 116.5, y: -124, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18758,15 +18929,7 @@ MonoBehaviour:
   - waypointName: P12
     clip: {fileID: 8300000, guid: 9fa532992e214e3cac7b3f106d1f8c39, type: 3}
     volume: 1
-    subtitle: "\u5B69\u5B50\u7D42\u65BC\u7761\u4E86\uFF0C\u6211\u537B\u600E\u9EBC\u4E5F\u7761\u4E0D\u8457\u3002"
-  - waypointName: P13
-    clip: {fileID: 8300000, guid: 29b7aa2a0eac44759f57727befafd238, type: 3}
-    volume: 1
-    subtitle: "\u770B\u8457\u5225\u7684\u5ABD\u5ABD\u6E38\u5203\u6709\u9918\uFF0C\u89BA\u5F97\u81EA\u5DF1\u4E0D\u662F\u500B\u597D\u5ABD\u5ABD\u3002"
-  - waypointName: P14
-    clip: {fileID: 8300000, guid: 97a100802bff4dbdb64a963b1b1b144a, type: 3}
-    volume: 1
-    subtitle: "\u90A3\u5929\u591C\u88E1\uFF0C\u6211\u7D42\u65BC\u7761\u4E86\u4E00\u6703\u5152\u3002"
+    subtitle: "\u9935\u5976\u3001\u6D17\u5976\u74F6\u3001\u54C4\u7761\uFF0C\u6211\u4E00\u523B\u4E5F\u6C92\u505C\uFF0C\n\u537B\u9023\u5750\u4E0B\u5598\u53E3\u6C23\u90FD\u50CF\u505A\u932F\u4E86\u3002"
   subtitleStyle:
     font: {fileID: 11400000, guid: 762e567ebcaba0145afecc68607d176c, type: 2}
     fontSize: 44
@@ -18782,8 +18945,8 @@ MonoBehaviour:
     shadowOffset: {x: 1, y: -1}
     shadowSoftness: 0.836
     shadowDilate: 0.45
-    bottom: 0.08
-    top: 0.2
+    bottom: 0.01
+    top: 0.11
     sideMargin: 0.15
     fadeIn: 0.4
     fadeOut: 0.6
@@ -19161,7 +19324,7 @@ Transform:
   m_GameObject: {fileID: 2072297849}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -6.7699986, y: -9.87, z: 0}
+  m_LocalPosition: {x: -5.300005, y: -7.5099993, z: 0}
   m_LocalScale: {x: 0.6826, y: 0.6826, z: 0.6826}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -19481,7 +19644,7 @@ Transform:
   m_GameObject: {fileID: 2103394474}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 109.5, y: -116.8, z: 0}
+  m_LocalPosition: {x: 110.96999, y: -114.23, z: 0}
   m_LocalScale: {x: 1.2460958, y: 1.2460958, z: 1.2460958}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -19729,6 +19892,7 @@ MonoBehaviour:
   modeSwitchBlendSeconds: 0.6
   fallingSmoothTime: 0.08
   modeSwitchBlendMaxDistance: 18
+  fallCameraTopLockName: connect_0 (1)
   mergeStackedFallingBackgrounds: 1
   verboseRuinsCameraLog: 0
 --- !u!1001 &6395066460506978885
@@ -19742,7 +19906,7 @@ PrefabInstance:
     - target: {fileID: 632722414381505080, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
       propertyPath: m_Material
       value: 
-      objectReference: {fileID: 1784949770}
+      objectReference: {fileID: 1117002003}
     - target: {fileID: 745830173811474750, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
       propertyPath: respawnSFX
       value: 
@@ -20054,3 +20218,5 @@ SceneRoots:
   - {fileID: 1642312129}
   - {fileID: 303361680}
   - {fileID: 241995508}
+  - {fileID: 2013696198}
+  - {fileID: 131015585}

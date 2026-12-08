@@ -104,22 +104,8 @@ public class PadRumbleSettings : ScriptableObject
     public RumblePreset skyDiveStart = new RumblePreset(0.25f, 0.15f, 0.60f, true);
     [Tooltip("抓住可推拉的箱子")]
     public RumblePreset crateGrab = new RumblePreset(0.22f, 0.10f, 0.10f, true);
-    [Range(0f, 1f), Tooltip("持續：拖著箱子移動時的摩擦（低頻，只在箱子真的在移動時）")]
-    public float crateDragLow = 0.22f;   // ★1208 加一點阻力感
-    [Range(0f, 1f), Tooltip("持續：拖著箱子移動時的摩擦（高頻）")]
-    public float crateDragHigh = 0.12f;
 
     [Header("廢墟")]
-    [Range(0f, 1f), Tooltip("持續：從天空墜落，低頻最大值（乘墜落速度比例）")]
-    public float skyFallMaxLow = 0.08f;
-    [Range(0f, 1f), Tooltip("持續：從天空墜落，高頻最大值（乘墜落速度比例）")]
-    public float skyFallMaxHigh = 0.05f;
-    [Range(0f, 1f), Tooltip("墜落中旁白出現、墜落緩速時，震動剩全速時的幾成（0.4＝四成）")]
-    public float skyFallNarrationScale = 0.4f;
-    [Range(0f, 1f), Tooltip("墜落震動一陣一陣起伏的幅度（以設定值為中心上下擺）：0＝固定不變（手會適應、後段感覺不到），0.6＝在 0.7～1.3 倍之間起伏")]
-    public float skyFallWaveAmount = 0.6f;
-    [Tooltip("墜落震動起伏一次幾秒")]
-    public float skyFallWavePeriod = 1.4f;
     [Tooltip("墜落後砸地：瞬間一擊（兩顆馬達全開、不漸弱、很短），跟下面的餘震同時觸發")]
     public RumblePreset ruinsHeavyLandingHit = new RumblePreset(1.0f, 1.0f, 0.10f, false);
     [Tooltip("墜落後砸地：沉重餘震（低頻為主，慢慢退）")]
@@ -200,10 +186,6 @@ public class PadRumbleSettings : ScriptableObject
     public RumblePreset candleLit = new RumblePreset(0.15f, 0.05f, 0.50f, true);
     [Tooltip("抓住鏡子箱")]
     public RumblePreset mirrorCrateGrab = new RumblePreset(0.10f, 0.15f, 0.08f, true);
-    [Range(0f, 1f), Tooltip("持續：推拉鏡子箱移動時，低頻")]
-    public float mirrorCrateDragLow = 0.04f;
-    [Range(0f, 1f), Tooltip("持續：推拉鏡子箱移動時，高頻（玻璃感）")]
-    public float mirrorCrateDragHigh = 0.14f;
     [Tooltip("鏡牆吸收演出")]
     public RumblePreset mirrorAbsorb = new RumblePreset(0.40f, 0.30f, 0.50f, true);
     [Tooltip("影子怪物撞碎玻璃")]
