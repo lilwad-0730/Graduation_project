@@ -168,7 +168,7 @@ public static class HangRescue
         private void OnApplicationFocus(bool focus)
         {
 #if !UNITY_EDITOR
-            s_focused = focus;
+            s_focused = focus || Application.runInBackground;   // ★1208 背景照跑（外接螢幕試玩）時沒焦點也要看門
 #endif
             if (focus) Beat();
         }
