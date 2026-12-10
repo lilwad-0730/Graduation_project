@@ -119,3 +119,7 @@ Poster
 # Performance Testing 套件每次跑測試都會重寫
 /[Aa]ssets/[Rr]esources/PerformanceTestRun*.json
 /[Aa]ssets/[Rr]esources/PerformanceTestRun*.json.meta
+
+# 海報印刷檔、石化比較圖（太大或只是工作用，不進版控）
+/Poster_Print/
+/petrify_compare*.png

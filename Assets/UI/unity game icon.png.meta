@@ -1,0 +1,702 @@
+fileFormatVersion: 2
+guid: 5e8615aba79d28d4189f3dc774146e78
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3562395499336507243
+    second: unity game icon_0
+  - first:
+      213: -7429921700772829074
+    second: unity game icon_1
+  - first:
+      213: -9021250894436787653
+    second: unity game icon_2
+  - first:
+      213: -4679597491110103163
+    second: unity game icon_3
+  - first:
+      213: -1470035664759339839
+    second: unity game icon_4
+  - first:
+      213: 2782680929370337075
+    second: unity game icon_5
+  - first:
+      213: -9196367640614672821
+    second: unity game icon_6
+  - first:
+      213: -5711641737513063865
+    second: unity game icon_7
+  - first:
+      213: 5553989330211739424
+    second: unity game icon_8
+  - first:
+      213: -5504455342928209792
+    second: unity game icon_9
+  - first:
+      213: -4040671886716143625
+    second: unity game icon_10
+  - first:
+      213: 680031019887192514
+    second: unity game icon_11
+  - first:
+      213: -4416526927598940681
+    second: unity game icon_12
+  - first:
+      213: -2647104525824706123
+    second: unity game icon_13
+  - first:
+      213: -1858097152142823944
+    second: unity game icon_14
+  - first:
+      213: -4179574023649433949
+    second: unity game icon_15
+  - first:
+      213: -3191535881116399016
+    second: unity game icon_16
+  - first:
+      213: -7010902111157172217
+    second: unity game icon_17
+  - first:
+      213: -3063394113748537164
+    second: unity game icon_18
+  - first:
+      213: -1557309118760618039
+    second: unity game icon_19
+  - first:
+      213: -2930578843895299356
+    second: unity game icon_20
+  - first:
+      213: 5251310123415647319
+    second: unity game icon_21
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: unity game icon_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1229
+        height: 1254
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 590e890fa24df8ec0800000000000000
+      internalID: -3562395499336507243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1245
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e68287c149d93e890800000000000000
+      internalID: -7429921700772829074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_2
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 931
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3a9b6fab141ec280800000000000000
+      internalID: -9021250894436787653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_3
+      rect:
+        serializedVersion: 2
+        x: 991
+        y: 891
+        width: 148
+        height: 301
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 587b29a10eabe0fb0800000000000000
+      internalID: -4679597491110103163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_4
+      rect:
+        serializedVersion: 2
+        x: 1093
+        y: 1020
+        width: 142
+        height: 152
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c44ddaf952699be0800000000000000
+      internalID: -1470035664759339839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_5
+      rect:
+        serializedVersion: 2
+        x: 1131
+        y: 1050
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33f6f5edf811e9620800000000000000
+      internalID: 2782680929370337075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_6
+      rect:
+        serializedVersion: 2
+        x: 1206
+        y: 937
+        width: 21
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b46e345fa50ff5080800000000000000
+      internalID: -9196367640614672821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_7
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 806
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74a2d3fe91c2cb0b0800000000000000
+      internalID: -5711641737513063865
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_8
+      rect:
+        serializedVersion: 2
+        x: 1013
+        y: 714
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02794999edbb31d40800000000000000
+      internalID: 5553989330211739424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_9
+      rect:
+        serializedVersion: 2
+        x: 1097
+        y: 698
+        width: 142
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08853ca870f3c93b0800000000000000
+      internalID: -5504455342928209792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_10
+      rect:
+        serializedVersion: 2
+        x: 1097
+        y: 664
+        width: 38
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f77062d356ace7c0800000000000000
+      internalID: -4040671886716143625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_11
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 620
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c96f901c94ff6900800000000000000
+      internalID: 680031019887192514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_12
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 617
+        width: 22
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fd848bb82855b2c0800000000000000
+      internalID: -4416526927598940681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_13
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 600
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b9b3ee6578934bd0800000000000000
+      internalID: -2647104525824706123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_14
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 572
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fdac581c76b636e0800000000000000
+      internalID: -1858097152142823944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_15
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 459
+        width: 108
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a6ecefd19b2ff5c0800000000000000
+      internalID: -4179574023649433949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_16
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 361
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85ac42e860365b3d0800000000000000
+      internalID: -3191535881116399016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_17
+      rect:
+        serializedVersion: 2
+        x: 1205
+        y: 369
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 708c07ddca544be90800000000000000
+      internalID: -7010902111157172217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_18
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 263
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b0fefab843ac75d0800000000000000
+      internalID: -3063394113748537164
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_19
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 239
+        width: 9
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c7fbc28b93536ae0800000000000000
+      internalID: -1557309118760618039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_20
+      rect:
+        serializedVersion: 2
+        x: 1033
+        y: 176
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e2885f711e7457d0800000000000000
+      internalID: -2930578843895299356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: unity game icon_21
+      rect:
+        serializedVersion: 2
+        x: 1023
+        y: 41
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7543a9f0cb660e840800000000000000
+      internalID: 5251310123415647319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      unity game icon_0: -3562395499336507243
+      unity game icon_1: -7429921700772829074
+      unity game icon_10: -4040671886716143625
+      unity game icon_11: 680031019887192514
+      unity game icon_12: -4416526927598940681
+      unity game icon_13: -2647104525824706123
+      unity game icon_14: -1858097152142823944
+      unity game icon_15: -4179574023649433949
+      unity game icon_16: -3191535881116399016
+      unity game icon_17: -7010902111157172217
+      unity game icon_18: -3063394113748537164
+      unity game icon_19: -1557309118760618039
+      unity game icon_2: -9021250894436787653
+      unity game icon_20: -2930578843895299356
+      unity game icon_21: 5251310123415647319
+      unity game icon_3: -4679597491110103163
+      unity game icon_4: -1470035664759339839
+      unity game icon_5: 2782680929370337075
+      unity game icon_6: -9196367640614672821
+      unity game icon_7: -5711641737513063865
+      unity game icon_8: 5553989330211739424
+      unity game icon_9: -5504455342928209792
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

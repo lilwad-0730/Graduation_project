@@ -152,6 +152,8 @@ public class FallWindStreaksFX : MonoBehaviour
             return;
         }
         if (!EnsureSystem()) return;
+        _shape = _ps.shape;   // ★1108 AutoFix：存起來的模組可能變成空殼（_ps 還在、模組沒重抓，例如執行中重新編譯或上次建立中途出錯），每幀從粒子系統重抓，跟 _em 的做法一樣
+        _main = _ps.main;     // ★1108 AutoFix：同上，避免第 173 行改顏色時同樣報錯
 
         float t = _pm.ControlledFallSeconds;
         float fade = fadeInSeconds <= 0.01f ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / fadeInSeconds));

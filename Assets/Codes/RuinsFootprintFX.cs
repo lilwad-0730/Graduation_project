@@ -35,6 +35,7 @@ public class RuinsFootprintFX : MonoBehaviour
     [Tooltip("腳印比腳底靠鏡頭多少公尺（避免被地面吃掉）")]
     public float towardCamera = 0.9f;
 
+    [System.Serializable] // ★1108 AutoFix：遊戲中重新編譯程式時，不可序列化的 _pool 會被清成 null（Awake 不會再跑），標成可序列化才保得住腳印池
     private class Print
     {
         public Transform tf;
@@ -154,7 +155,7 @@ public class RuinsFootprintFX : MonoBehaviour
 
     private void PlacePrint()
     {
-        if (_col == null) return;
+        if (_col == null || _pool == null || _pool.Length == 0) return; // ★1108 AutoFix：腳印池還沒建好或被清掉時先不放，避免每一步都報錯
         Bounds b = _col.bounds;
         // 從腳邊往下打，找腳底下的地面（忽略觸發區、玩家自己）
         // ★實測：荒原的地面是 z=0 上很薄的一片（厚度約 0.13），角色在 z=-0.3，只打角色那條 z 會整個射偏。
