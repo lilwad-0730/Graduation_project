@@ -187,11 +187,13 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("抓住鏡子箱")]
     public RumblePreset mirrorCrateGrab = new RumblePreset(0.10f, 0.15f, 0.08f, true);
     [Tooltip("鏡牆吸收演出")]
-    public RumblePreset mirrorAbsorb = new RumblePreset(0.40f, 0.30f, 0.50f, true);
+    public RumblePreset mirrorAbsorb = new RumblePreset(0.22f, 0.15f, 0.25f, true);   // ★1210 降低並縮短（原 0.40, 0.30, 0.50）
     [Tooltip("影子怪物撞碎玻璃")]
     public RumblePreset monsterGlassBreak = new RumblePreset(0.70f, 0.80f, 0.30f, true);
     [Tooltip("影子怪物攻擊命中她（巨爪揮中、倒數結束強制抓人）：重擊。之後 0.85 秒重生時另有一般死亡的震動")]
     public RumblePreset monsterAttackHit = new RumblePreset(1.0f, 0.80f, 0.50f, true);
+    [Tooltip("★1210 書頭怪登場吼叫：低沉的長震，跟吼聲一起慢慢退")]
+    public RumblePreset monsterIntroRoar = new RumblePreset(0.75f, 0.45f, 1.8f, true);
     [Tooltip("書頭怪心跳：出現後到死亡前一直跳。「咚」（第一下，較重）")]
     public RumblePreset heartbeatLub = new RumblePreset(0.45f, 0.05f, 0.10f, true);
     [Tooltip("書頭怪心跳：「噠」（緊接著的第二下，較輕）")]
@@ -199,13 +201,13 @@ public class PadRumbleSettings : ScriptableObject
     [Tooltip("「咚」到「噠」隔幾秒（心跳變快時會跟著縮短，最多佔一拍的 3 成）")]
     public float heartbeatDubDelay = 0.16f;
     [Tooltip("怪物離她這麼遠（公尺，算到怪物身體邊緣）以上＝最慢的心跳")]
-    public float heartbeatFarDistance = 30f;
+    public float heartbeatFarDistance = 45f;   // ★1210 加大浮動區間（原 30）
     [Tooltip("怪物離她這麼近（公尺）以內＝最快的心跳")]
-    public float heartbeatNearDistance = 4f;
+    public float heartbeatNearDistance = 2f;   // ★1210 加大浮動區間（原 4）
     [Tooltip("最遠時每分鐘幾下")]
-    public float heartbeatSlowBpm = 60f;
+    public float heartbeatSlowBpm = 40f;   // ★1210 統一降 20（原 60）
     [Tooltip("最近時每分鐘幾下")]
-    public float heartbeatFastBpm = 150f;
+    public float heartbeatFastBpm = 130f;   // ★1210 統一降 20（原 150）
     [Range(0f, 1f), Tooltip("最遠時強度剩幾成（越近越接近 1）；1＝強度不隨距離變，只有快慢變")]
     public float heartbeatFarStrength = 0.7f;
     [Tooltip("玻璃館結尾熄燈")]

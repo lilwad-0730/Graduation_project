@@ -274,9 +274,9 @@ MonoBehaviour:
   mirrorCrateDragLow: 0.04
   mirrorCrateDragHigh: 0.14
   mirrorAbsorb:
-    low: 0.4
-    high: 0.3
-    seconds: 0.5
+    low: 0.22
+    high: 0.15
+    seconds: 0.25
     fade: 1
   monsterGlassBreak:
     low: 0.7
@@ -299,10 +299,10 @@ MonoBehaviour:
     seconds: 0.08
     fade: 1
   heartbeatDubDelay: 0.16
-  heartbeatFarDistance: 30
-  heartbeatNearDistance: 4
-  heartbeatSlowBpm: 60
-  heartbeatFastBpm: 150
+  heartbeatFarDistance: 45
+  heartbeatNearDistance: 2
+  heartbeatSlowBpm: 40
+  heartbeatFastBpm: 130
   heartbeatFarStrength: 0.7
   glassFinale:
     low: 0.4

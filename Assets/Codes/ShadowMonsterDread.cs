@@ -412,7 +412,8 @@ public class ShadowMonsterDread : MonoBehaviour
                        && st != ShadowMonsterController.MonsterState.Vanishing;
         // ★1207 牠在場的整段（含她死掉重生的黑屏）只留心跳：其他震動全部關掉
         if (present != _hbExclusive) { _hbExclusive = present; PadRumble.ExclusiveMode = present; }
-        bool active = present && _pm != null && !PlayerRespawnSystem.IsAnyRespawning;
+        // ★1210 第一次登場還沒吼完：先不跳心跳（獨佔模式照開，吼叫的震動走獨佔通道），吼完接奔跑才開始
+        bool active = present && _pm != null && !PlayerRespawnSystem.IsAnyRespawning && !_ctrl.IntroRoarPending;
         if (!active) { _hbNext = -1f; _hbDub = -1f; return; }
         if (dt <= 0f) return;   // 暫停
 

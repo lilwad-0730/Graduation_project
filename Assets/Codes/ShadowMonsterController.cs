@@ -72,6 +72,45 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
     [Tooltip("怪物開始移動後，鏡頭還要停在牠身上看多久")]
     public float revealWatchMoveSeconds = 0.9f;
 
+    [Header("★1210 登場吼叫（只在第一次登場運鏡）")]
+    [Tooltip("★1210 登場運鏡時播吼叫動作＋吼聲＋鏡頭震動＋手把震動，吼完才開始追。動畫狀態找不到時自動退回舊流程（停一下就開始追）")]
+    public bool introRoarEnabled = true;
+
+    [Tooltip("★1210 吼叫動作在 Animator 裡的狀態名稱")]
+    public string roarAnimationName = "roar";
+
+    [Tooltip("★1210 登場吼聲。留空＝自動讀 Resources/Sfx/Glass_MonsterRoar_Intro（放大過的版本）")]
+    public AudioClip introRoarSFX;
+
+    [Range(0f, 1f)]
+    [Tooltip("★1210 登場吼聲音量")]
+    public float introRoarVolume = 1f;
+
+    [Tooltip("★1210 吼叫動作走到第幾秒才放吼聲（以動作原本 1 倍速的時間軸算；前段是蹲下蓄力，約 1.1 秒才張嘴甩手）。controller 裡放慢動作時會自動跟著延後。吼聲、鏡頭震動、手把震動一起在這一刻出")]
+    public float introRoarSfxDelay = 1.05f;
+
+    [Tooltip("★1210 待機接吼叫動作的交叉淡入秒數")]
+    public float introRoarFadeIn = 0.35f;
+
+    [Tooltip("★1210 吼叫動作接走路的交叉淡入秒數。會在動作結束前這麼久就開始混合，跟最後幾格疊在一起")]
+    public float introRoarFadeOut = 0.5f;
+
+    [Tooltip("★1210 吼叫時鏡頭震動的秒數")]
+    public float introRoarShakeSeconds = 2.6f;
+
+    [Tooltip("★1210 吼叫時鏡頭震動的強度（一般受擊約 0.25~0.4）。實際會再乘上登場運鏡的拉遠倍率，拉越遠震越大，畫面上看起來才夠力")]
+    public float introRoarShakePower = 1.6f;
+
+    [Range(0.1f, 0.9f)]
+    [Tooltip("★1210 登場運鏡時怪物在畫面左右的位置：0.5＝正中間，越小越靠左（預設 0.38＝中間偏左，右邊留空間給牠衝過去的方向）")]
+    public float revealMonsterScreenX = 0.38f;
+
+    [Tooltip("★1210 吼完直接奔跑：鏡頭飛回主角之後，再維持奔跑幾秒才交回一般的追逐節奏（期間速度至少是跑步速度，不會被「畫面內步行」壓回走路）")]
+    public float introRunHoldSeconds = 1.0f;
+    private float _introRunUntil = -1f;   // ★1210 這個時間之前強制奔跑
+    /// <summary>★1210 第一次登場、還沒吼完：心跳先別跳（ShadowMonsterDread 看這個），吼完接奔跑那一刻才開始。</summary>
+    public bool IntroRoarPending { get; private set; }
+
     [Tooltip("鏡頭對準點的微調。對準點預設取全身 Renderer 的中心（怪物 Pivot 在腳底，直接看 Pivot 會對到地板下面）")]
     public Vector2 revealFocusOffset = Vector2.zero;
 
@@ -630,6 +669,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
     private float _lungeRandomWait = -1f;              // 下一次隨機撲擊要隔多久
     private float _approachSpeed = -1f;                // ★1119 點燭火鎖定期間怪物維持的速度＝開始點的那一刻的速度（至少 lightingPressureSpeed）（<0＝這次還沒定）
     private static AudioClip _roarClip, _lungeClip;
+    private static AudioClip _introRoarClip;   // ★1210 登場吼叫（放大版）
 
     /// <summary>★1118e 撲擊進行中（預告／加速／巡航／煞車／收尾）。</summary>
     public bool IsLunging => _lungePhase != 0;
@@ -1639,13 +1679,16 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         ApplyCurrentScale();
         SetVisualAlpha(0f);
 
-        PlayAnimationByName(walkAnimationName);
-
         // ★有運鏡就走運鏡版：鏡頭先看怪物 → 怪物動起來 → 鏡頭回到主角 → 還控制權
         //   但只演第一次。追逐段的存檔點在 x=-36.6、觸發器在 x=-35.7，
         //   死亡重生後往前走不到一個單位就會再踩到，每次都重演六秒、期間完全不能動——
         //   玩家會覺得「重生後不能跳」。第二次以後直接用原本的原地淡入。
         bool doReveal = useRevealCutscene && player != null && !(revealOnlyOnce && _revealPlayed);
+
+        // ★1210 第一次登場要吼：浮現時怪物站著不動，播待機（原地走路很怪）；其他情況照舊播走路
+        PlayAnimationByName(doReveal && IntroRoarUsable() ? idleAnimationName : walkAnimationName);
+        IntroRoarPending = doReveal && IntroRoarUsable();   // ★1210 登場到吼完之間不跳心跳
+
         PlayFarRoar();     // ★1021 先吼（運鏡版接著在 RevealCutsceneRoutine 裡等一下才移鏡頭）
         if (doReveal)
         {
@@ -1685,6 +1728,38 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         if (roarSFX == null) return;
         if (AudioManager.Instance != null) AudioManager.Instance.PlaySFXAt(roarSFX, transform.position, sfxVolume);
         else AudioSource.PlayClipAtPoint(roarSFX, transform.position, AudioManager.ScaleSfx(sfxVolume));
+    }
+
+    /// <summary>★1210 登場吼叫能不能用：有開、有 Animator、而且 Animator 裡真的有 roar 這個狀態。</summary>
+    private bool IntroRoarUsable()
+    {
+        return introRoarEnabled && _animator != null && !string.IsNullOrEmpty(roarAnimationName)
+            && _animator.runtimeAnimatorController != null
+            && _animator.HasState(0, Animator.StringToHash(roarAnimationName));
+    }
+
+    /// <summary>★1210 登場吼叫的「爆點」：吼聲、鏡頭震動、手把震動同一刻出。</summary>
+    private void PlayIntroRoarFx()
+    {
+        AudioClip clip = introRoarSFX;
+        if (clip == null)
+        {
+            // ★1210 預設用放大過的登場版（原檔 +9dB、限幅在 -1dBFS 不破音）；找不到才退回一般吼聲
+            if (_introRoarClip == null) _introRoarClip = Resources.Load<AudioClip>("Sfx/Glass_MonsterRoar_Intro");
+            if (_introRoarClip == null && _roarClip == null) _roarClip = Resources.Load<AudioClip>("Sfx/Glass_MonsterRoar");
+            clip = _introRoarClip != null ? _introRoarClip : _roarClip;
+        }
+        if (clip != null)
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(clip, introRoarVolume);
+            else AudioSource.PlayClipAtPoint(clip, Camera.main != null ? Camera.main.transform.position : transform.position, AudioManager.ScaleSfx(introRoarVolume));
+        }
+        else Debug.LogWarning("【影子怪物】★1210 找不到登場吼聲（introRoarSFX 沒指定、Resources/Sfx/Glass_MonsterRoar_Intro 也沒有），沒播。");
+
+        // ★1210 震動強度乘上拉遠倍率：登場時鏡頭拉得很遠，不乘的話在畫面上幾乎看不出來
+        Shake(introRoarShakeSeconds, introRoarShakePower * RevealZoomRatio());
+        // ★1210 用獨佔通道：書頭怪一出現手把就進獨佔模式（只送心跳），用一般 Play 會被整個丟掉
+        if (!PlayerRespawnSystem.IsAnyRespawning) PadRumble.PlayExclusive(PadRumble.Settings.monsterIntroRoar);
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -1744,16 +1819,72 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         ApplyCurrentScale();
         UpdateRevealZoom(1f);
 
-        PlayRoar();
-
-        e = 0f;
-        while (e < Mathf.Max(0f, revealHoldBeforeMove))
+        if (IntroRoarUsable())
         {
-            e += Time.deltaTime; UpdateRevealFocus(); yield return null;
-        }
+            // ★1210 登場吼叫：待機 → 吼叫動作（交叉淡入），吼聲／震動／手把震動在動作張嘴那一刻一起出，
+            //   動作快結束時邊混合邊轉走路、同時開始追。這段只靠協程推進：重生／重置時 StopAllCoroutines
+            //   會直接把它砍掉，後面的 Chasing 與動畫切換都不會再執行。
+            _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;   // 鏡頭外也要照跑，不然量不到動作進度
+            PlayAnimationByName(roarAnimationName, true, Mathf.Max(0f, introRoarFadeIn));
+            int roarHash = Animator.StringToHash(roarAnimationName);
+            float realLen = 0f;       // ★1210 這次實際要播幾秒（＝動作長度 ÷ 狀態速度），等 Animator 真的切到 roar 才讀得到
+            float roarElapsed = 0f;
+            bool roarFx = false;
+            while (true)
+            {
+                roarElapsed += Time.deltaTime;
+                UpdateRevealFocus();
 
-        // 5) ★怪物在鏡頭前開始移動
-        currentState = MonsterState.Chasing;
+                // 切換中看「下一個」狀態，切完看「目前」狀態
+                bool inTr = _animator.IsInTransition(0);
+                AnimatorStateInfo si = inTr ? _animator.GetNextAnimatorStateInfo(0) : _animator.GetCurrentAnimatorStateInfo(0);
+                if (si.shortNameHash == roarHash)
+                {
+                    // ★1210 一律看「動作自己的進度」：controller 裡 roar 狀態的速度改成多少（例如 0.9 倍），
+                    //   吼聲的時間點和接跑步的時間點都會自動跟著動作走，不用另外改秒數
+                    AnimatorClipInfo[] ci = inTr ? _animator.GetNextAnimatorClipInfo(0) : _animator.GetCurrentAnimatorClipInfo(0);
+                    float clipLen = ci.Length > 0 && ci[0].clip != null ? ci[0].clip.length : si.length;
+                    float spd = Mathf.Max(0.05f, Mathf.Abs(si.speed * si.speedMultiplier));
+                    realLen = clipLen / spd;
+                    float clipTime = si.normalizedTime * clipLen;   // 動作自己的時間軸（1 倍速）上走到第幾秒
+
+                    if (!roarFx && clipTime >= Mathf.Max(0f, introRoarSfxDelay))
+                    {
+                        roarFx = true;
+                        PlayIntroRoarFx();
+                    }
+
+                    if ((1f - si.normalizedTime) * realLen <= Mathf.Max(0f, introRoarFadeOut)) break;
+                }
+                if (roarElapsed >= (realLen > 0f ? realLen : 6f) + 1f)   // 保險：Animator 一直沒切到 roar 也不能卡死演出
+                {
+                    Debug.LogWarning("【影子怪物】★1210 吼叫動作等太久（Animator 沒切到 roar？），直接往下走。");
+                    break;
+                }
+                yield return null;
+            }
+            if (!roarFx) PlayIntroRoarFx();   // 動作比出聲時間還短的保險：聲音不能漏
+
+            // ★1210 吼完直接接奔跑（不再先接走路——鏡頭還在牠身上時節奏會判成「畫面內步行」，鏡頭一回去又馬上改跑，看起來像停一下再衝）。
+            //   動作還沒完全結束就開始混合、同時開始動；到鏡頭飛回主角之後再多 introRunHoldSeconds 秒都維持奔跑
+            PlayAnimationByName(runAnimationName, false, Mathf.Max(0f, introRoarFadeOut));
+            IntroRoarPending = false;   // ★1210 吼完了：心跳從這裡開始
+            _introRunUntil = Time.time + Mathf.Max(0f, revealWatchMoveSeconds) + Mathf.Max(0.01f, revealCameraTravel) + Mathf.Max(0f, introRunHoldSeconds);
+            currentState = MonsterState.Chasing;
+        }
+        else
+        {
+            PlayRoar();
+
+            e = 0f;
+            while (e < Mathf.Max(0f, revealHoldBeforeMove))
+            {
+                e += Time.deltaTime; UpdateRevealFocus(); yield return null;
+            }
+
+            // 5) ★怪物在鏡頭前開始移動
+            currentState = MonsterState.Chasing;
+        }
         e = 0f;
         while (e < Mathf.Max(0f, revealWatchMoveSeconds))
         {
@@ -1842,7 +1973,35 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         float baseZ = player != null ? player.position.z : c.z;
         float z = Mathf.Min(baseZ, needZ);
 
-        _revealFocus.position = new Vector3(c.x + revealFocusOffset.x, c.y + revealFocusOffset.y, z);
+        // ★1210 構圖：怪物放在畫面左右 revealMonsterScreenX 的位置（0.5＝正中間），鏡頭往反方向偏。
+        //   依「當下」鏡頭大小換算，所以拉遠的過程中怪物會一路平滑地滑到中間偏左
+        float shiftX = 0f;
+        Camera cam = _mainCam != null ? _mainCam : Camera.main;
+        float ortho = RevealCurrentOrthoSize();
+        if (cam != null && ortho > 0f)
+            shiftX = (0.5f - Mathf.Clamp01(revealMonsterScreenX)) * 2f * ortho * cam.aspect;
+
+        _revealFocus.position = new Vector3(c.x + shiftX + revealFocusOffset.x, c.y + revealFocusOffset.y, z);
+    }
+
+    /// <summary>★1210 登場運鏡當下的鏡頭大小（正交 size），量不到回傳 0。</summary>
+    private float RevealCurrentOrthoSize()
+    {
+        for (int i = 0; i < _revealVcams3.Count; i++)
+            if (_revealVcams3[i] != null) return _revealVcams3[i].Lens.OrthographicSize;
+        Camera cam = _mainCam != null ? _mainCam : Camera.main;
+        return cam != null && cam.orthographic ? cam.orthographicSize : 0f;
+    }
+
+    /// <summary>★1210 登場運鏡拉遠了幾倍（1＝沒拉遠）。鏡頭拉越遠，同樣的震動在畫面上看起來越小，要乘回去。</summary>
+    private float RevealZoomRatio()
+    {
+        for (int i = 0; i < _revealVcams3.Count && i < _revealOrigLens.Count; i++)
+        {
+            if (_revealVcams3[i] == null || _revealOrigLens[i] <= 0.01f) continue;
+            return Mathf.Max(1f, _revealVcams3[i].Lens.OrthographicSize / _revealOrigLens[i]);
+        }
+        return 1f;
     }
 
     // ── 從 Mesh 資產量身高（Renderer 關著也算得出來）────────────────────────
@@ -3951,6 +4110,14 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
             }
         }
         else _camPrevX = float.NaN;
+        // ★1210 登場吼完的那幾秒：直接奔跑，速度至少是跑步速度（比走路門檻快一點，動作才不會滑步），不被「畫面內步行」壓回走路
+        bool introRun = Time.time < _introRunUntil && !busy;
+        if (introRun)
+        {
+            float walkTh = Mathf.Max(0.01f, chaseSpeed);
+            float runV = Mathf.Max(Mathf.Min(EffectiveMaxSpeed, walkTh * Mathf.Max(1.15f, runSpeedMultiplier)), walkTh * 1.1f);
+            desired = Mathf.Max(desired, runV);
+        }
         if (!busy) _approachSpeed = -1f;
         if (_dirSpeed < 0f) _dirSpeed = desired;
         float dirAcc = Mathf.Max(0.1f, directorAccel);
@@ -3961,7 +4128,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         _dirSpeed = Mathf.MoveTowards(_dirSpeed, desired, dirAcc * dt);
 
         if (!_isHitShrinking)
-            PlayAnimationByName(_dirSpeed > Mathf.Max(0.01f, chaseSpeed) * 1.05f ? runAnimationName : walkAnimationName);
+            PlayAnimationByName(introRun || _dirSpeed > Mathf.Max(0.01f, chaseSpeed) * 1.05f ? runAnimationName : walkAnimationName);
 
         DebugLag = lag; DebugSpeed = _dirSpeed; DebugPace = rushing ? "衝回鏡頭" : holding ? "留在鏡頭內" : onScreen && desired >= walkCap - 0.01f ? "鏡頭內步行" : busy ? "點燭" : (stall > 0f ? "她停著" : (Relief01 > 0f ? "喘息" : (Surge01 > 0f ? "漏點逼近" : "導演")));
         if ((Application.isEditor || TesterMode.Enabled) && Time.time >= _nextDirectorLog)
@@ -4226,7 +4393,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
 
     private string _currentAnimName = "";
 
-    private void PlayAnimationByName(string animName, bool restart = false)
+    private void PlayAnimationByName(string animName, bool restart = false, float fadeSeconds = -1f)
     {
         if (_animator == null || string.IsNullOrEmpty(animName)) return;
 
@@ -4246,6 +4413,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
 
         bool leavingHit = _currentAnimName == hitAnimationName && animName != hitAnimationName;
         float fade = leavingHit ? hitExitCrossFade : animCrossFade;
+        if (fadeSeconds >= 0f) fade = fadeSeconds;   // ★1210 呼叫端指定淡入秒數（登場吼叫要比較長的混合）
 
         // ★受擊動畫播完之前，走路／跑步／待機都不能打斷它（揮爪攻擊可以）。
         //   提前 fade 秒放行，讓混合跟受擊最後幾格疊在一起，不會停在最後一格再跳到移動動作
@@ -4481,9 +4649,18 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         glowObj.transform.localScale = Vector3.one * haloBaseRadius * 1.8f;
 
         _haloSpriteRenderer = glowObj.AddComponent<SpriteRenderer>();
-        _haloSpriteRenderer.sprite = GenerateSoftGlowSprite();
+        // ★1210 原本是數學上的正圓漸層，看起來太圓滑、太假。改成煙霧狀的雜訊光暈（兩層、不同雜訊），由 MonsterHaloFlicker 讓它一直變形
+        _haloSpriteRenderer.sprite = GenerateSmokyGlowSprite(11, 0.55f);
         _haloSpriteRenderer.color = haloColor;
-        _haloSpriteRenderer.sortingOrder = 999;
+        _haloSpriteRenderer.sortingOrder = -50;   // ★1210b 原本 999＝畫在身體上面，把身體染紅；改成先畫，身體蓋在光暈前面，紅光只從輪廓旁邊透出來
+
+        GameObject wispObj = new GameObject("Shadow_HaloWisps");
+        wispObj.transform.SetParent(glowObj.transform, false);
+        wispObj.transform.localScale = Vector3.one * 0.9f;
+        SpriteRenderer wisps = wispObj.AddComponent<SpriteRenderer>();
+        wisps.sprite = GenerateSmokyGlowSprite(23, 0.7f);
+        wisps.color = haloColor;
+        wisps.sortingOrder = -51;
 
         GameObject lightObj = new GameObject("Shadow_HaloLight");
         lightObj.transform.SetParent(transform);
@@ -4496,6 +4673,11 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         _haloLight.range = lightRange;
         _haloLight.shadows = LightShadows.None;
 
+        // ★1210 兩層光暈的轉動／呼吸／閃爍，點光源也跟著不規則起伏
+        MonsterHaloFlicker flicker = glowObj.AddComponent<MonsterHaloFlicker>();
+        flicker.wisps = wisps;
+        flicker.haloLight = _haloLight;
+
         GameObject psObj = new GameObject("Shadow_HaloParticles");
         psObj.transform.SetParent(transform);
         psObj.transform.localPosition = new Vector3(0f, 1.0f, -0.5f);
@@ -4503,16 +4685,20 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
 
         _haloPs = psObj.AddComponent<ParticleSystem>();
 
+        // ★1210 粒子改成「餘燼」：大小差很多、亮暗不一、慢慢飄上去還會亂飄，出生和消失都淡入淡出，
+        //   從一團上下拉長的立體範圍裡冒出來（原本是一個平面圓環、大小顏色平均，看起來很假）
         var main = _haloPs.main;
         main.loop = true;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(1.5f, 2.5f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.8f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 2.2f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3.4f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.7f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.4f, 2.6f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
         main.maxParticles = 500;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.scalingMode = ParticleSystemScalingMode.Local;   // ★1210b 大小、噴出範圍都用公尺算（不吃怪物 20 多倍的縮放），範圍由 MonsterHaloFlicker 照身體寬高設
         main.startColor = new ParticleSystem.MinMaxGradient(
-            new Color(haloColor.r, haloColor.g, haloColor.b, 0.8f),
-            new Color(haloColor.r * 0.7f, 0.05f, 0.05f, 0.9f)
+            new Color(1f, 0.42f, 0.28f, 0.9f),
+            new Color(haloColor.r * 0.55f, 0.03f, 0.03f, 0.75f)
         );
 
         var emission = _haloPs.emission;
@@ -4520,12 +4706,38 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
 
         var shape = _haloPs.shape;
         shape.enabled = true;
-        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
         shape.radius = haloBaseRadius;
+        shape.radiusThickness = 1f;                        // 整團體積裡都會冒，不是只在邊上
+        shape.scale = new Vector3(1f, 0.25f, 1.45f);      // 本地 Z＝世界上下（物件轉了 −90°），拉成直的一團；本地 Y＝前後深度，壓扁
+
+        var col = _haloPs.colorOverLifetime;
+        col.enabled = true;
+        Gradient g = new Gradient();
+        g.SetKeys(
+            new[] { new GradientColorKey(new Color(1f, 0.75f, 0.6f), 0f), new GradientColorKey(Color.white, 0.35f), new GradientColorKey(new Color(0.45f, 0.2f, 0.2f), 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+        col.color = new ParticleSystem.MinMaxGradient(g);
+
+        var sol = _haloPs.sizeOverLifetime;
+        sol.enabled = true;
+        sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.15f)));
+
+        var einherit = _haloPs.inheritVelocity;   // ★1210d 餘燼不再被搬著走（留在世界上），出生時帶一點怪物的速度，跑步時才不會一冒出來就被甩在後面
+        einherit.enabled = true;
+        einherit.mode = ParticleSystemInheritVelocityMode.Initial;
+        einherit.curve = 0.45f;
+
+        var noise = _haloPs.noise;                         // 亂飄：每顆路線都不一樣
+        noise.enabled = true;
+        noise.strength = 0.6f;
+        noise.frequency = 0.45f;
+        noise.scrollSpeed = 0.35f;
+        noise.damping = true;
 
         var psRend = _haloPs.GetComponent<ParticleSystemRenderer>();
         psRend.renderMode = ParticleSystemRenderMode.Billboard;
-        psRend.sortingOrder = 1000;
+        psRend.sortingOrder = -40;   // ★1210b 餘燼也在身體後面
 
         Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit")
                  ?? Shader.Find("Particles/Standard Unlit")
@@ -4539,30 +4751,153 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         }
 
         _haloPs.Play();
+        if (glowObj.TryGetComponent(out MonsterHaloFlicker hf))
+        {
+            hf.embers = _haloPs;   // ★1210b 餘燼的方向、範圍照鏡頭和身體擺
+            hf.mist = CreateRedMist(GenerateSmokyGlowSprite(37, 0.6f, 0.35f).texture);   // ★1210c 往周圍散發的紅霧（★1210d 用低對比的煙霧貼圖）
+        }
         // ★1119 紅光錨在身體中心骨上（不跟物件原點、粒子不留在世界座標裡拖尾巴）
         if (GetComponent<MonsterGlowAnchor>() == null) gameObject.AddComponent<MonsterGlowAnchor>();
         Debug.Log("【影子怪物】強效光暈（2D貼圖 + 粒子 + 光源）建立完成。");
     }
 
-    private Sprite GenerateSoftGlowSprite()
+    /// <summary>
+    /// ★1210c 紅霧：一團一團的大片煙霧從身體周圍慢慢往外飄、邊飄邊變大變淡，留在世界上（怪物跑過去會在身後留一條霧），
+    ///   不是貼在身上的動圖。發射點的位置、方向、範圍每幀由 MonsterHaloFlicker 照身體和鏡頭擺。
+    ///   材質用 Sprites/Default（有打包、本來就是半透明混合），貼圖沿用煙霧光暈的雜訊圖。
+    /// </summary>
+    private ParticleSystem CreateRedMist(Texture2D smokeTex)
     {
-        int res = 128;
+        GameObject go = new GameObject("Shadow_HaloMist");
+        go.transform.SetParent(transform, false);
+        ParticleSystem ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var main = ps.main;
+        main.loop = true;
+        main.duration = 5f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(4.5f, 7.5f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.4f);      // 慢慢往外散
+        main.startSize = new ParticleSystem.MinMaxCurve(10f, 18f);         // 實際大小由 MonsterHaloFlicker 照身高設（這裡只是預設）
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        // ★1210d 暗、偏灰的紅（Sprites/Default 不吃光，原本用光暈的亮紅在黑暗裡太亮）。透明度由 MonsterHaloFlicker.mistAlpha 控制
+        main.startColor = new Color(0.46f, 0.11f, 0.12f, 0.32f);   // ★1210f 稍微亮一點（原 0.36, 0.09, 0.10）
+        main.maxParticles = 80;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;       // 留在世界上：怪物跑走，霧留在身後慢慢散
+        main.scalingMode = ParticleSystemScalingMode.Local;
+        main.gravityModifier = -0.01f;                                   // 一點點往上飄
+
+        var emission = ps.emission;
+        emission.rateOverTime = 7f;
+
+        var shape = ps.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radius = 1f;
+        shape.radiusThickness = 0.35f;   // 從外圍冒出來、方向朝外
+
+        var inherit = ps.inheritVelocity;   // 帶一點怪物的速度：跑步時霧不會一出生就被甩在後面一大截
+        inherit.enabled = true;
+        inherit.mode = ParticleSystemInheritVelocityMode.Initial;
+        inherit.curve = 0.45f;
+
+        var limit = ps.limitVelocityOverLifetime;   // 越飄越慢
+        limit.enabled = true;
+        limit.limit = 0.6f;
+        limit.dampen = 0.08f;
+
+        var rot = ps.rotationOverLifetime;
+        rot.enabled = true;
+        rot.z = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);   // 弧度／秒：很慢地翻轉
+
+        var sol = ps.sizeOverLifetime;
+        sol.enabled = true;
+        sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(1f, 1.5f)));
+
+        var col = ps.colorOverLifetime;
+        col.enabled = true;
+        Gradient g = new Gradient();
+        g.SetKeys(
+            new[] { new GradientColorKey(new Color(0.85f, 0.8f, 0.8f), 0f), new GradientColorKey(new Color(0.55f, 0.5f, 0.52f), 1f) },   // ★1210d 越散越暗、越灰
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0.55f, 0.6f), new GradientAlphaKey(0f, 1f) });
+        col.color = new ParticleSystem.MinMaxGradient(g);
+
+        var noise = ps.noise;   // 低頻、慢慢捲動：像霧在流
+        noise.enabled = true;
+        noise.strength = 0.35f;
+        noise.frequency = 0.08f;
+        noise.scrollSpeed = 0.06f;
+        noise.damping = true;
+
+        var rend = ps.GetComponent<ParticleSystemRenderer>();
+        rend.renderMode = ParticleSystemRenderMode.Billboard;
+        rend.sortingOrder = -55;   // 光暈後面、星空前面
+        Shader sh = Shader.Find("Sprites/Default");
+        if (sh != null)
+        {
+            Material m = new Material(sh);
+            m.mainTexture = smokeTex;
+            rend.material = m;
+        }
+
+        ps.Play();
+        return ps;
+    }
+
+    /// <summary>
+    /// ★1210 煙霧狀的光暈貼圖（取代原本的正圓漸層）：
+    ///   1. 先用一層低頻雜訊把「離中心多遠」扭曲（domain warp），外框變成不規則的一團，不再是圓
+    ///   2. 上下拉長（怪物是直的），中心到邊緣照樣淡出
+    ///   3. 裡面再乘一層高頻雜訊：有濃有淡、有破洞，像煙不像燈泡
+    ///   4. 貼圖四邊再淡出一次，保證邊緣不會被切出直線
+    /// 解析度 128（光暈放得很大、本來就很糊，再高看不出差別，只會拖慢開場）。像素是 128×100 單位，跟原本同尺寸。
+    /// </summary>
+    /// <param name="contrast">★1210d 裡面濃淡差多少：1＝原本（有破洞、對比強），越小越平均（紅霧用 0.35）</param>
+    private Sprite GenerateSmokyGlowSprite(int seed, float warp, float contrast = 1f)
+    {
+        const int res = 128;
+        const float aspect = 0.72f;   // 橫向比直向窄
         Texture2D tex = new Texture2D(res, res, TextureFormat.RGBA32, false);
-        Vector2 center = new Vector2(res * 0.5f, res * 0.5f);
-        float radius = res * 0.48f;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        Color[] px = new Color[res * res];
+        float so = seed * 13.37f;
 
         for (int y = 0; y < res; y++)
         {
+            float v = y / (res - 1f) * 2f - 1f;
             for (int x = 0; x < res; x++)
             {
-                float dist = Vector2.Distance(new Vector2(x, y), center);
-                float normDist = Mathf.Clamp01(dist / radius);
-                float alpha = Mathf.Pow(1f - normDist, 2.0f);
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                float u = x / (res - 1f) * 2f - 1f;
+                float qx = Fbm(u * 1.7f + 40f + so, v * 1.7f + 40f);
+                float qy = Fbm(u * 1.7f + 80f, v * 1.7f + 80f + so);
+                float du = u / aspect + (qx - 0.5f) * warp * 2f;
+                float dv = v + (qy - 0.5f) * warp * 2f;
+                float d = Mathf.Sqrt(du * du + dv * dv);
+                float body = Mathf.Pow(Mathf.Clamp01(1f - d), 1.6f);
+                float detail = Fbm(u * 3.1f + qx * 2.2f + 7f + so, v * 3.1f + qy * 2.2f + 7f);
+                float a = body * Mathf.Lerp(0.65f, 0.25f + 1.1f * Mathf.Pow(detail, 1.4f), Mathf.Clamp01(contrast));
+                float edge = Mathf.Clamp01((1f - Mathf.Max(Mathf.Abs(u), Mathf.Abs(v))) / 0.12f);
+                px[y * res + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(a * edge));
             }
         }
+        tex.SetPixels(px);
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, res, res), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    /// <summary>★1210 疊 5 層的 Perlin 雜訊（0～1）。</summary>
+    private static float Fbm(float x, float y)
+    {
+        float sum = 0f, amp = 0.5f, freq = 1f, norm = 0f;
+        for (int i = 0; i < 5; i++)
+        {
+            sum += amp * Mathf.PerlinNoise(x * freq + 17.3f * i, y * freq + 9.1f * i);
+            norm += amp;
+            amp *= 0.5f;
+            freq *= 2.03f;
+        }
+        // Mathf.PerlinNoise 疊起來大多落在 0.3～0.7，拉開對比，形狀才夠不規則
+        return Mathf.Clamp01((sum / norm - 0.5f) * 2.2f + 0.5f);
     }
 
     private void UpdateHaloRadius(float multiplier)
@@ -4662,6 +4997,8 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         StopAllCoroutines();
         _stateCoroutine = null;
         _hitShrinkCoroutine = null;
+        _introRunUntil = -1f;   // ★1210
+        IntroRoarPending = false;   // ★1210
         _deferCoroutine = null;
         _activationPending = false;   // ★1016 延後出場的等待也一起取消（重生流程會再安排）
         _isHitShrinking = false;

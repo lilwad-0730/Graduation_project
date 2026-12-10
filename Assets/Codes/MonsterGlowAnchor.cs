@@ -21,6 +21,8 @@ public class MonsterGlowAnchor : MonoBehaviour
     public bool pinAuraSprite = false;
     [Tooltip("關掉＝回到掛在物件原點的舊行為（測試用）")]
     public bool anchorToBody = true;
+    [Tooltip("★1210d 已經在場上的餘燼粒子要不要跟著身體一起搬。關（預設）＝跟紅霧一樣留在世界上自己飄散（發射點照樣跟著身體）；開＝原本 1119 的做法，粒子貼著身體走")]
+    public bool carryParticles = false;
 
     private Transform _bone;
     private Transform _haloSprite, _haloLight, _haloPs, _aura;
@@ -73,7 +75,7 @@ public class MonsterGlowAnchor : MonoBehaviour
 
         // 世界座標模擬的粒子：跟著錨點一起搬（第一幀、剛啟用時不搬）
         Vector2 cur = new Vector2(a.x, a.y);
-        if (_hasPrev && _ps != null)
+        if (carryParticles && _hasPrev && _ps != null)
         {
             Vector2 d = cur - _prev;
             if (d.sqrMagnitude > 1e-10f && _ps.main.simulationSpace == ParticleSystemSimulationSpace.World)
