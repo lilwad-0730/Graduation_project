@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Unity.Cinemachine;
 
 /// <summary>
 /// 我你他　過場文字卡掛鉤（換場景用・零改動版）
@@ -41,6 +42,22 @@ public class StoryCardZoneHook : MonoBehaviour
 
     [Tooltip("轉場漫畫結束頁（0 起算，含）。僅在起始頁 >= 0 時生效")]
     public int comicEndPage = -1;
+
+    public enum ExitStyle { Auto, Freeze, Descend }
+
+    [Header("★1211 出口演出：沉入黑暗")]
+    [Tooltip("Freeze＝原本的做法：碰到出口整個世界瞬間凍結、她定格在畫面正中間，字直接疊上去。\n" +
+             "Descend＝沉入黑暗：鏡頭停在原地，她慢慢往下沉、沉出畫面，字在她消失時才浮現（世界不凍結，泡泡、光照樣在動）。\n" +
+             "Auto＝水下（場景名含 underwater）用 Descend，其他照舊 Freeze")]
+    public ExitStyle exitStyle = ExitStyle.Auto;
+    [Tooltip("沉多久（秒）")]
+    public float descendSeconds = 3.6f;
+    [Tooltip("沉多深（公尺）。要比半個畫面高（約 7）才會沉出畫面")]
+    public float descendDistance = 10f;
+    [Tooltip("沉到第幾成時開始浮出文字（0～1）。0.55＝她沉到一半多、快離開畫面時字才出來")]
+    [Range(0f, 1f)] public float cardStartAt = 0.55f;
+    [Tooltip("下沉時左右輕輕飄的幅度（公尺）")]
+    public float descendSway = 0.25f;
 
     private SceneTransitionZone _zone;
     private bool _fired;
@@ -193,6 +210,22 @@ public class StoryCardZoneHook : MonoBehaviour
             cardFx = OasisSinkFX.BeginCardSink(playerObj.transform, _zone.nextSceneName, est, _zone.cinematicDepth);
             freezeRamp = StartCoroutine(RampTimeDown(0.35f));   // 世界在入水那一下輕輕慢下來、停住（鳥與風暴一起凍結）
         }
+        else if (UseDescend() && playerObj != null)
+        {
+            // ★1211 沉入黑暗：原本世界瞬間凍結、她定格在畫面正中間、字直接疊在她身上，看起來很怪。
+            //   改成鏡頭停在原地、她慢慢沉出畫面，字在她快消失時才浮現；世界不凍結（泡泡、光、水草照樣在動）。
+            //   這段期間關掉窒息死亡（不然有機會在出字時被判定窒息而重生）。
+            if (UnderwaterSuffocationEffect.Instance != null) UnderwaterSuffocationEffect.Instance.enableSuffocationDeath = false;
+            if (rb != null)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                rb.isKinematic = true;   // 水下浮力物理會跳過運動學剛體，位置由下面的下沉協程控制
+            }
+            HoldCameraInPlace();
+            StartCoroutine(DescendRoutine(playerObj.transform));
+            yield return new WaitForSecondsRealtime(Mathf.Max(0f, descendSeconds) * cardStartAt);
+        }
         else
         {
             Time.timeScale = 0f;
@@ -262,6 +295,53 @@ public class StoryCardZoneHook : MonoBehaviour
 
         Debug.Log("[StoryCardZoneHook] 文字卡 " + cardId + " 播完，載入場景 " + targetScene);
         SceneLoader.Load(targetScene);
+    }
+
+    private bool UseDescend()
+    {
+        if (_zone != null && _zone.transitionMode == SceneTransitionZone.TransitionMode.SinkWater) return false;
+        if (exitStyle == ExitStyle.Descend) return true;
+        if (exitStyle == ExitStyle.Freeze) return false;
+        string sceneName = SceneManager.GetActiveScene().name;
+        return sceneName != null && sceneName.ToLowerInvariant().Contains("underwater");
+    }
+
+    /// <summary>★1211 鏡頭停在原地：每台虛擬鏡頭改跟一個釘在目前位置的點（不再跟著她往下）</summary>
+    private void HoldCameraInPlace()
+    {
+        foreach (CinemachineCamera vcam in FindObjectsByType<CinemachineCamera>(FindObjectsSortMode.None))
+        {
+            if (vcam == null || !vcam.isActiveAndEnabled) continue;
+            Transform follow = vcam.Follow != null ? vcam.Follow : vcam.Target.TrackingTarget;
+            if (follow == null) continue;
+            GameObject anchor = new GameObject("★1211_出口鏡頭定點");
+            anchor.transform.position = follow.position;
+            vcam.Follow = anchor.transform;
+            var t = vcam.Target;
+            t.TrackingTarget = anchor.transform;
+            vcam.Target = t;
+        }
+    }
+
+    /// <summary>★1211 她慢慢沉下去：先慢後快（像失去浮力），左右輕輕飄。用 unscaled 時間，不受世界暫停影響</summary>
+    private IEnumerator DescendRoutine(Transform t)
+    {
+        if (t == null) yield break;
+        Vector3 start = t.position;
+        float dur = Mathf.Max(0.3f, descendSeconds);
+        float extra = 0f;   // 沉完之後照樣慢慢往下，免得字播到一半她又停在畫面邊緣
+        float e = 0f;
+        float seed = Random.Range(0f, 10f);
+        while (t != null)
+        {
+            e += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(e / dur);
+            float down = descendDistance * k * k;               // 先慢後快
+            if (e > dur) extra += descendDistance * 2f / dur * Time.unscaledDeltaTime;   // 結束時的速度繼續沉
+            float sway = descendSway * Mathf.Sin(e * 1.3f + seed) * Mathf.Min(1f, k * 3f);
+            t.position = new Vector3(start.x + sway, start.y - down - extra, start.z);
+            yield return null;
+        }
     }
 
     private IEnumerator RampTimeDown(float seconds)

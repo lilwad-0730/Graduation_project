@@ -11,6 +11,8 @@ using UnityEngine.SceneManagement;
 ///     ・星空玻璃館：每一片玻璃地板（追逐、燭火、結局照常運作，只是不用自己跳）；
 ///       傳送點會避開黑影觸發區（只靠測試鍵傳送不會開追，要測追逐就自己走進觸發區）
 ///     ・水下：還沒撿的日誌紙（由左到右）；F9 傳送到通關巨石旁邊（★1023 巨石已消散＝傳進出口的水幕）
+///       ★1211 Shift+F9（水下）：直接打開通關巨石（不用收日誌、略過消散演出），傳到巨石原本的位置，
+///       往下游就是出口前的黑暗縫道和「沉入黑暗」轉場
 ///     ・★1023 荒原：F9 傳送到光球左邊 4 米（還沒拿到光球時）
 ///     ・其他關卡：場景裡的重生點（RespawnPoint）；棉花堡另加第三個台階（照遊戲流程傳送到上層城堡）
 ///   F5（★1017，SampleScene）：直接到廢墟推巨石，按兩次——
@@ -147,6 +149,12 @@ public class TesterKeys : MonoBehaviour
             return;
         }
 
+        if (rock && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && sceneName.Contains("underwater"))
+        {
+            OpenUnderwaterExit(p);
+            return;
+        }
+
         if (rock)
         {
             // ★1023 荒原：F9＝傳到光球左邊 4 米（還沒拿到時），測光球那一段不用從頭走
@@ -222,6 +230,29 @@ public class TesterKeys : MonoBehaviour
         }
         if (target.HasValue) Warp(target.Value, next ? "下一個點" : "上一個點");
         else Debug.Log("【測試鍵】" + (next ? "右邊" : "左邊") + "沒有點了");
+    }
+
+    /// <summary>★1211 Shift+F9（水下）：打開通關巨石、傳到出口附近</summary>
+    private void OpenUnderwaterExit(Vector3 p)
+    {
+        Vector3 target;
+        QuestClearBarrierRock r = FindAnyObjectByType<QuestClearBarrierRock>();
+        if (r != null)
+        {
+            target = r.transform.position + new Vector3(0f, 3f, 0f);   // 巨石原本擋住的地方，上面一點
+            r.StopAllCoroutines();
+            r.gameObject.SetActive(false);   // 跟正常消散演出的最後一步一樣：整顆停用，通道暢通
+            Debug.LogWarning("【測試鍵】★1211 Shift+F9：通關巨石已直接打開（略過收日誌與消散演出）");
+        }
+        else
+        {
+            SceneTransitionZone exit = FindAnyObjectByType<SceneTransitionZone>(FindObjectsInactive.Include);
+            if (exit == null) { Debug.Log("【測試鍵】Shift+F9：找不到巨石也找不到出口"); return; }
+            Collider ec = exit.GetComponent<Collider>();
+            Vector3 top = ec != null ? new Vector3(ec.bounds.center.x, ec.bounds.max.y, 0f) : exit.transform.position;
+            target = top + new Vector3(0f, 14f, 0f);   // 巨石已經不在了：傳到出口上方，留一段往下游進黑暗的距離
+        }
+        Warp(target, "水下出口附近（巨石已打開）");
     }
 
     private void Warp(Vector3 pos, string label)

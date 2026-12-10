@@ -371,8 +371,8 @@ public class InputHint : MonoBehaviour
     }
 
     /// <summary>
-    /// 字型解析順序：Inspector 指定 → 跟 StoryCardPlayer 借（各關都掛了 Msjh_SDF）
-    /// → TMP 全域預設（上次已經把 Msjh_SDF 設成全域 fallback，中文不會變豆腐）。
+    /// 字型解析順序：Inspector 指定 → 跟 StoryCardPlayer 借（各關都掛了霞鶩文楷 LXGWWenKaiTC；★1210k 不再用微軟正黑體——系統字型不能隨遊戲散布）
+    /// → TMP 全域預設（全域 fallback 是霞鶩文楷，中文不會變豆腐）。
     /// </summary>
     private TMP_FontAsset ResolveFont()
     {

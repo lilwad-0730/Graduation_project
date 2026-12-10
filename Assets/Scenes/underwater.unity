@@ -2803,6 +2803,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!1 &146659672
 GameObject:
   m_ObjectHideFlags: 0
@@ -2918,6 +2926,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &157113634
 SpriteRenderer:
   serializedVersion: 2
@@ -3337,6 +3353,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &205407890
 SpriteRenderer:
   serializedVersion: 2
@@ -5029,6 +5053,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &359524645
 SpriteRenderer:
   serializedVersion: 2
@@ -5145,6 +5177,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &360543570
 SpriteRenderer:
   serializedVersion: 2
@@ -5376,6 +5416,7 @@ MonoBehaviour:
   deathFallGravity: 30
   deathFallStartSpeed: 1.5
   deathFallMaxSeconds: 1.6
+  birdDeathSwarm: 1
   resetOnlyWolvesInRuins: 1
   fallNaturallyOnDeath: 1
   deathFallMaxMeters: 12
@@ -5524,8 +5565,8 @@ MonoBehaviour:
   swimStrokeGlideDecel: 2.5
   swimStrokeStaminaCost: 0.4
   swimStaminaRegenDelay: 0.5
-  underwaterDiveSpeed: 4.5
-  underwaterDiveFallMultiplier: 1.733
+  underwaterDiveSpeed: 3.5
+  underwaterDiveFallMultiplier: 1.35
   underwaterDiveAccel: 12
   floatHoldSinkSpeed: 0.3
   floatHoldMaxSink: 0.6
@@ -5781,6 +5822,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &390985052
 SpriteRenderer:
   serializedVersion: 2
@@ -7060,6 +7109,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &480083779
 SpriteRenderer:
   serializedVersion: 2
@@ -7474,6 +7531,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &517848077
 SpriteRenderer:
   serializedVersion: 2
@@ -8066,6 +8131,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &555859762
 SpriteRenderer:
   serializedVersion: 2
@@ -8561,6 +8634,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &603016586
 SpriteRenderer:
   serializedVersion: 2
@@ -11056,6 +11137,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &771344297
 SpriteRenderer:
   serializedVersion: 2
@@ -12151,6 +12240,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &847818623
 SpriteRenderer:
   serializedVersion: 2
@@ -12371,6 +12468,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &864261505
 SpriteRenderer:
   serializedVersion: 2
@@ -12811,7 +12916,7 @@ MonoBehaviour:
   cards: []
   bgColor: {r: 0.051, g: 0.0667, b: 0.1569, a: 1}
   textColor: {r: 0.9098, g: 0.8784, b: 0.8235, a: 1}
-  fontAsset: {fileID: 11400000, guid: 8427bab51d56e584abc8c18d812578c4, type: 2}
+  fontAsset: {fileID: 11400000, guid: 762e567ebcaba0145afecc68607d176c, type: 2}
   fontResourcePath: 
   fontSize: 48
   textShadow: 1
@@ -12869,6 +12974,11 @@ MonoBehaviour:
   takeOver: 1
   comicStartPage: -1
   comicEndPage: -1
+  exitStyle: 0
+  descendSeconds: 3.6
+  descendDistance: 10
+  cardStartAt: 0.55
+  descendSway: 0.25
 --- !u!1 &910059018
 GameObject:
   m_ObjectHideFlags: 0
@@ -13363,6 +13473,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &925851578
 SpriteRenderer:
   serializedVersion: 2
@@ -13559,6 +13677,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &945459420
 SpriteRenderer:
   serializedVersion: 2
@@ -14144,6 +14270,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &967340395
 SpriteRenderer:
   serializedVersion: 2
@@ -14260,6 +14394,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &969246352
 SpriteRenderer:
   serializedVersion: 2
@@ -14688,6 +14830,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &980071287
 SpriteRenderer:
   serializedVersion: 2
@@ -16002,6 +16152,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1048121157
 SpriteRenderer:
   serializedVersion: 2
@@ -16885,6 +17043,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1088106515
 SpriteRenderer:
   serializedVersion: 2
@@ -18346,6 +18512,16 @@ MonoBehaviour:
   raySway: 3.5
   rayZ: 3
   rayFollow: 0.6
+  useCaustics: 1
+  causticColor: {r: 0.7, g: 0.9, b: 1, a: 1}
+  causticIntensity: 0.7
+  causticGoneY: -70
+  causticTileSize: 7
+  causticLoopSeconds: 5
+  causticFrames: 32
+  causticResolution: 192
+  causticDrift: {x: 0.12, y: 0.04}
+  causticBudgetMs: 4
   debugSurface01: 0
 --- !u!4 &1175418123
 Transform:
@@ -18865,6 +19041,7 @@ MonoBehaviour:
     playerBodyMargin: 0.15
     playerBodyMarginX: 0.55
     showOverlapDebug: 0
+  departureRises: []
   orbRelievesBreath: 1
   orbBreathAmount: 0.15
 --- !u!199 &1200656985
@@ -26007,6 +26184,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1328583481
 SpriteRenderer:
   serializedVersion: 2
@@ -26299,6 +26484,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1338101115
 SpriteRenderer:
   serializedVersion: 2
@@ -26873,6 +27066,8 @@ MonoBehaviour:
   - {fileID: 1382254968}
   - {fileID: 1924619813}
   alsoClearByDiaryCount: 1
+  requireFinalDiary: 1
+  finalDiary: {fileID: 0}
   cameraPanToRockDuration: 1
   cameraHoldDuration: 0.5
   cameraPanBackDuration: 1
@@ -27689,6 +27884,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1405260581
 SpriteRenderer:
   serializedVersion: 2
@@ -28363,6 +28566,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1438594503
 SpriteRenderer:
   serializedVersion: 2
@@ -28636,6 +28847,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1446097719
 SpriteRenderer:
   serializedVersion: 2
@@ -28811,6 +29030,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!1001 &1455766227
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -29239,6 +29466,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!1 &1461768256
 GameObject:
   m_ObjectHideFlags: 0
@@ -29296,6 +29531,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1461768259
 SpriteRenderer:
   serializedVersion: 2
@@ -29752,6 +29995,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1518237418
 SpriteRenderer:
   serializedVersion: 2
@@ -29900,6 +30151,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1534965994
 SpriteRenderer:
   serializedVersion: 2
@@ -31909,6 +32168,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1651066815
 SpriteRenderer:
   serializedVersion: 2
@@ -32943,6 +33210,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!1001 &1723234658
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -34346,6 +34621,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1764353349
 SpriteRenderer:
   serializedVersion: 2
@@ -34733,6 +35016,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1768170042
 SpriteRenderer:
   serializedVersion: 2
@@ -34908,6 +35199,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!1 &1773023491
 GameObject:
   m_ObjectHideFlags: 0
@@ -37513,6 +37812,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1938001591
 SpriteRenderer:
   serializedVersion: 2
@@ -38141,6 +38448,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &1980396099
 SpriteRenderer:
   serializedVersion: 2
@@ -45007,6 +45322,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &2126531856
 SpriteRenderer:
   serializedVersion: 2
@@ -45215,6 +45538,14 @@ MonoBehaviour:
   bendMaterial: {fileID: 2100000, guid: a5810f7e14e87934b9620bca164ab650, type: 2}
   rows: 24
   columns: 4
+  reactToPlayer: 1
+  pushRadius: 2.2
+  pushStrength: 1.3
+  dragFromPlayerVelocity: 0.3
+  springStiffness: 14
+  springDamping: 2.6
+  maxPush: 2.2
+  maxPushOfLength: 0.75
 --- !u!212 &2131931131
 SpriteRenderer:
   serializedVersion: 2

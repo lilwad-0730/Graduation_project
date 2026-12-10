@@ -1,4 +1,6 @@
+using System.Collections;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;   // ★1211 焦散光要設定 cookie 大小與位移
 
 /// <summary>
 /// 水面灑下來的光：
@@ -58,6 +60,28 @@ public class UnderwaterSurfaceLight : MonoBehaviour
     [Tooltip("光束跟著鏡頭左右移動的比例 (1 = 黏在畫面上，越小越像固定在世界裡)")]
     [Range(0f, 1f)] public float rayFollow = 0.6f;
 
+    [Header("★1211 岩石上的水波光紋（caustics）")]
+    [Tooltip("打開＝岩石、地形上疊一層會流動的水波光紋（額外加一層光，不改上面平行光原本的亮度）")]
+    public bool useCaustics = true;
+    [Tooltip("光紋的顏色")]
+    public Color causticColor = new Color(0.7f, 0.9f, 1f);
+    [Tooltip("光紋亮度（在水面附近）")]
+    public float causticIntensity = 0.7f;
+    [Tooltip("玩家游到這個 Y 時光紋完全消失（從「水面 Y」慢慢淡出到這裡）")]
+    public float causticGoneY = -70f;
+    [Tooltip("光紋圖樣每一塊的世界大小（越大紋路越粗）")]
+    public float causticTileSize = 7f;
+    [Tooltip("光紋圖樣整個循環一圈要幾秒")]
+    public float causticLoopSeconds = 5f;
+    [Tooltip("循環用幾張圖（越多越順，記憶體也越多）")]
+    public int causticFrames = 32;
+    [Tooltip("每張光紋圖的邊長（像素）")]
+    public int causticResolution = 192;
+    [Tooltip("光紋圖樣整體飄移的速度（世界單位 / 秒）")]
+    public Vector2 causticDrift = new Vector2(0.12f, 0.04f);
+    [Tooltip("開場產生光紋圖時，每個畫面最多花幾毫秒（越小越不卡，但越晚出現）")]
+    public float causticBudgetMs = 4f;
+
     [Header("除錯（唯讀）")]
     [SerializeField] private float debugSurface01;
 
@@ -69,6 +93,16 @@ public class UnderwaterSurfaceLight : MonoBehaviour
     private float _surface01 = 1f;      // 1 = 水面附近, 0 = 很深
     private float _lightDepth01;        // 0 = 水面, 1 = 最深
     private bool _primed;
+
+    // ★1211 焦散
+    private Light _causticA, _causticB;
+    private UniversalAdditionalLightData _causticDataA, _causticDataB;
+    private Texture2D[] _causticTex;
+    private int _causticDone;               // 已產生幾張
+    private bool _causticStarted;
+    private int _causticFrameA = -1, _causticFrameB = -1;
+    private float _causticDepth01;          // 0 = 水面附近, 1 = 光紋完全消失
+    private float _causticReady01;          // 圖產生完之後淡入
 
     private struct Ray
     {
@@ -88,6 +122,7 @@ public class UnderwaterSurfaceLight : MonoBehaviour
         FindPlayer();
         if (useSunLight) CreateSun();
         if (useRays) CreateRays();
+        if (useCaustics) CreateCaustics();
     }
 
     private void FindPlayer()
@@ -107,6 +142,8 @@ public class UnderwaterSurfaceLight : MonoBehaviour
         _sun.color = sunColor;
         _sun.intensity = sunIntensity.x;
         _sun.shadows = LightShadows.None;
+        // ★1211 指定這盞當主光，焦散的兩盞補光就不會被 URP 挑成主光
+        if (useCaustics) RenderSettings.sun = _sun;
     }
 
     private const int BubbleLayer = 1;   // 內建 TransparentFX
@@ -215,15 +252,18 @@ public class UnderwaterSurfaceLight : MonoBehaviour
         float targetSurface = 1f - Mathf.InverseLerp(surfaceY, raysGoneY, y);
         targetSurface = targetSurface * targetSurface * (3f - 2f * targetSurface);
         float targetLight = Mathf.InverseLerp(surfaceY, lightDarkestY, y);
+        float targetCaustic = Mathf.InverseLerp(surfaceY, causticGoneY, y);   // ★1211
         if (!_primed)
         {
             _surface01 = targetSurface;
             _lightDepth01 = targetLight;
+            _causticDepth01 = targetCaustic;
             _primed = true;
         }
         float step = smoothing * Time.deltaTime;
         _surface01 = Mathf.MoveTowards(_surface01, targetSurface, step);
         _lightDepth01 = Mathf.MoveTowards(_lightDepth01, targetLight, step);
+        _causticDepth01 = Mathf.MoveTowards(_causticDepth01, targetCaustic, step);   // ★1211
         debugSurface01 = _surface01;
 
         if (_sun != null)
@@ -236,6 +276,7 @@ public class UnderwaterSurfaceLight : MonoBehaviour
         }
 
         UpdateRays();
+        UpdateCaustics();
     }
 
     private void UpdateRays()
@@ -273,8 +314,184 @@ public class UnderwaterSurfaceLight : MonoBehaviour
         }
     }
 
+    // =====================================================================
+    // ★1211 岩石上的水波光紋（caustics）
+    //   做法：兩盞「帶 cookie 的平行光」疊加在岩石上，cookie 是程式產生、可無縫循環、可拼貼的光紋動畫圖。
+    //   兩盞光輪流交叉淡入淡出相鄰兩張圖，動畫才不會一格一格跳。
+    // =====================================================================
+
+    // 整數的時間倍率：時間走完一圈 (TAU) 時每一層剛好回到原位，動畫才能無縫循環
+    private static readonly int[] CausticRates = { -1, -1, 0, 1, 1 };
+    private const double CausticTimeOffset = 23.0;   // 避開 t = 0 時過於對稱的圖樣
+    private const double CausticLow = 0.14, CausticHigh = 0.85, CausticGamma = 1.3;   // 壓暗背景、保留亮線
+
+    private void CreateCaustics()
+    {
+        if (_causticStarted) return;
+        _causticStarted = true;
+
+        _causticA = CreateCausticLight("CausticsLight_A", out _causticDataA);
+        _causticB = CreateCausticLight("CausticsLight_B", out _causticDataB);
+        StartCoroutine(GenerateCausticFrames());
+    }
+
+    private Light CreateCausticLight(string lightName, out UniversalAdditionalLightData data)
+    {
+        GameObject go = new GameObject(lightName);
+        go.transform.SetParent(transform, false);
+        go.transform.rotation = Quaternion.Euler(sunAngle.x, sunAngle.y, 0f);
+        Light l = go.AddComponent<Light>();
+        l.type = LightType.Directional;
+        l.color = causticColor;
+        l.intensity = 0f;
+        l.shadows = LightShadows.None;
+        l.renderMode = LightRenderMode.ForcePixel;
+        l.enabled = false;
+        data = l.GetUniversalAdditionalLightData();
+        return l;
+    }
+
+    /// <summary>分好幾個畫面慢慢產生光紋圖，開場不會卡一下。</summary>
+    private IEnumerator GenerateCausticFrames()
+    {
+        int n = Mathf.Max(2, causticFrames);
+        int res = Mathf.Clamp(causticResolution, 32, 1024);
+        _causticTex = new Texture2D[n];
+        Color32[] pixels = new Color32[res * res];
+        System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+        System.Diagnostics.Stopwatch total = System.Diagnostics.Stopwatch.StartNew();
+        double budget = Mathf.Max(1f, causticBudgetMs);
+
+        for (int f = 0; f < n; f++)
+        {
+            double time = System.Math.PI * 2.0 * f / n + CausticTimeOffset;
+            for (int y = 0; y < res; y++)
+            {
+                double py = ((y + 0.5) / res) * System.Math.PI * 2.0 - 250.0;
+                for (int x = 0; x < res; x++)
+                {
+                    double px = ((x + 0.5) / res) * System.Math.PI * 2.0 - 250.0;
+                    byte b = (byte)(CausticPixel(px, py, time) * 255.0 + 0.5);
+                    pixels[y * res + x] = new Color32(b, b, b, 255);
+                }
+                if (sw.Elapsed.TotalMilliseconds > budget)
+                {
+                    yield return null;
+                    sw.Restart();
+                }
+            }
+
+            Texture2D tex = new Texture2D(res, res, TextureFormat.RGBA32, false, true);
+            tex.name = "CausticFrame_" + f;
+            tex.hideFlags = HideFlags.DontSave;
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.anisoLevel = 0;
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            _causticTex[f] = tex;
+            _causticDone = f + 1;
+        }
+        Debug.Log("【水下焦散】" + n + " 張光紋圖產生完成，共花 " + total.Elapsed.TotalSeconds.ToString("0.0") + " 秒");
+    }
+
+    /// <summary>
+    /// 一個像素的光紋亮度 (0~1)。公式是常見的「可拼貼水波焦散」(joltz0r / Dave Hoskins)。
+    /// px、py = uv * TAU - 250。式子裡只有 sin / cos，所以 uv 加 1 結果一樣，上下左右都能無縫拼貼。
+    /// 原版有一項直接乘 p.x、p.y，那會讓拼貼處有一點點接縫；這裡把它換成常數 -250，就完全週期了。
+    /// </summary>
+    private static double CausticPixel(double px, double py, double time)
+    {
+        double ix = px, iy = py, c = 1.0;
+        for (int n = 0; n < 5; n++)
+        {
+            double t = time * CausticRates[n];
+            double nx = px + (System.Math.Cos(t - ix) + System.Math.Sin(t + iy));
+            double ny = py + (System.Math.Sin(t - iy) + System.Math.Cos(t + ix));
+            ix = nx; iy = ny;
+            // 原式：1 / length(vec2(-250 / (sin(ix+t)/0.005), -250 / (cos(iy+t)/0.005)))，化簡後避免除以 0
+            double s = System.Math.Sin(ix + t), co = System.Math.Cos(iy + t);
+            double den = System.Math.Sqrt(s * s + co * co);
+            if (den > 1e-12) c += 0.8 * System.Math.Abs(s * co) / den;
+        }
+        c /= 5.0;
+        c = 1.17 - System.Math.Pow(c, 1.4);
+        double v = c * c; v *= v; v *= v;            // pow(abs(c), 8)
+        if (v > 1.0) v = 1.0;
+        v = (v - CausticLow) / (CausticHigh - CausticLow);
+        if (v <= 0.0) return 0.0;
+        if (v > 1.0) v = 1.0;
+        return System.Math.Pow(v, CausticGamma);
+    }
+
+    private void UpdateCaustics()
+    {
+        if (useCaustics && !_causticStarted) CreateCaustics();
+        if (_causticA == null || _causticB == null) return;
+
+        int n = _causticTex != null ? _causticTex.Length : 0;
+        bool ready = useCaustics && n > 0 && _causticDone >= n;
+        if (!ready)
+        {
+            _causticA.enabled = false;
+            _causticB.enabled = false;
+            return;
+        }
+        _causticReady01 = Mathf.MoveTowards(_causticReady01, 1f, Time.deltaTime * 0.5f);
+
+        // 跟平行光同方向、同樣略過泡泡與主角的圖層
+        Quaternion rot = Quaternion.Euler(sunAngle.x, sunAngle.y, 0f);
+        int mask = _sun != null ? _sun.cullingMask : ~(1 << BubbleLayer);
+
+        // 深度淡出（水面 → causticGoneY）
+        float d = Mathf.Clamp01(_causticDepth01);
+        float depthFade = 1f - d * d * (3f - 2f * d);
+        float baseIntensity = causticIntensity * depthFade * _causticReady01;
+        if (_sun != null && _sun.enabled) baseIntensity = Mathf.Min(baseIntensity, _sun.intensity);   // 不超過主光
+
+        // 目前播到哪：k = 第幾張，f = 到下一張的進度。偶數張由 A 顯示、奇數張由 B 顯示，另一盞顯示下一張
+        float phase = Time.time / Mathf.Max(0.1f, causticLoopSeconds) * n;
+        int k = Mathf.FloorToInt(phase);
+        float f = phase - k;
+        bool even = (k & 1) == 0;
+        int cur = k % n, next = (k + 1) % n;
+        int frameA = even ? cur : next, frameB = even ? next : cur;
+        float wA = even ? 1f - f : f, wB = even ? f : 1f - f;
+
+        ApplyCausticLight(_causticA, _causticDataA, ref _causticFrameA, frameA, baseIntensity * wA, rot, mask);
+        ApplyCausticLight(_causticB, _causticDataB, ref _causticFrameB, frameB, baseIntensity * wB, rot, mask);
+    }
+
+    private void ApplyCausticLight(Light l, UniversalAdditionalLightData data, ref int shownFrame, int frame, float intensity, Quaternion rot, int mask)
+    {
+        bool on = intensity >= 0.001f;
+        l.enabled = on;
+        if (!on) return;
+
+        l.transform.rotation = rot;
+        l.cullingMask = mask;
+        l.color = causticColor;
+        l.intensity = intensity;
+        if (shownFrame != frame)
+        {
+            l.cookie = _causticTex[frame];
+            shownFrame = frame;
+        }
+        if (data != null)
+        {
+            float tile = Mathf.Max(0.1f, causticTileSize);
+            data.lightCookieSize = new Vector2(tile, tile);
+            data.lightCookieOffset = new Vector2(Mathf.Repeat(causticDrift.x * Time.time, tile), Mathf.Repeat(causticDrift.y * Time.time, tile));
+        }
+    }
+
     private void OnDestroy()
     {
         if (_rayMat != null) Destroy(_rayMat);
+        // ★1211 焦散圖是程式產生的，要自己清掉
+        if (_causticTex != null)
+            for (int i = 0; i < _causticTex.Length; i++)
+                if (_causticTex[i] != null) Destroy(_causticTex[i]);
+        _causticTex = null;
     }
 }

@@ -23,6 +23,7 @@ using UnityEngine.UI;
 ///
 /// 程式自動掛上（只在場景名含 underwater 的關卡），不用改場景；Enabled = false 整個關掉。
 /// </summary>
+[DefaultExecutionOrder(10001)]   // ★1211 鏡頭底線要在 Cinemachine 與 SimpleCameraBounds（9999）之後才夾
 public class UnderwaterAbyssFade : MonoBehaviour
 {
     public static bool Enabled = true;
@@ -78,6 +79,24 @@ public class UnderwaterAbyssFade : MonoBehaviour
     [Tooltip("出口頂邊的目標 Y。石頭最低 −136.5、水底 −146.8，之間的空水域；原本是 −133.9")]
     public float triggerTopY = -141.9f;
 
+    [Header("★1211 鏡頭底線、出口高度＝最底下那顆石頭")]
+    [Tooltip("最底下那顆石頭的名字。找得到就用它的最低點當「水底」：鏡頭底邊不再往下、出口頂邊也放在這個高度")]
+    public string floorRockName = "SM_Rocks_07 (37)";
+    [Tooltip("鏡頭底邊不低於石頭最低點（再往下是空的，不給玩家看到）")]
+    public bool clampCameraToFloor = true;
+    [Tooltip("鏡頭底線相對石頭最低點的微調（米）。正值＝底線往上收，連石頭最底的一點點也不露")]
+    public float cameraFloorOffset = 0f;
+    [Tooltip("★1211 直接指定鏡頭底邊的世界 Y（優先於上面的石頭最低點＋微調）。填 NaN 以外的數字就用它")]
+    public float cameraFloorY = -131.4305f;
+    [Tooltip("出口頂邊放在鏡頭底線（有填 Camera Floor Y 時），否則放在石頭最低點（取代上面的 Trigger Top Y）：她游到畫面最底就開始轉場")]
+    public bool triggerAtFloor = true;
+    [Tooltip("出口頂邊相對石頭最低點的微調（米）。正值＝往上、早一點開始轉場")]
+    public float triggerFloorOffset = 0f;
+    [Tooltip("★1211 直接指定出口頂邊的世界 Y（優先於上面兩種）。填 NaN 以外的數字就用它")]
+    public float exitTopY = -122.8643f;
+
+    private float _floorY = float.NaN;
+
     private Transform _player;
     private Camera _cam;
     private Canvas _canvas;
@@ -116,6 +135,8 @@ public class UnderwaterAbyssFade : MonoBehaviour
         _player = pm != null ? pm.transform : null;
         _cam = Camera.main;
 
+        ResolveFloor();
+        ApplyTriggerHeight();
         BuildWorldBlock();
         if (useScreenOverlay) BuildOverlay();
         if (lowerTransitionTrigger) EnsureTriggerLow();
@@ -235,6 +256,7 @@ public class UnderwaterAbyssFade : MonoBehaviour
 
     private void LateUpdate()
     {
+        ClampCameraToFloor();
         if (_image == null) return;
         if (_player == null)
         {
@@ -266,6 +288,58 @@ public class UnderwaterAbyssFade : MonoBehaviour
         if (_canvas.enabled) _image.color = new Color(abyssColor.r, abyssColor.g, abyssColor.b, a);
     }
 
+    // ───────────── ★1211 水底：鏡頭底線＋出口高度 ─────────────
+
+    /// <summary>找最底下那顆石頭的最低點。出口頂邊、螢幕最暗的深度都跟著它</summary>
+    private void ResolveFloor()
+    {
+        _floorY = float.NaN;
+        if (string.IsNullOrEmpty(floorRockName)) return;
+        GameObject rock = GameObject.Find(floorRockName);
+        if (rock == null) { Debug.LogWarning($"【水下深淵】★1211 找不到「{floorRockName}」，鏡頭底線與出口高度照舊"); return; }
+
+        float minY = float.PositiveInfinity;
+        foreach (MeshFilter mf in rock.GetComponentsInChildren<MeshFilter>())
+        {
+            Mesh m = mf.sharedMesh;
+            if (m == null || !m.isReadable) continue;
+            Matrix4x4 l2w = mf.transform.localToWorldMatrix;
+            foreach (Vector3 v in m.vertices) minY = Mathf.Min(minY, l2w.MultiplyPoint3x4(v).y);   // 逐頂點：旋轉過的石頭也是真正的最低點
+        }
+        if (float.IsPositiveInfinity(minY))
+            foreach (Renderer r in rock.GetComponentsInChildren<Renderer>()) minY = Mathf.Min(minY, r.bounds.min.y);   // 網格不可讀（正式版）就用外框
+        if (float.IsPositiveInfinity(minY)) { Debug.LogWarning($"【水下深淵】★1211「{floorRockName}」沒有網格，鏡頭底線與出口高度照舊"); return; }
+        _floorY = minY;
+        Debug.Log($"【水下深淵】★1211 水底＝「{floorRockName}」最低點 Y {_floorY:F2}；鏡頭底邊 ≥ {(!float.IsNaN(cameraFloorY) ? cameraFloorY : _floorY + cameraFloorOffset):F4}");
+    }
+
+    /// <summary>★1211 出口頂邊＝鏡頭底線（有指定 Camera Floor Y 時），否則＝石頭最低點：她游到畫面最底就開始轉場</summary>
+    private void ApplyTriggerHeight()
+    {
+        if (!triggerAtFloor) return;
+        float baseY = !float.IsNaN(cameraFloorY) ? cameraFloorY : _floorY;
+        if (!float.IsNaN(exitTopY)) triggerTopY = exitTopY;
+        else if (!float.IsNaN(baseY)) triggerTopY = baseY + triggerFloorOffset;
+        else return;
+        overlayFullY = triggerTopY + 1.5f;   // 主角樞紐比腳高約 1.5 米：碰到出口的那一刻剛好最暗
+        Debug.Log($"【水下深淵】★1211 出口頂邊 {triggerTopY:F4}（{(!float.IsNaN(exitTopY) ? "直接指定" : !float.IsNaN(cameraFloorY) ? "跟鏡頭底線" : "跟石頭最低點")}）");
+    }
+
+    private void ClampCameraToFloor()
+    {
+        if (!clampCameraToFloor) return;
+        float floor = !float.IsNaN(cameraFloorY) ? cameraFloorY : _floorY + cameraFloorOffset;
+        if (float.IsNaN(floor)) return;
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Transform ct = cam.transform;
+        float halfH = cam.orthographic
+            ? cam.orthographicSize
+            : Mathf.Abs(ct.position.z - (_player != null ? _player.position.z : 0f)) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float minCamY = floor + halfH;
+        if (ct.position.y < minCamY) ct.position = new Vector3(ct.position.x, minCamY, ct.position.z);
+    }
+
     // ───────────── 出口往下挪 ─────────────
 
     private void EnsureTriggerLow()
@@ -279,7 +353,8 @@ public class UnderwaterAbyssFade : MonoBehaviour
             Collider col = z.GetComponent<Collider>();
             if (col == null) continue;
             float top = col.bounds.max.y;
-            if (top <= triggerTopY + 0.01f) continue;   // 場景檔已經挪過了（或本來就夠低），不要再挪一次
+            // ★1211 出口高度跟著石頭時，往上往下都對齊；否則照舊只往下挪（場景檔已經夠低就不動）
+            if (triggerAtFloor && !(float.IsNaN(_floorY) && float.IsNaN(cameraFloorY) && float.IsNaN(exitTopY)) ? Mathf.Abs(top - triggerTopY) <= 0.01f : top <= triggerTopY + 0.01f) continue;
             float shift = top - triggerTopY;
             z.transform.position += Vector3.down * shift;
             Physics.SyncTransforms();

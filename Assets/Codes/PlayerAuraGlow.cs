@@ -68,8 +68,8 @@ public class PlayerAuraGlow : MonoBehaviour
         auraSr = auraGo.GetComponent<SpriteRenderer>();
         if (auraSr == null) auraSr = auraGo.AddComponent<SpriteRenderer>();
 
-        // 強制重新生成並刷新羽化漸層 Sprite
-        cachedAuraSprite = GenerateSoftAuraSprite();
+        // ★1210k 只產生一次（原本每次 OnEnable 都重產一張 512×512，舊的沒釋放）
+        if (cachedAuraSprite == null) cachedAuraSprite = GenerateSoftAuraSprite();
         auraSr.sprite = cachedAuraSprite;
 
         UpdateAuraProperties();
@@ -168,7 +168,11 @@ public class PlayerAuraGlow : MonoBehaviour
 
         tex.SetPixels(pixels);
         tex.Apply();
+        // ★1210k 程式產生的貼圖不要存進場景（ExecuteAlways 在編輯器裡也會跑，原本每存一次場景就多存一份 2MB 貼圖進去）
+        tex.hideFlags = HideFlags.DontSave;
 
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        sp.hideFlags = HideFlags.DontSave;
+        return sp;
     }
 }

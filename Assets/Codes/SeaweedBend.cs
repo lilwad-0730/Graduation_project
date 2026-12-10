@@ -45,6 +45,24 @@ public class SeaweedBend : MonoBehaviour
     [Range(1, 16)]
     public int columns = 4;
 
+    [Header("★1211 玩家游過時被推開")]
+    [Tooltip("打開＝玩家游過海草時，葉身會被推開、跟著拖一下再彈回來（只在遊玩時有效）")]
+    public bool reactToPlayer = true;
+    [Tooltip("玩家靠近到這個水平距離（世界單位）內，海草開始被推開")]
+    public float pushRadius = 2.2f;   // ★1211b 原本 1.4，反應太小
+    [Tooltip("玩家貼在旁邊時，葉尖被推開的最大距離（世界單位）")]
+    public float pushStrength = 1.3f;   // ★1211b 原本 0.55
+    [Tooltip("玩家橫向游動時額外的拖曳：每 1 單位/秒的速度多推多少（游過去會把葉子一起帶著走）")]
+    public float dragFromPlayerVelocity = 0.3f;   // ★1211b 原本 0.12
+    [Tooltip("彈簧硬度：越大回彈越快")]
+    public float springStiffness = 14f;   // ★1211b 原本 18：回彈慢一點，被推開的樣子看得到
+    [Tooltip("彈簧阻尼：越小玩家走後晃得越久")]
+    public float springDamping = 2.6f;   // ★1211b 原本 3.5：走後多晃幾下
+    [Tooltip("葉尖被推開的距離上限（世界單位）")]
+    public float maxPush = 2.2f;   // ★1211b 原本 1
+    [Tooltip("★1211b 葉尖被推開的距離，最多是葉子長度的幾倍（矮的海草推太遠會變形）")]
+    [Range(0.2f, 1.2f)] public float maxPushOfLength = 0.75f;
+
     private const string MeshChildName = "__SeaweedBendMesh";
 
     private SpriteRenderer _sr;
@@ -60,6 +78,27 @@ public class SeaweedBend : MonoBehaviour
     private MaterialPropertyBlock _mpb;
     private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
     private static Material _fallbackMaterial;
+
+    // ★1211 玩家互動：所有海草共用同一份玩家資料，每個畫面只算一次
+    private float _push, _pushVel;                  // 葉尖被推開的世界 X 位移與速度
+    private static Transform s_player;
+    private static Collider s_playerCol;
+    private static Collider2D s_playerCol2D;
+    private static Rigidbody s_playerRb;
+    private static float s_nextFindTime;
+    private static int s_sampleFrame = -1;
+    private static Vector3 s_playerPoint;
+    private static bool s_hasPlayer;
+    private static float s_playerVelX;
+    private static Vector3 s_lastPoint;
+    private static bool s_hasLastPoint;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        s_player = null; s_playerCol = null; s_playerCol2D = null; s_playerRb = null;
+        s_nextFindTime = 0f; s_sampleFrame = -1; s_hasPlayer = false; s_playerVelX = 0f; s_hasLastPoint = false;
+    }
 
     private void OnEnable()
     {
@@ -197,6 +236,8 @@ public class SeaweedBend : MonoBehaviour
         _mpb.SetTexture(MainTexId, tex);
         _mr.SetPropertyBlock(_mpb);
 
+        _push = 0f;
+        _pushVel = 0f;
         _builtFor = sprite;
         _builtRows = rows;
         _builtCols = columns;
@@ -257,7 +298,102 @@ public class SeaweedBend : MonoBehaviour
 
         if (pauseSway) return;
         if (!Application.isPlaying && !previewInEditor) return;
+        UpdatePush();
         Deform(CurrentTime());
+    }
+
+    // ★1211 取得玩家位置與橫向速度（每個畫面只算一次，由最先執行的那株海草算）
+    private static void SamplePlayer()
+    {
+        if (s_sampleFrame == Time.frameCount) return;
+        s_sampleFrame = Time.frameCount;
+
+        if (s_player == null && Time.unscaledTime >= s_nextFindTime)
+        {
+            s_nextFindTime = Time.unscaledTime + 1f;   // 找不到時最多每秒找一次
+            GameObject go = GameObject.FindWithTag("Player");
+            if (go != null)
+            {
+                s_player = go.transform;
+                s_playerCol = go.GetComponent<Collider>();
+                if (s_playerCol == null) s_playerCol = go.GetComponentInChildren<Collider>();
+                if (s_playerCol == null) s_playerCol2D = go.GetComponentInChildren<Collider2D>();
+                s_playerRb = go.GetComponent<Rigidbody>();
+                s_hasLastPoint = false;
+            }
+        }
+        if (s_player == null)
+        {
+            s_hasPlayer = false;
+            s_hasLastPoint = false;
+            s_playerVelX = 0f;
+            return;
+        }
+
+        Vector3 pt = s_player.position + Vector3.up;   // 沒有碰撞體時的備案
+        if (s_playerCol != null) pt = s_playerCol.bounds.center;
+        else if (s_playerCol2D != null) pt = s_playerCol2D.bounds.center;
+        s_playerPoint = pt;
+        s_hasPlayer = true;
+
+        float dt = Time.deltaTime;
+        float vx = 0f;
+        if (s_playerRb != null && !s_playerRb.isKinematic)
+            vx = s_playerRb.linearVelocity.x;
+        else if (s_hasLastPoint && dt > 1e-5f && Mathf.Abs(pt.x - s_lastPoint.x) < 3f)   // 一格位移太大＝傳送，不算速度
+            vx = (pt.x - s_lastPoint.x) / dt;
+        s_lastPoint = pt;
+        s_hasLastPoint = true;
+        // 位置差分會抖，稍微平滑一下
+        s_playerVelX = Mathf.Lerp(s_playerVelX, Mathf.Clamp(vx, -15f, 15f), 1f - Mathf.Exp(-15f * Mathf.Max(dt, 0.0001f)));
+    }
+
+    // ★1211 玩家靠近就把葉身往外推，用彈簧追目標，玩家走後會晃一下再回正
+    private void UpdatePush()
+    {
+        if (!Application.isPlaying) { _push = 0f; _pushVel = 0f; return; }
+        float dt = Mathf.Min(Time.deltaTime, 0.05f);
+        if (dt <= 1e-5f) return;   // 暫停 (timeScale 0) 時不動
+
+        float target = 0f;
+        if (reactToPlayer && _meshTf != null)
+        {
+            SamplePlayer();
+            if (s_hasPlayer)
+            {
+                float midX = (_minX + _maxX) * 0.5f;
+                Vector3 root = _meshTf.TransformPoint(new Vector3(midX, _rootY, 0f));
+                Vector3 tip = _meshTf.TransformPoint(new Vector3(midX, _tipY, 0f));
+                float radius = Mathf.Max(0.01f, pushRadius);
+
+                float dx = s_playerPoint.x - (root.x + tip.x) * 0.5f;
+                float h = 1f - Smooth01(Mathf.Abs(dx) / radius);
+                if (h > 0f)
+                {
+                    // 玩家在高度範圍內才推（上下各留一點、邊緣漸變）
+                    float lo = Mathf.Min(root.y, tip.y) - 0.5f, hi = Mathf.Max(root.y, tip.y) + 0.8f;
+                    float gate = Smooth01((s_playerPoint.y - lo) / 0.6f) * Smooth01((hi - s_playerPoint.y) / 0.6f);
+                    float influence = h * gate;
+                    // -sign(dx)：玩家在右邊就往左推。正中間附近用平滑的正負號，避免方向瞬間翻轉
+                    float dir = -Mathf.Clamp(dx / (radius * 0.25f), -1f, 1f);
+                    target = dir * pushStrength * influence + s_playerVelX * dragFromPlayerVelocity * influence;
+                    float lenCap = Mathf.Max(0.05f, Vector3.Distance(root, tip) * maxPushOfLength);   // ★1211b 依葉長限制
+                    float cap = Mathf.Min(maxPush, lenCap);
+                    target = Mathf.Clamp(target, -cap, cap);
+                }
+            }
+        }
+
+        _pushVel += ((target - _push) * springStiffness - _pushVel * springDamping) * dt;
+        _push += _pushVel * dt;
+        _push = Mathf.Clamp(_push, -maxPush * 1.5f, maxPush * 1.5f);
+        if (target == 0f && Mathf.Abs(_push) < 1e-4f && Mathf.Abs(_pushVel) < 1e-3f) { _push = 0f; _pushVel = 0f; }
+    }
+
+    private static float Smooth01(float x)
+    {
+        x = Mathf.Clamp01(x);
+        return x * x * (3f - 2f * x);
     }
 
     private void Deform(float time)
@@ -272,6 +408,11 @@ public class SeaweedBend : MonoBehaviour
         float omega = Mathf.PI * 2f / Mathf.Max(0.05f, cycleDuration);
         float phase = time * omega + phaseOffset;
 
+        // ★1211 被玩家推開的量：世界 X 換成網格本地 X（含左右翻轉、縮放、旋轉），一個畫面只換算一次
+        float pushLocal = 0f;
+        if (_push != 0f && _meshTf != null)
+            pushLocal = _meshTf.InverseTransformVector(new Vector3(_push, 0f, 0f)).x;
+
         for (int k = 0; k < _baseVerts.Length; k++)
         {
             float t = _heightT[k];
@@ -280,6 +421,7 @@ public class SeaweedBend : MonoBehaviour
             float s = Mathf.Sin(p) + rippleAmount * Mathf.Sin(p * rippleFrequency + 1.3f) * t;
             Vector3 v = _baseVerts[k];
             float dx = localAmp * w * s;
+            if (pushLocal != 0f) dx += pushLocal * Mathf.Pow(t, 1.05f);   // ★1211b 原本 1.25：中段也跟著彎，看起來推得更明顯   // ★1211 越靠葉尖被推得越多
             v.x += dx;
             // 彎出去時該段稍微下沉 (近似保持葉長)，避免看起來被拉長
             float worldDx = dx * sx;
@@ -290,7 +432,7 @@ public class SeaweedBend : MonoBehaviour
 
         _mesh.vertices = _verts;
         Bounds b = new Bounds();
-        b.SetMinMax(new Vector3(_minX - localAmp * 1.5f, _rootY, -0.01f), new Vector3(_maxX + localAmp * 1.5f, _tipY, 0.01f));
+        b.SetMinMax(new Vector3(_minX - localAmp * 1.5f - Mathf.Abs(pushLocal), _rootY, -0.01f), new Vector3(_maxX + localAmp * 1.5f + Mathf.Abs(pushLocal), _tipY, 0.01f));
         _mesh.bounds = b;
     }
 

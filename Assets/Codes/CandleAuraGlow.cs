@@ -419,8 +419,12 @@ public class CandleAuraGlow : MonoBehaviour, IResettable
 
         tex.SetPixels(pixels);
         tex.Apply();
+        // ★1210k 程式產生的貼圖不要存進場景（ExecuteAlways 在編輯器裡也會跑，原本每存一次場景就多存一份 2MB 貼圖進去）
+        tex.hideFlags = HideFlags.DontSave;
 
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        sp.hideFlags = HideFlags.DontSave;
+        return sp;
     }
 
     public void HideAura()
