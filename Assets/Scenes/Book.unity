@@ -267,15 +267,16 @@ MonoBehaviour:
   textColor: {r: 0.9098, g: 0.8784, b: 0.8235, a: 1}
   sectionColor: {r: 0.9098, g: 0.8784, b: 0.8235, a: 0.55}
   fontAsset: {fileID: 0}
-  titleSize: 76
-  sectionSize: 30
-  nameSize: 44
-  roleSize: 34
-  paragraphSize: 28
-  contentWidth: 1200
+  bodyFont: {fileID: 11400000, guid: 762e567ebcaba0145afecc68607d176c, type: 2}
+  titleSize: 180
+  sectionSize: 46
+  nameSize: 66
+  roleSize: 50
+  paragraphSize: 42
+  contentWidth: 1800
   columnGap: 60
-  rowSpacing: 16
-  scrollSpeed: 90
+  rowSpacing: 20
+  scrollSpeed: 105
   curtainIn: 1.5
   leadIn: 1.2
   tailHold: 5

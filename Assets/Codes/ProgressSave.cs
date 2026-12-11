@@ -81,6 +81,22 @@ public static class ProgressSave
         Debug.Log("【進度存檔】開始新遊戲：舊的關卡進度已清掉");
     }
 
+    /// <summary>
+    /// ★1211 破關了（片尾名單開始捲）＝這一輪結束：清掉關卡進度，主選單只剩「開始遊戲」。
+    /// 原本破關後存檔一直留著，主選單會叫人從舊進度「繼續」；展示模式跳關時又不寫存檔，
+    /// 看到的就變成更早之前的關卡（例如玩完玻璃館卻顯示「繼續　棉花堡」）。
+    /// 所以展示模式中破關也要清。
+    /// </summary>
+    public static void ClearAfterEnding()
+    {
+        if (TesterMode.StartScene != null) return;
+        bool was = Enabled;
+        Enabled = true;
+        try { ResetForNewRun(); }
+        finally { Enabled = was; }
+        Debug.Log("【進度存檔】已經破關，「繼續」收起來");
+    }
+
     // ───────────── ★1110 存檔槽切換（SaveSlot 呼叫）─────────────
     /// <summary>換槽之前：把目前槽還沒寫的進度寫掉，才不會寫到新槽去。</summary>
     internal static void OnSlotChanging() { if (_d != null && Enabled) Flush(); }   // 沒有變動就不寫（預設槽的檔案原封不動）

@@ -32,7 +32,8 @@ public class EndCredits : MonoBehaviour
         Name,       // 單獨一個名字，置中
         Role,       // 兩欄：左＝職務（右對齊）　右＝名字（左對齊）
         Paragraph,  // 整段文字，置中，會自動換行
-        Gap         // 空白，用 gap 控制高度
+        Gap,        // 空白，用 gap 控制高度
+        Subtitle    // ★1211 大標題底下的小標（我一直都在），跟大標題同一個手寫體
     }
 
     [System.Serializable]
@@ -109,30 +110,40 @@ public class EndCredits : MonoBehaviour
     [Tooltip("備援 2：Resources 裡的 .ttf 路徑（不用副檔名）。執行時用它現做動態 SDF 字型，中文一定有")]
     public string fontTtfResource = "Fonts/ChenYuluoyan-2.0-Thin";
 
-    public float titleSize = 76f;
-    public float sectionSize = 30f;
-    public float nameSize = 44f;
-    public float roleSize = 34f;
-    public float paragraphSize = 28f;
+    [Tooltip("★1211 大標題（育言）以外的字用這個（霞鶩文楷）。大標題仍用上面的手寫體。留空＝全部手寫體")]
+    public TMP_FontAsset bodyFont;
+
+    public float titleSize = 180f;
+    public float sectionSize = 46f;
+    public float nameSize = 66f;
+    public float roleSize = 50f;
+    public float paragraphSize = 42f;
+    [Tooltip("★1211 標題底下那行小字（我一直都在）")]
+    public float subtitleSize = 70f;
+    public float subtitleSpacing = 36f;
+    [Tooltip("小標往上靠向大標題多少像素")]
+    public float subtitleLift = -22f;
 
     [Tooltip("大標題的字元間距。片尾標題拉開比較有分量")]
-    public float titleSpacing = 34f;
+    public float titleSpacing = 3f;
     [Tooltip("分類標的字元間距")]
     public float sectionSpacing = 50f;
 
     [Tooltip("名單總寬。1920 畫布左右各留 360 安全邊")]
-    public float contentWidth = 1200f;
+    public float contentWidth = 1800f;
+    [Tooltip("★1211 打勾＝「職務｜名字」上下排置中；不打勾＝原本的左右兩欄（字大的時候會擠不下）")]
+    public bool stackRoles = false;
     [Tooltip("Role 兩欄中間的間距")]
     public float columnGap = 60f;
     [Tooltip("每一行之間的基本行距")]
-    public float rowSpacing = 16f;
+    public float rowSpacing = 20f;
 
     // ══════════════════════════════════════════
     // 捲動
     // ══════════════════════════════════════════
     [Header("捲動")]
     [Tooltip("每秒捲幾像素（1080 基準）。電影片尾大約 70–110")]
-    public float scrollSpeed = 90f;
+    public float scrollSpeed = 105f;
     [Tooltip("黑幕淡入秒數")]
     public float curtainIn = 1.5f;
     [Tooltip("名單開始捲之前先停幾秒全黑")]
@@ -244,6 +255,7 @@ public class EndCredits : MonoBehaviour
     /// <summary>
     /// 名單模板語法：
     ///   #  大標題　　　　例：# 我　你　他
+    ///   ## 大標題底下的小標　例：## 我一直都在
     ///   &gt;  分類標　　　　例：&gt; 組　員
     ///   ~  段落（會自動換行）
     ///   |  兩欄：職務 | 名字
@@ -276,7 +288,11 @@ public class EndCredits : MonoBehaviour
             }
 
             Entry e = new Entry();
-            if (s.StartsWith("#"))
+            if (s.StartsWith("##"))
+            {
+                e.kind = Kind.Subtitle; e.left = s.Substring(2).Trim();
+            }
+            else if (s.StartsWith("#"))
             {
                 e.kind = Kind.Title; e.left = s.Substring(1).Trim();
             }
@@ -376,6 +392,8 @@ public class EndCredits : MonoBehaviour
         if (_rolling) yield break;
         _rolling = true;
         _armed = false;
+
+        if (EndingMode) ProgressSave.ClearAfterEnding();   // ★1211 破關：主選單不再顯示「繼續」
 
         Build();
         _canvas.enabled = true;
@@ -627,6 +645,7 @@ public class EndCredits : MonoBehaviour
     {
         float y = 0f;
         float lastCenter = 0f;
+        float titleTop = 0f;
 
         for (int i = 0; i < entries.Count; i++)
         {
@@ -639,8 +658,17 @@ public class EndCredits : MonoBehaviour
                 continue;
             }
 
+            if (e.kind == Kind.Subtitle) y -= rowSpacing + subtitleLift;
+
             float h;
-            if (e.kind == Kind.Role)
+            if (e.kind == Kind.Role && stackRoles)
+            {
+                // ★1211 字放大後左右兩欄擠不下：改成上下排，上面職務／曲名（小、暗），下面名字
+                float hTop = MakeText(e.left, roleSize * 0.7f, sectionColor, TextAlignmentOptions.Center, 0f, y, contentWidth);
+                float hName = MakeText(e.right, roleSize, textColor, TextAlignmentOptions.Center, 0f, y + hTop, contentWidth);
+                h = hTop + hName + rowSpacing;
+            }
+            else if (e.kind == Kind.Role)
             {
                 float colW = (contentWidth - columnGap) * 0.5f;
                 float hL = MakeText(e.left, roleSize, textColor, TextAlignmentOptions.Right,
@@ -652,16 +680,21 @@ public class EndCredits : MonoBehaviour
             else
             {
                 float size = e.kind == Kind.Title ? titleSize
+                           : e.kind == Kind.Subtitle ? subtitleSize
                            : e.kind == Kind.Section ? sectionSize
                            : e.kind == Kind.Name ? nameSize
                            : paragraphSize;
                 Color col = e.kind == Kind.Section ? sectionColor : textColor;
+                if (e.kind == Kind.Subtitle) col.a *= 0.8f;
                 float sp = e.kind == Kind.Title ? titleSpacing
+                         : e.kind == Kind.Subtitle ? subtitleSpacing
                          : e.kind == Kind.Section ? sectionSpacing : 0f;
-                h = MakeText(e.left, size, col, TextAlignmentOptions.Center, 0f, y, contentWidth, sp);
+                h = MakeText(e.left, size, col, TextAlignmentOptions.Center, 0f, y, contentWidth, sp,
+                             e.kind == Kind.Title || e.kind == Kind.Subtitle);
             }
 
-            if (e.kind == Kind.Title) lastCenter = y + h * 0.5f;
+            if (e.kind == Kind.Title) { titleTop = y; lastCenter = y + h * 0.5f; }
+            else if (e.kind == Kind.Subtitle) lastCenter = (titleTop + y + h) * 0.5f;   // 最後停住時兩行一起置中
 
             y += h + rowSpacing;
         }
@@ -674,7 +707,7 @@ public class EndCredits : MonoBehaviour
 
     /// <summary>建一個文字列，回傳它的高度。</summary>
     private float MakeText(string text, float size, Color col, TextAlignmentOptions align,
-                           float x, float yTop, float width, float charSpacing = 0f)
+                           float x, float yTop, float width, float charSpacing = 0f, bool isTitle = false)
     {
         GameObject go = new GameObject("Row");
         go.transform.SetParent(_container != null ? _container.transform : transform, false);
@@ -682,7 +715,8 @@ public class EndCredits : MonoBehaviour
         TextMeshProUGUI t = go.AddComponent<TextMeshProUGUI>();
         if (t == null) return size * 1.4f;   // Editor 外的保險
 
-        if (_font != null) t.font = _font;
+        TMP_FontAsset f = (!isTitle && bodyFont != null) ? bodyFont : _font;
+        if (f != null) t.font = f;
         t.text = text != null ? text : "";
         t.fontSize = size;
         t.color = col;
