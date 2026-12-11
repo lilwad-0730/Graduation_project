@@ -24,6 +24,7 @@ using UnityEngine.SceneManagement;
 ///   F4（★1017，CottonCastle）：傳到上層城堡跳崖處上方，直接掉進跳崖觸發區（看墜落、落進廢墟那一段）。
 ///   F10（★1021，任何場景）：直接跳到「結局漫畫」——跟玻璃館吃完最後一根燭火之後一樣，進 Book 場景翻結尾漫畫，翻完自動捲名單。
 ///     用來測結局漫畫的翻頁、倒數圈，不用每次從頭打到玻璃館。
+///   Shift+F10（★1211，任何場景）：直接從全黑捲片尾名單（先播「那是我的形狀」文字卡，跟正式結局一樣），看完回主選單。不清存檔進度。
 ///   F2（★1118，星空玻璃館）：直接測「碎橋衝刺」——傳到碎橋前面 8 米，除了最後一根以外的燭火都算吃過、略過怪物登場運鏡，
 ///     怪物立刻從她身後開追；掉下橋會從 x 229.5 的追逐存檔點重生。
 ///   演出、重生、文字卡期間不傳送。
@@ -67,11 +68,33 @@ public class TesterKeys : MonoBehaviour
         SceneManager.LoadScene("Book");
     }
 
+    /// <summary>★1211 Shift+F10：跳過漫畫和玻璃館碎裂，直接從全黑捲片尾名單（看字體大小位置用，不清存檔進度）。</summary>
+    private static void JumpToCredits()
+    {
+        if (!Application.CanStreamedLevelBeLoaded("Book"))
+        {
+            Debug.LogWarning("【測試鍵】Shift+F10：Build Settings 裡找不到 Book 場景，沒辦法進片尾名單");
+            return;
+        }
+        Debug.Log("【測試鍵】Shift+F10：直接捲片尾名單");
+        Time.timeScale = 1f;
+        BookTransitionManager.isChapterMode = false;
+        EndCredits.EndingMode = true;
+        EndCredits.CreditsOnly = true;
+        EndCredits.TesterPreview = true;
+        SceneManager.LoadScene("Book");
+    }
+
     private PlayerMovement _pm;
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.F10)) { JumpToEndingComic(); return; }
+        if (Input.GetKeyDown(KeyCode.F10))
+        {
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) JumpToCredits();
+            else JumpToEndingComic();
+            return;
+        }
         if (Input.GetKeyDown(KeyCode.F5) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
         {
             TesterBoulderJump.Begin();   // ★1207 一鍵到推巨石（可能要換場景，交給跨場景的執行者）

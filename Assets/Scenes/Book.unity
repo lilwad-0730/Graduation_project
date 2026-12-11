@@ -268,11 +268,13 @@ MonoBehaviour:
   sectionColor: {r: 0.9098, g: 0.8784, b: 0.8235, a: 0.55}
   fontAsset: {fileID: 0}
   bodyFont: {fileID: 11400000, guid: 762e567ebcaba0145afecc68607d176c, type: 2}
-  titleSize: 180
+  titleSize: 200
   sectionSize: 46
   nameSize: 66
   roleSize: 50
   paragraphSize: 42
+  subtitleSize: 90
+  subtitleLift: -32
   contentWidth: 1800
   columnGap: 60
   rowSpacing: 20

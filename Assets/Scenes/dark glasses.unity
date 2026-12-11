@@ -3172,6 +3172,7 @@ MonoBehaviour:
   candleHitTorsoOnly: 1
   candleFrontRefreshSeconds: 0.05
   finaleBottomInset: 0.05
+  deathCinematic: 1
 --- !u!4 &512787750 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7682668383081482100, guid: 22a6e0d0eccb0c349aa6d95f0f62ef0a, type: 3}
@@ -9584,7 +9585,7 @@ SpriteRenderer:
   m_Size: {x: 5.12, y: 5.12}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &708947580
 GameObject:
@@ -15359,6 +15360,22 @@ MonoBehaviour:
   perOrbFlashDuration: 0.6
   foreshadowShadow: 1
   foreshadowStartFlashAlpha: 0.35
+  walkToMirrorAndWave: 1
+  mirrorWalkInput: 0.38
+  mirrorWalkAnimSpeed: 0.7
+  mirrorStopGap: 0.55
+  waveStateName: MirrorWave
+  pauseBeforeWave: 0.45
+  waveBlendIn: 0.35
+  waveBlendOut: 0.45
+  holdAfterWave: 0.35
+  reflectionTint: {r: 0.62, g: 0.72, b: 0.92, a: 1}
+  reflectionAlpha: 0.72
+  mirrorTiltDeg: 44
+  glassBL: {x: 0.068, y: 0.909}
+  glassBR: {x: 0.821, y: 0.962}
+  glassTR: {x: 0.821, y: 0.047}
+  glassTL: {x: 0.068, y: 0.092}
 --- !u!65 &838400057
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16021,7 +16038,7 @@ SpriteRenderer:
   m_Size: {x: 5.12, y: 5.12}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!134 &947886985
 PhysicsMaterial:
@@ -16125,7 +16142,7 @@ SpriteRenderer:
   m_Size: {x: 5.12, y: 5.12}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &980357490
 GameObject:
@@ -16706,7 +16723,7 @@ SpriteRenderer:
   m_Size: {x: 5.12, y: 5.12}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1077676732
 GameObject:
@@ -17422,6 +17439,7 @@ MonoBehaviour:
   candleHitTorsoOnly: 1
   candleFrontRefreshSeconds: 0.05
   finaleBottomInset: 0.05
+  deathCinematic: 1
 --- !u!65 &1154181974
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -25010,7 +25028,7 @@ SpriteRenderer:
   m_Size: {x: 5.12, y: 5.12}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1428066359
 GameObject:
@@ -31482,7 +31500,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2.56, y: 2.56}
+  m_Size: {x: 5.12, y: 5.12}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -32195,7 +32213,7 @@ Transform:
   m_GameObject: {fileID: 1865308424}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.46929562, z: -0, w: 0.88304114}
-  m_LocalPosition: {x: -37.729027, y: -35.05, z: 0}
+  m_LocalPosition: {x: -42.38, y: -35.05, z: 0}
   m_LocalScale: {x: 1, y: 0.68333, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -32335,7 +32353,7 @@ SpriteRenderer:
   m_Size: {x: 5.12, y: 5.12}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1001 &1879046017
 PrefabInstance:
@@ -33849,7 +33867,7 @@ SpriteRenderer:
   m_Size: {x: 5.12, y: 5.12}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1971471859
 GameObject:

@@ -74,7 +74,10 @@ public class ShadowMonsterTriggerZone : MonoBehaviour, IResettable
             float el = Time.time - t0;
             StoryCardPlayer card = StoryCardPlayer.Instance;
             bool reading = card != null && card.IsPlaying;
-            if (el >= forceAfterSeconds && !reading)
+            // ★1211 鏡牆演出正在播（走到鏡前揮手那段加長了，會超過 30 秒）也不要強制，不然她還在揮手鏡頭就被搶去怪物那邊。
+            //        真的卡住還有下面 forceAfterSeconds + 90 秒的上限
+            bool mirrorPlaying = MirrorWallAbsorbCutscene.IsAnyCutsceneRunning;
+            if (el >= forceAfterSeconds && !reading && !mirrorPlaying)
             {
                 Debug.LogWarning($"【觸發點】★1021 演出 {forceAfterSeconds:F0} 秒還沒結束（疑似卡住），強制讓影子怪物出場");
                 break;

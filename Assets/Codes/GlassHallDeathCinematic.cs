@@ -5,7 +5,8 @@ using Unity.Cinemachine;
 
 /// <summary>
 /// ★1211 玻璃館被書頭怪抓死的演出：
-///   爪子打中、頓一下 → 她被打退一小段、身體往後仰 → 落地那下把玻璃砸裂、撐一下 → 整片垮掉，裂痕往外擴散 → 她、燭台、箱子跟碎片一起掉下去
+///   爪子打中、頓一下 → 她沿拋物線被打飛（空氣阻力、身體往後轉）→ 摔在玻璃上彈一下、滑停、仰躺
+///   → 躺一下之後玻璃從她身下往外碎（★1211 跟怪物撞碎玻璃同一個樣式）→ 她、燭台、箱子跟碎片一起掉下去
 ///   → 怪物收爪站定 → 用登場那套吼叫（動作、吼聲、震動）→ 四周壓暗到全黑 → 照原本的流程重生。
 ///
 /// 不改任何機關的狀態：碎玻璃與掉下去的東西都是「替身」，原本的圖只是暫時不畫，
@@ -16,25 +17,40 @@ using Unity.Cinemachine;
 public class GlassHallDeathCinematic : MonoBehaviour
 {
     // ── 時間軸（秒，從爪子打中那一刻起算）──
-    const float HitStop = 0.07f;       // 打中的瞬間頓一下，力道才出得來
-    const float KnockTime = 0.6f;      // 被打飛在空中的時間
-    const float KnockDistance = 10f;   // 往後飛多遠（公尺），要飛出怪物面前
-    const float KnockHeight = 3.2f;    // 飛起來多高
-    const float KnockTilt = 82f;       // 落地時往後仰幾度
-    const float CrackAt = HitStop + KnockTime;   // 落地：玻璃裂開
-    const float CrackHold = 0.34f;     // 裂開後撐多久才垮
-    const float WaveSpeed = 34f;       // 裂痕往外擴散的速度（公尺／秒）
-    const float IdleAt = 1.25f;        // 怪物收爪站定
-    const float RoarAnimAt = 1.9f;     // 開始吼叫動作（聲音、震動照動作的時間點出）
+    const float HitStop = 0.08f;       // 打中的瞬間頓一下，力道才出得來
+
+    // ★1211 被打飛改成真的拋物線：一開始最快、空氣阻力讓水平越飛越慢，高度照重力走；
+    //   落地彈一下、在玻璃上滑一段停住，身體甩到仰躺時多晃過頭一點再回來。
+    const float KnockDistance = 9f;    // 最後停下來的位置離原地最遠幾公尺（要飛出怪物面前；落點下面沒地板就近一點）
+    const float KnockApex = 1.7f;      // 飛起來最高比原地高幾公尺
+    const float KnockGravity = 30f;    // 被打飛時的重力（比真實大，動作才俐落、不飄）
+    const float KnockDrag = 2.4f;      // 水平空氣阻力：越大越「一開始猛、後面急煞」
+    const float AirTilt = 66f;         // 落地那一刻身體往後轉到幾度
+    const float AirSpinDamp = 1.8f;    // 空中旋轉越轉越慢
+    const float LieTilt = 90f;         // 最後仰躺的角度
+    const float Bounce = 0.2f;         // 落地反彈係數（0＝黏在地上，1＝彈回一樣高）
+    const float BounceKeep = 0.75f;    // 彈第二下時水平速度剩多少
+    const float SkidFriction = 9f;     // 在玻璃上滑行的減速度（公尺／秒²），越小滑越遠
+    const float LieHold = 0.22f;       // 停住之後躺一下，玻璃才垮
+
+    const float WaveSpeed = 34f;       // 玻璃從她身下往外碎開的速度（公尺／秒）
+    const float IdleAfterDrop = 0.25f; // 玻璃垮了多久後怪物收爪站定
+    const float RoarAfterDrop = 0.9f;  // 玻璃垮了多久後開始吼叫動作（聲音、震動照動作的時間點出）
     const float FadeAfterRoar = 2.15f; // 吼聲出來多久後開始壓暗（要讓牠把臉轉正吼完）
     const float FadeSeconds = 1.05f;
 
-    const float Gravity = 24f;         // 碎片
-    const float HerGravity = 19f;      // 她有一點空氣阻力，比玻璃慢半拍
+    const float Gravity = 24f;         // 整個掉下去的燭台、箱子
+    const float HerGravity = 15f;      // 跟玻璃碎片（物理重力＋往下的力道）差不多速度，看起來是一起掉
     const float HerMaxFall = 24f;
     const float HerSpinUp = 150f;      // 失去平衡往後翻：轉速慢慢加上去（度／秒²）
     const float HerMaxSpin = 110f;
-    const int MaxShards = 420;
+
+    // ★1211 玻璃碎法跟怪物撞碎玻璃一樣（MonsterGlassBreaker → Destructible）：同樣的切片密度、不規則度、力道、消失時間
+    const int BreakGrid = 6;           // 短邊切幾格（長邊照比例）
+    const float BreakJitter = 0.35f;
+    const float BreakForce = 2.5f;
+    const float BreakDisappear = 2f;
+    const int ShardBudget = 1600;      // 畫面裡同時最多幾塊（超過就切粗一點）
 
     public static GlassHallDeathCinematic Current { get; private set; }
 
@@ -76,10 +92,25 @@ public class GlassHallDeathCinematic : MonoBehaviour
     float _breakSoundCooldown;
     int _breakSounds;
     AudioClip _breakClip;
+    readonly List<GameObject> _shatterRoots = new List<GameObject>();
+    int _shardCount;
 
     bool _falling, _fell;
     Vector3 _knockFrom, _knockTo;
     float _knockDir = 1f;
+
+    // ★1211 被打飛的軌跡（PlanKnock 算好，MoveHer 照著走）
+    float _v0x, _v0y, _drop;       // 起飛速度、仰躺時身體中心比站著低多少
+    float _airT, _hopT, _skidT;    // 空中、彈一下、滑行各多久
+    float _touchX, _hopX;          // 落地點、彈完那一點離原地多遠
+    float _vTouchX, _vHopY, _vSkidX;
+    float _landAt, _restAt, _dropAt, _idleAt, _roarAt;
+
+    // ★1211 躺在玻璃上要貼地：她的根物件在身體中間（不在腳底），不能用「身體中心往下挪一點」去猜。
+    //   改成量她模型實際的點：任何角度下最低的那一點，擺到地板表面（再保留她站著時腳底和地板的那點差距）。
+    Vector3[] _bodyPts;     // 模型頂點（抽樣）相對於翻轉中心的位置，量的是被打中那一刻的姿勢
+    float _standGap;        // 站著時：最低點 − 地板（站著看起來是對的，躺下維持一樣的關係）
+    float _floorRest = float.NaN;
     Vector3 _fallPos;
     Quaternion _fallRot;
     float _fallVel, _fallDrift, _fallAngle, _fallSpin;
@@ -133,7 +164,7 @@ public class GlassHallDeathCinematic : MonoBehaviour
 
             Vector3 near = sr.bounds.ClosestPoint(new Vector3(origin.x, origin.y, sr.bounds.center.z));
             float dist = Vector2.Distance(near, origin);
-            _breaking.Add(new Breaking { src = sr, whole = whole, at = CrackAt + dist / WaveSpeed });
+            _breaking.Add(new Breaking { src = sr, whole = whole, at = _dropAt + dist / WaveSpeed });
         }
         _breaking.Sort((a, b) => a.at.CompareTo(b.at));
 
@@ -183,8 +214,8 @@ public class GlassHallDeathCinematic : MonoBehaviour
         _t += dt;
         _breakSoundCooldown -= dt;
 
-        if (_t >= CrackAt && !_landed) Land();
-        if (_t >= CrackAt + CrackHold && !_falling) BeginDrop();
+        if (_t >= _landAt && !_landed) Land();
+        if (_t >= _dropAt && !_falling) BeginDrop();
 
         foreach (Breaking b in _breaking)
             if (!b.done && _t >= b.at) Break(b);
@@ -214,18 +245,150 @@ public class GlassHallDeathCinematic : MonoBehaviour
         if (brain != null && brain.enabled) { brain.enabled = false; _brain = brain; }
     }
 
-    /// <summary>算她會被打到哪裡：往遠離怪物的方向，而且落點下面要有地板（沒有就飛近一點）。</summary>
+    /// <summary>
+    /// 算她會被打到哪裡、怎麼飛：往遠離怪物的方向，落地點和滑停的地方下面都要有地板（沒有就飛近一點）。
+    /// ★1211 軌跡是解出來的：先定最高點 → 空中時間；再反推起飛的水平速度，讓「落地＋彈一下＋滑行」剛好停在選好的位置。
+    /// </summary>
     void PlanKnock()
     {
         Vector3 from = _player.position;
         _knockDir = from.x >= _monster.transform.position.x ? 1f : -1f;
-        _knockFrom = _knockTo = from;
-        for (float d = KnockDistance; d > 0.3f; d -= 0.4f)
+        Collider col = _pm.GetComponent<Collider>();
+        _fallPivot = col != null ? col.bounds.center - _player.position : Vector3.up;
+        _fallPivot.z = 0f;
+        _knockFrom = from;
+
+        SampleBody(col);
+        float feetY = col != null ? col.bounds.min.y : from.y - 1f;
+        float floorStart = FloorY(from.x, feetY);
+        _standGap = Mathf.Clamp(from.y + _fallPivot.y + MinRel(0f) - floorStart, -0.3f, 0.3f);
+
+        // 先用起點的地板高度解一次，選好落點後換成落點的地板高度再解一次（兩邊地板高度不同時，落地才不會差一截）
+        _v0y = Mathf.Sqrt(2f * KnockGravity * KnockApex);
+        _floorRest = floorStart;
+        float rest = PickRest(from);
+        _floorRest = FloorY(from.x + _knockDir * rest, feetY);
+        rest = PickRest(from);
+
+        _knockTo = from + Along(rest);
+        _landAt = HitStop + _airT;
+        _restAt = _landAt + _hopT + _skidT;
+        _dropAt = _restAt + LieHold;
+        _idleAt = _dropAt + IdleAfterDrop;
+        _roarAt = _dropAt + RoarAfterDrop;
+    }
+
+    Vector3 Along(float d) { return new Vector3(_knockDir * d, 0f, 0f); }
+
+    /// <summary>照目前的地板高度算空中時間，再找最遠、而且落地點和停的地方都有地板的距離。</summary>
+    float PickRest(Vector3 from)
+    {
+        _drop = -LieY(AirTilt);   // 落地那一刻（轉到 AirTilt）身體要比起飛時低多少
+        _airT = (_v0y + Mathf.Sqrt(Mathf.Max(0f, _v0y * _v0y + 2f * KnockGravity * _drop))) / KnockGravity;
+        for (float d = KnockDistance; d > 1.2f; d -= 0.4f)
         {
-            if (!HasFloor(from + new Vector3(_knockDir * d, 0f, 0f))) continue;
-            _knockTo = from + new Vector3(_knockDir * d, 0f, 0f);
-            break;
+            float r = SolveKnock(d);
+            if (HasFloor(from + Along(_touchX)) && HasFloor(from + Along(r))) return r;
         }
+        return SolveKnock(1.2f);   // 附近都沒地板：只退一小步
+    }
+
+    /// <summary>身體轉了 angle 度、最低點剛好貼在落點地板上時，_fallPos.y 要比起飛時高多少（通常是負的）。</summary>
+    float LieY(float angle)
+    {
+        float centerY = _floorRest + _standGap - MinRel(angle);
+        return centerY - _fallPivot.y - _knockFrom.y;
+    }
+
+    /// <summary>身體繞翻轉中心轉 angle 度之後，最低的那一點比翻轉中心低多少（負值）。</summary>
+    float MinRel(float angle)
+    {
+        Quaternion q = Quaternion.AngleAxis(-angle * _knockDir, Vector3.forward);
+        if (_bodyPts == null || _bodyPts.Length == 0) return (q * new Vector3(0f, -1f, 0f)).y;
+        float min = float.PositiveInfinity;
+        for (int i = 0; i < _bodyPts.Length; i++) min = Mathf.Min(min, (q * _bodyPts[i]).y);
+        return min;
+    }
+
+    /// <summary>腳底附近往下找地板表面（她自己、怪物、觸發區不算）。找不到就用 fallback。</summary>
+    float FloorY(float x, float fallback)
+    {
+        float best = float.NegativeInfinity;
+        Vector3 o = new Vector3(x, fallback + 1f, _player.position.z);
+        foreach (RaycastHit h in Physics.RaycastAll(o, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (h.collider.transform.IsChildOf(_player) || h.collider.transform.IsChildOf(_monster.transform)) continue;
+            best = Mathf.Max(best, h.point.y);
+        }
+        return float.IsNegativeInfinity(best) ? fallback : best;
+    }
+
+    /// <summary>把她模型（SkinnedMeshRenderer）目前的姿勢烘成頂點，抽樣存下相對翻轉中心的位置。</summary>
+    void SampleBody(Collider col)
+    {
+        Vector3 c = _player.position + _fallPivot;
+        List<Vector3> pts = new List<Vector3>();
+        foreach (SkinnedMeshRenderer smr in _player.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            if (smr == null || !smr.enabled || smr.sharedMesh == null) continue;
+            Mesh m = new Mesh();
+            smr.BakeMesh(m);
+            Vector3[] v = m.vertices;
+            Destroy(m);
+            if (v.Length == 0) continue;
+            // BakeMesh 的頂點有沒有含縮放，各版本說法不一：兩種換算都試，挑跟畫面上外框高度比較吻合的那個
+            Matrix4x4 a = smr.transform.localToWorldMatrix;
+            Matrix4x4 b = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+            float target = smr.bounds.size.y;
+            Matrix4x4 use = Mathf.Abs(HeightOf(v, a) - target) <= Mathf.Abs(HeightOf(v, b) - target) ? a : b;
+            int step = Mathf.Max(1, v.Length / 2000);
+            for (int i = 0; i < v.Length; i += step) pts.Add(use.MultiplyPoint3x4(v[i]) - c);
+        }
+        if (pts.Count == 0 && col != null)
+        {
+            // 沒有模型可量：用碰撞盒的四個角（只是備案）
+            Bounds bd = col.bounds;
+            foreach (float sx in new[] { -1f, 1f })
+                foreach (float sy in new[] { -1f, 1f })
+                    pts.Add(new Vector3(bd.center.x + sx * bd.extents.x * 0.35f, bd.center.y + sy * bd.extents.y, c.z) - c);
+        }
+        _bodyPts = pts.ToArray();
+    }
+
+    static float HeightOf(Vector3[] v, Matrix4x4 m)
+    {
+        float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
+        int step = Mathf.Max(1, v.Length / 500);
+        for (int i = 0; i < v.Length; i += step) { float y = m.MultiplyPoint3x4(v[i]).y; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
+        return hi - lo;
+    }
+
+    /// <summary>找落地點，讓最後停下來的地方離原地 rest 公尺（停的位置跟落地點成正比遞增，二分搜尋就好）。回傳實際停的距離。</summary>
+    float SolveKnock(float rest)
+    {
+        float lo = 0f, hi = rest;
+        for (int i = 0; i < 24; i++)
+        {
+            float m = (lo + hi) * 0.5f;
+            if (RestFromTouch(m) > rest) hi = m; else lo = m;
+        }
+        return RestFromTouch(lo);
+    }
+
+    /// <summary>落地點在 touch 公尺時：算出起飛速度、落地速度、彈跳和滑行，回傳停下來的位置。</summary>
+    float RestFromTouch(float touch)
+    {
+        float k = KnockDrag, g = KnockGravity;
+        _touchX = touch;
+        _v0x = touch * k / (1f - Mathf.Exp(-k * _airT));      // 有空氣阻力時，要飛 touch 公尺需要的起飛速度
+        _vTouchX = _v0x * Mathf.Exp(-k * _airT);
+        float vyTouch = _v0y - g * _airT;                      // 落地時往下的速度（負的）
+        _vHopY = Bounce * -vyTouch;
+        _hopT = 2f * _vHopY / g;
+        _hopX = touch + _vTouchX / k * (1f - Mathf.Exp(-k * _hopT));
+        _vSkidX = _vTouchX * Mathf.Exp(-k * _hopT) * BounceKeep;
+        _skidT = _vSkidX / SkidFriction;
+        return _hopX + _vSkidX * _vSkidX / (2f * SkidFriction);
     }
 
     bool HasFloor(Vector3 feet)
@@ -239,16 +402,12 @@ public class GlassHallDeathCinematic : MonoBehaviour
     {
         _fell = true;
         _fallRot = _player.rotation;
-        Collider col = _pm.GetComponent<Collider>();
-        _fallPivot = col != null ? col.bounds.center - _player.position : Vector3.up;
-        _fallPivot.z = 0f;
 
         // 怪物離鏡頭比她近，原地掉會整個被擋住：挪到怪物前面（鏡頭是正交的，前後挪不會變大小）
         float front = _monster.transform.position.z;
         foreach (Renderer r in _monster.GetComponentsInChildren<Renderer>())
             if (r.enabled && !(r is ParticleSystemRenderer)) front = Mathf.Min(front, r.bounds.min.z);
         if (_cam.orthographic) _knockFrom.z = _knockTo.z = Mathf.Max(front - 1.5f, _cam.transform.position.z + 8f);
-        _knockTo.y -= _fallPivot.y * 0.8f;    // 仰躺著落地：身體中心要比站著低，才是貼在地板上
         _fallPos = _knockFrom;
 
         _respawn.BeginCinematicFall();
@@ -276,20 +435,37 @@ public class GlassHallDeathCinematic : MonoBehaviour
             _fallSpin = Mathf.Min(_fallSpin + HerSpinUp * dt, HerMaxSpin);
             _fallAngle += _fallSpin * dt;
         }
-        else if (_t < CrackAt)
-        {
-            float u = Mathf.Clamp01((_t - HitStop) / KnockTime);
-            float x = 1f - (1f - u) * (1f - u);                       // 一開始最快，越飛越慢
-            _fallPos = Vector3.Lerp(_knockFrom, _knockTo, x);
-            _fallPos.y += KnockHeight * 4f * u * (1f - u);
-            _fallAngle = KnockTilt * x;
-        }
         else
         {
-            // 摔在玻璃上：往下一沉再彈回一點點
-            float v = Mathf.Clamp01((_t - CrackAt) / 0.16f);
-            _fallPos = _knockTo + new Vector3(0f, -0.18f * Mathf.Sin(v * Mathf.PI), 0f);
-            _fallAngle = KnockTilt;
+            float tau = _t - HitStop;
+            float x, y, a;
+            if (tau <= 0f) { x = 0f; y = 0f; a = 0f; }          // 打中頓一下
+            else if (tau < _airT)
+            {
+                // 空中：水平有空氣阻力（指數減速），高度是拋物線；身體往後轉，越轉越慢
+                x = _v0x / KnockDrag * (1f - Mathf.Exp(-KnockDrag * tau));
+                y = _v0y * tau - 0.5f * KnockGravity * tau * tau;
+                a = AirTilt * (1f - Mathf.Exp(-AirSpinDamp * tau)) / (1f - Mathf.Exp(-AirSpinDamp * _airT));
+            }
+            else
+            {
+                // 落地：彈一下 → 在玻璃上滑停；身體甩到仰躺，多晃過頭一點再回來（阻尼彈簧）
+                float s = tau - _airT;
+                a = LieTilt - (LieTilt - AirTilt) * Mathf.Exp(-10f * s) * Mathf.Cos(16f * s);
+                y = LieY(a);   // ★1211 照這一幀的角度，讓身體最低點貼在玻璃上（不會浮起來）
+                if (s < _hopT)
+                {
+                    x = _touchX + _vTouchX / KnockDrag * (1f - Mathf.Exp(-KnockDrag * s));
+                    y += _vHopY * s - 0.5f * KnockGravity * s * s;
+                }
+                else
+                {
+                    float u = Mathf.Min(s - _hopT, _skidT);
+                    x = _hopX + _vSkidX * u - 0.5f * SkidFriction * u * u;
+                }
+            }
+            _fallPos = _knockFrom + new Vector3(_knockDir * x, y, 0f);
+            _fallAngle = a;
         }
         Pose();
     }
@@ -311,16 +487,16 @@ public class GlassHallDeathCinematic : MonoBehaviour
     {
         _landed = true;
         if (ScreenFeedbackManager.Instance != null) ScreenFeedbackManager.Instance.TriggerShake(0.22f, 0.5f);
-        PadRumble.PlayExclusive(PadRumble.Settings.glassShatter);
+        PadRumble.PlayExclusive(PadRumble.Settings.hardLanding);   // ★1211 這下只是摔在玻璃上，玻璃要等她躺停才碎
     }
 
     void BeginDrop()
     {
         _falling = true;
-        _fallPos = _knockTo;
-        _fallVel = 0f;     // 腳下一空就是往下掉，不往上彈
+        // _fallPos 維持她躺停的位置（MoveHer 上一幀算好的）
+        _fallVel = -1f;    // 腳下一空就往下掉，跟碎片一起
         _fallSpin = 0f;
-        _fallDrift = _knockDir * 0.55f;   // 被打飛的餘勢
+        _fallDrift = 0f;   // 已經滑停了，沒有餘勢
 
         // 垮掉的那一下
         if (_breakClip != null && AudioManager.Instance != null) AudioManager.Instance.PlaySFX(_breakClip, 1f);
@@ -381,12 +557,17 @@ public class GlassHallDeathCinematic : MonoBehaviour
             t = go.transform,
             vel = new Vector3(side * Random.Range(0.2f, 0.8f), 0f, 0f),
             spin = new Vector3(0f, 0f, -side * Random.Range(30f, 80f)),
-            start = _t + CrackHold + Random.Range(0.02f, 0.1f),   // 地板垮了它才跟著掉
+            start = _t + Random.Range(0.02f, 0.1f),   // 腳下的玻璃碎了它就跟著掉
             home = go.transform.position,
             homeRot = go.transform.rotation
         });
     }
 
+    /// <summary>
+    /// ★1211 跟怪物撞碎玻璃同一個樣式（Destructible.ShatterSpriteToMicroGlassQuads ＋ ShatteredObject）：
+    ///   依長寬比切成細小不規則四邊形、每塊是真的剛體自由落下＋自轉，2 秒後縮小消失。
+    ///   這裡另外做一份替身碎片，不去動原本玻璃身上的 Destructible（不然機關狀態會被改掉）。
+    /// </summary>
     void Shatter(SpriteRenderer src)
     {
         Sprite sprite = src.sprite;
@@ -395,28 +576,37 @@ public class GlassHallDeathCinematic : MonoBehaviour
         Bounds bd = src.bounds;
         if (tex == null || bd.size.x <= 0f || bd.size.y <= 0f) return;
 
-        int rows = bd.size.y > bd.size.x ? 7 : 3;
-        int cols = Mathf.Clamp(Mathf.RoundToInt(rows * bd.size.x / bd.size.y), 3, 16);
-        if (_shards.Count + cols * rows > MaxShards) { cols = Mathf.Max(3, cols / 2); rows = Mathf.Max(2, rows / 2); }
-        if (_shards.Count > MaxShards) return;
+        int rows = BreakGrid;
+        int cols = Mathf.Clamp(Mathf.RoundToInt(rows * Mathf.Max(0.1f, bd.size.x / Mathf.Max(0.01f, bd.size.y))), 6, 60);
+        if (_shardCount + rows * cols > ShardBudget)
+        {
+            // 畫面裡碎片太多：遠的這幾片切粗一點（波是由近往遠，近的那幾片一定是完整密度）
+            rows = 3;
+            cols = Mathf.Clamp(cols / 3, 3, 20);
+        }
+        _shardCount += rows * cols;
 
         Material mat = new Material(src.sharedMaterial) { mainTexture = tex };
         _temp.Add(mat);
+
+        GameObject root = new GameObject(src.name + "_死亡演出碎片");
+        root.transform.position = bd.center;
+        _shatterRoots.Add(root);
 
         Vector2[,] grid = new Vector2[cols + 1, rows + 1];
         for (int x = 0; x <= cols; x++)
             for (int y = 0; y <= rows; y++)
             {
-                float ox = (x > 0 && x < cols) ? Random.Range(-0.4f, 0.4f) / cols : 0f;
-                float oy = (y > 0 && y < rows) ? Random.Range(-0.4f, 0.4f) / rows : 0f;
-                grid[x, y] = new Vector2((float)x / cols + ox, (float)y / rows + oy);
+                float ox = (x > 0 && x < cols) ? Random.Range(-BreakJitter, BreakJitter) / cols : 0f;
+                float oy = (y > 0 && y < rows) ? Random.Range(-BreakJitter, BreakJitter) / rows : 0f;
+                grid[x, y] = new Vector2(Mathf.Clamp01((float)x / cols + ox), Mathf.Clamp01((float)y / rows + oy));
             }
 
         Color col = src.color;
         for (int x = 0; x < cols; x++)
             for (int y = 0; y < rows; y++)
             {
-                Vector2[] p = { grid[x, y], grid[x, y + 1], grid[x + 1, y + 1], grid[x + 1, y] };
+                Vector2[] p = { grid[x, y], grid[x + 1, y], grid[x + 1, y + 1], grid[x, y + 1] };
                 Vector2 c = (p[0] + p[1] + p[2] + p[3]) * 0.25f;
                 Vector3[] v = new Vector3[4];
                 Vector2[] uv = new Vector2[4];
@@ -427,31 +617,32 @@ public class GlassHallDeathCinematic : MonoBehaviour
                     uv[i] = new Vector2((rect.x + u * rect.width) / tex.width, (rect.y + p[i].y * rect.height) / tex.height);
                 }
                 Mesh m = new Mesh { vertices = v, uv = uv, triangles = new[] { 0, 1, 2, 0, 2, 3 }, colors = new[] { col, col, col, col } };
+                m.RecalculateNormals();
+                m.RecalculateBounds();
                 _temp.Add(m);
 
                 GameObject go = new GameObject("shard");
-                go.transform.position = new Vector3(bd.min.x + c.x * bd.size.x, bd.min.y + c.y * bd.size.y, bd.center.z);
+                go.transform.SetParent(root.transform);
+                go.transform.position = new Vector3(bd.min.x + c.x * bd.size.x, bd.min.y + c.y * bd.size.y, bd.center.z + Random.Range(-0.02f, 0.02f));
                 go.AddComponent<MeshFilter>().sharedMesh = m;
                 MeshRenderer mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat;
                 mr.sortingLayerID = src.sortingLayerID;
-                mr.sortingOrder = src.sortingOrder;
-                _temp.Add(go);
-                // 先裂開：每塊錯開一點點，看得到裂縫，但還沒掉
-                Vector3 home = go.transform.position + new Vector3((c.x - 0.5f) * 0.12f + Random.Range(-0.05f, 0.05f), Random.Range(-0.07f, 0.05f), 0f);
-                Quaternion homeRot = Quaternion.Euler(0f, 0f, Random.Range(-3.5f, 3.5f));
-                go.transform.SetPositionAndRotation(home, homeRot);
+                mr.sortingOrder = src.sortingOrder + 1;
 
-                _shards.Add(new Shard
-                {
-                    t = go.transform,
-                    vel = new Vector3((c.x - 0.5f) * Random.Range(0.6f, 2.2f) + Random.Range(-0.4f, 0.4f), Random.Range(-2f, 0.3f), 0f),
-                    spin = new Vector3(Random.Range(-140f, 140f), Random.Range(-140f, 140f), Random.Range(-120f, 120f)),
-                    start = _t + CrackHold + Random.Range(0f, 0.2f),   // 同一片裡的碎塊不是同時鬆開
-                    home = home,
-                    homeRot = homeRot
-                });
+                go.AddComponent<BoxCollider>().isTrigger = true;
+                Rigidbody rb = go.AddComponent<Rigidbody>();
+                rb.useGravity = true;
+                rb.constraints = RigidbodyConstraints.FreezePositionZ;
+                Vector3 fall = new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(-0.8f, -0.2f), 0f);
+                rb.AddForce(fall * (BreakForce * Random.Range(0.5f, 1f)), ForceMode.Impulse);
+                rb.AddTorque(Random.insideUnitSphere * Random.Range(2f, 6f), ForceMode.Impulse);
             }
+
+        // 跟怪物撞碎時一樣：再給一次往四周散開的力道，2 秒後縮小消失、自己刪掉
+        ShatteredObject so = root.AddComponent<ShatteredObject>();
+        so.disappearDelay = BreakDisappear;
+        so.explosionForce = BreakForce;
     }
 
     void UpdateShards(float dt)
@@ -460,13 +651,7 @@ public class GlassHallDeathCinematic : MonoBehaviour
         {
             Shard s = _shards[i];
             if (s.t == null) continue;
-            if (_t < s.start)
-            {
-                // 裂著快撐不住：越接近垮掉抖得越厲害
-                float k = 1f - Mathf.Clamp01((s.start - _t) / CrackHold);
-                s.t.position = s.home + new Vector3(Mathf.Sin(_t * 71f + i), Mathf.Sin(_t * 83f + i * 2f), 0f) * (0.035f * k);
-                continue;
-            }
+            if (_t < s.start) continue;   // 燭台、箱子：腳下的玻璃碎了才開始掉
             s.vel.y -= Gravity * dt;
             s.t.position += s.vel * dt;
             s.t.Rotate(s.spin * dt, Space.World);
@@ -477,12 +662,12 @@ public class GlassHallDeathCinematic : MonoBehaviour
 
     void UpdateRoar()
     {
-        if (!_idled && _t >= IdleAt)
+        if (!_idled && _t >= _idleAt)
         {
             _idled = true;
             _monster.BeginDeathIdle();
         }
-        if (!_roarStarted && _t >= RoarAnimAt)
+        if (!_roarStarted && _t >= _roarAt)
         {
             _roarStarted = true;
             _roarStartAt = _t;
@@ -590,6 +775,8 @@ public class GlassHallDeathCinematic : MonoBehaviour
         if (_herLight != null) Destroy(_herLight.gameObject);
         foreach (Shard s in _shards) if (s.t != null) Destroy(s.t.gameObject);
         _shards.Clear();
+        foreach (GameObject g in _shatterRoots) if (g != null) Destroy(g);
+        _shatterRoots.Clear();
         if (_camFrozen && _cam != null) _cam.transform.position = _camHome;
         _camFrozen = false;
         if (_brain != null) _brain.enabled = true;

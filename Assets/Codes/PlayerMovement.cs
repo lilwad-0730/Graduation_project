@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 using Unity.Cinemachine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -182,6 +183,8 @@ public class PlayerMovement : MonoBehaviour
     /// <summary>★1118 劇情自動走路：開著時 moveInput 由 scriptedMoveInput（-1～1）取代，不管操作有沒有被鎖住（結局：她自動走上觀景台）。重生／傳送會清掉。</summary>
     [System.NonSerialized] public bool scriptedMove = false;
     [System.NonSerialized] public float scriptedMoveInput = 0f;
+    /// <summary>★1211 劇情需要穿過的碰撞體（例如鏡牆演出她把手貼到鏡面上，要走進鏡牆的碰撞盒）：前方障礙偵測不把它們當牆。</summary>
+    [System.NonSerialized] public readonly HashSet<Collider> scriptedPassThrough = new HashSet<Collider>();
     /// <summary>★1118 劇情用：把她轉向左（-1）或右（+1）。</summary>
     public void SetFacingScripted(float dir) { facingDirection = dir < 0f ? Vector3.left : Vector3.right; }
 
@@ -2896,6 +2899,7 @@ public class PlayerMovement : MonoBehaviour
             if (!Physics.Raycast(origin, dir, out RaycastHit hit, rayLen, obstacleMask, QueryTriggerInteraction.Ignore)) continue;
             if (hit.collider == null || hit.collider.isTrigger) continue;
             if (hit.collider.transform.IsChildOf(transform)) continue;
+            if (scriptedPassThrough.Count > 0 && scriptedPassThrough.Contains(hit.collider)) continue;   // ★1211 劇情穿過的鏡牆
             if (pulledObject != null && hit.collider.transform.IsChildOf(pulledObject.transform)) continue;   // ★1116 抓在手上的鏡箱不能當成擋住她的牆
             if (IsBoulderCollider(hit.collider)) continue;   // ★1115 巨石擋不擋由 RollingRockVisual.IsBlockingPlayer 用實際碰撞形狀判斷（這裡的射線會提早 0.4 米停住）
             // ★1115 要按 Shift 才能推的方塊石頭（沒抓著時）是堵牆，風推要停；其他可推物維持原本「不算障礙」

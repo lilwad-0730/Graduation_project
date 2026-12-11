@@ -4,6 +4,7 @@
 //
 // 語法：
 //   #   大標題（片尾會停在最後一個 # 的位置）
+//   ##  大標題底下的小標（緊貼在 # 下面那行）
 //   >   分類標（小字、灰色）
 //   ~   段落（會自動換行）
 //   |   兩欄：左邊職務 | 右邊名字
@@ -14,6 +15,7 @@
 
 
 # 育　言
+## 我一直都在
 
 
 
@@ -35,7 +37,7 @@
 原創音樂與音效 | 王翊安
 
 Shadows and Dust | Scott Buckley
-Echoes | chosic.com
+Eyes In The Void | Scott Buckley
 The Last Tears | Ashot Danielyan
 Introspective Sad Ambient Piano | Ashot Danielyan
 
@@ -46,6 +48,7 @@ Introspective Sad Ambient Piano | Ashot Danielyan
 源泉圓體 GenSenRounded2 TW | ButTaiwan
 Mamelon | MJ-WORK
 宇文天穹 UoqMunThenKhung | Moonlit Owen
+霞鶩文楷 LXGW WenKai TC | LXGW
 
 
 > 使用素材
@@ -60,6 +63,7 @@ Rock Pack Free
 Stylized Environment VFX
 living birds
 EzTornado
+Book Head Monster
 
 
 > 開發工具
@@ -67,6 +71,7 @@ EzTornado
 Unity 6
 TextMesh Pro　Cinemachine
 DOTween　Demigiant
+Hyper3D Rodin
 
 
 

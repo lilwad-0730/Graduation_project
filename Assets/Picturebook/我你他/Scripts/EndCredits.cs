@@ -74,6 +74,10 @@ public class EndCredits : MonoBehaviour
     public string sceneAfterCredits = "MainMenuScene";
     [Tooltip("名單結束後、切回主選單前，全黑停留幾秒")]
     public float endingTailHold = 1.2f;
+    [Tooltip("★1211 名單結束時，最後那張標題卡的字淡出成全黑要幾秒（被跳過時固定 0.6 秒）")]
+    public float endingTextFadeOut = 2f;
+    [Tooltip("★1211 切到主選單後，黑幕淡開露出主選單要幾秒。0＝直接切，不淡開")]
+    public float menuFadeIn = 1.5f;
     [Tooltip("結局模式下，捲名單之前先播的文字卡（那是我的形狀 → 標題卡「育　言」）。留空＝不播")]
     public string endingCardId = "E1";
 
@@ -91,6 +95,8 @@ public class EndCredits : MonoBehaviour
     public static System.Action ComicFinishedHook;
     /// <summary>★1119e 進 Book 場景後不翻漫畫、直接從全黑開始捲名單（光球飛向鏡頭全白之後用）。</summary>
     public static bool CreditsOnly;
+    /// <summary>★1211 測試鍵 Shift+F10 進來的：只看名單，不清存檔進度。</summary>
+    public static bool TesterPreview;
     private bool _startBlack;
 
     // ══════════════════════════════════════════
@@ -160,6 +166,20 @@ public class EndCredits : MonoBehaviour
     public bool allowSkip = true;
     [Tooltip("開始後這麼多秒內按鍵無效，防誤觸")]
     public float minBeforeSkip = 2f;
+
+    // ══════════════════════════════════════════
+    // ★1211 玩家操作：W／S（搖桿上下）捲動，D／→（搖桿往右）離開
+    // ══════════════════════════════════════════
+    [Header("玩家操作")]
+    [Tooltip("按住 W／S（↑↓、搖桿或十字鍵上下）時，在自動捲動之外再加減這麼多像素／秒。比 scrollSpeed 大，按住 W 才會往回捲")]
+    public float manualScrollSpeed = 600f;
+    [Tooltip("打勾＝捲到最後停在標題卡，要按 D／→／搖桿往右才離開；不打勾＝照舊停 tailHold 秒後自己離開")]
+    public bool waitForExitKey = true;
+    [Tooltip("waitForExitKey 打勾時：停在最後、這麼多秒沒人操作就自己離開（展場用，免得卡住下一位）。0＝一直等")]
+    public float idleExitSeconds = 30f;
+    [Tooltip("畫面右下角顯示操作提示")]
+    public bool showControlsHint = true;
+    public float hintSize = 30f;
     [Tooltip("跳過之後要做什麼")]
     public bool returnToFirstPageOnSkip = true;
 
@@ -393,7 +413,7 @@ public class EndCredits : MonoBehaviour
         _rolling = true;
         _armed = false;
 
-        if (EndingMode) ProgressSave.ClearAfterEnding();   // ★1211 破關：主選單不再顯示「繼續」
+        if (EndingMode && !TesterPreview) ProgressSave.ClearAfterEnding();   // ★1211 破關：主選單不再顯示「繼續」
 
         Build();
         _canvas.enabled = true;
@@ -419,34 +439,72 @@ public class EndCredits : MonoBehaviour
 
         yield return Wait(leadIn);
 
-        // 由下往上捲，停在最後一張標題卡置中
+        // 由下往上捲，停在最後一張標題卡置中。
+        // ★1211 W／S（搖桿上下）可以加速或往回捲；D／→（搖桿往右）離開，其他鍵不再跳過
         float from = -540f;
         float to = _lastEntryCenter;
-        float dist = to - from;
-        float dur = scrollSpeed > 0f ? dist / scrollSpeed : 1f;
-
-        float t = 0f;
-#if ENABLE_LEGACY_INPUT_MANAGER
+        float y = from;
         float started = Time.unscaledTime;
-#endif
-        while (t < dur)
-        {
-            t += Time.unscaledDeltaTime;
-            SetContainerY(Mathf.Lerp(from, to, Mathf.Clamp01(t / dur)));
+        float lastInput = started;
+        float atEndFor = 0f;
+        _padRightPrev = true;   // 進來時搖桿若本來就推著右，要先放開才算
+        RefreshHintText();      // 這時才看有沒有接手把，提示顯示對應的按法
 
-#if ENABLE_LEGACY_INPUT_MANAGER
-            if (allowSkip && Time.unscaledTime - started >= minBeforeSkip && Input.anyKeyDown)
+        while (true)
+        {
+            float dt = Time.unscaledDeltaTime;
+            int dir = ScrollInput();
+            bool exit = ExitPressed();
+            if (dir != 0 || exit) lastInput = Time.unscaledTime;
+
+            if (exit && allowSkip && Time.unscaledTime - started >= minBeforeSkip)
             {
                 yield return Finish(true);
                 yield break;
             }
-#endif
+
+            y = Mathf.Clamp(y + (scrollSpeed + dir * manualScrollSpeed) * dt, from, to);
+            SetContainerY(y);
+
+            if (y >= to - 0.01f)
+            {
+                atEndFor += dt;
+                if (!waitForExitKey && atEndFor >= tailHold) break;
+                if (waitForExitKey && idleExitSeconds > 0f && Time.unscaledTime - lastInput >= idleExitSeconds) break;
+            }
+            else atEndFor = 0f;
+
             yield return null;
         }
-        SetContainerY(to);
 
-        yield return Wait(tailHold);
         yield return Finish(false);
+    }
+
+    private bool _padRightPrev;
+
+    /// <summary>★1211 +1＝往下看（S／↓／搖桿下），-1＝往回看（W／↑／搖桿上），0＝沒按。</summary>
+    private int ScrollInput()
+    {
+        int d = 0;
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) d += 1;
+        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) d -= 1;
+#endif
+        if (PadInput.DownHeld) d += 1;
+        if (PadInput.UpHeld) d -= 1;
+        return Mathf.Clamp(d, -1, 1);
+    }
+
+    /// <summary>★1211 離開：D／→，或搖桿／十字鍵往右推一下（邊緣觸發，推著不放不會連發）。</summary>
+    private bool ExitPressed()
+    {
+        bool padRight = PadInput.MenuAxisX > 0.5f && Mathf.Abs(PadInput.MenuAxisX) > Mathf.Abs(PadInput.MenuAxisY);
+        bool padEdge = padRight && !_padRightPrev;
+        _padRightPrev = padRight;
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) return true;
+#endif
+        return padEdge;
     }
 
     /// <summary>
@@ -458,6 +516,7 @@ public class EndCredits : MonoBehaviour
         EndingMode = false;
         ComicFinishedHook = null;
         CreditsOnly = false;
+        TesterPreview = false;
         Time.timeScale = 1f;
 
         PlayerRespawnSystem.IsAnyRespawning = false;
@@ -489,7 +548,10 @@ public class EndCredits : MonoBehaviour
             FinalEndingCleanup();
             if (!string.IsNullOrEmpty(sceneAfterCredits))
             {
+                // ★1211 轉場：字先淡出成全黑 → 停一下 → 換場景，主選單從黑幕淡開（不再硬切）
+                yield return FadeText(1f, 0f, skipped ? 0.6f : endingTextFadeOut);
                 yield return Wait(endingTailHold);
+                if (menuFadeIn > 0f) EndCreditsMenuFade.Begin(bgColor, menuFadeIn);
                 FinalEndingCleanup();
                 // ★1011 回主選單統一走 GameFlow（會把這一輪留下來的狀態全部清掉，遊戲才能循環）
                 if (sceneAfterCredits == GameFlow.MenuSceneName) GameFlow.ReturnToMainMenu("結局名單結束");
@@ -525,6 +587,23 @@ public class EndCredits : MonoBehaviour
         SetCurtainAlpha(b);
     }
 
+    /// <summary>★1211 只淡名單文字，黑幕維持不動。</summary>
+    private IEnumerator FadeText(float a, float b, float dur)
+    {
+        CanvasGroup g = _container != null ? _container.GetComponent<CanvasGroup>() : null;
+        if (g == null) yield break;
+        float t = 0f;
+        while (t < dur)
+        {
+            t += Time.unscaledDeltaTime;
+            g.alpha = Mathf.Lerp(a, b, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur)));
+            if (_hintGroup != null) _hintGroup.alpha = Mathf.Min(_hintGroup.alpha, g.alpha);
+            yield return null;
+        }
+        g.alpha = b;
+        if (_hintGroup != null) _hintGroup.alpha = Mathf.Min(_hintGroup.alpha, b);
+    }
+
     private IEnumerator Wait(float s)
     {
         float t = 0f;
@@ -540,6 +619,7 @@ public class EndCredits : MonoBehaviour
             CanvasGroup g = _container.GetComponent<CanvasGroup>();
             if (g != null) g.alpha = a;
         }
+        if (_hintGroup != null) _hintGroup.alpha = a;
     }
 
     private void SetContainerY(float y)
@@ -636,8 +716,44 @@ public class EndCredits : MonoBehaviour
         }
 
         LayoutRows();
+        BuildHint(canvasGo.transform);
         _canvas.enabled = false;
         _built = true;
+    }
+
+    private CanvasGroup _hintGroup;
+    private TextMeshProUGUI _hint;
+
+    /// <summary>★1211 右下角操作提示（W／S 捲動、D 離開），跟名單文字一起淡入淡出。</summary>
+    private void BuildHint(Transform parent)
+    {
+        if (!showControlsHint) return;
+        GameObject go = new GameObject("ControlsHint");
+        go.transform.SetParent(parent, false);
+        _hintGroup = go.AddComponent<CanvasGroup>();
+        _hintGroup.alpha = 0f;
+        _hintGroup.blocksRaycasts = false;
+        _hint = go.AddComponent<TextMeshProUGUI>();
+        TMP_FontAsset f = bodyFont != null ? bodyFont : _font;
+        if (f != null) _hint.font = f;
+        _hint.fontSize = hintSize;
+        _hint.color = sectionColor;
+        _hint.alignment = TextAlignmentOptions.BottomRight;
+        _hint.raycastTarget = false;
+        RectTransform r = _hint.rectTransform;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(1f, 0f);
+        r.sizeDelta = new Vector2(1000f, 80f);
+        r.anchoredPosition = new Vector2(-60f, 44f);
+        RefreshHintText();
+    }
+
+    private void RefreshHintText()
+    {
+        if (_hint == null) return;
+        string leave = EndingMode ? "回主選單" : "離開";
+        _hint.text = PadInput.Connected
+            ? "搖桿上下　捲動　　往右　" + leave
+            : "W／S　捲動　　D　" + leave;
     }
 
     /// <summary>把 entries 排成一列一列，回填總高與最後一張卡的中心位置。</summary>
@@ -777,7 +893,7 @@ public class EndCredits : MonoBehaviour
         AddRole(L, "原創音樂・音效", "王翊安");   // ★1024 跟主選單名單一致
         Add(L, Kind.Gap, "", 60f);
         AddRole(L, "Shadows and Dust", "Scott Buckley");
-        AddRole(L, "Echoes", "chosic.com");
+        AddRole(L, "Eyes In The Void", "Scott Buckley");   // ★1211 Echoes 沒用到、拿掉；補玻璃館追逐曲
         AddRole(L, "The Last Tears", "Ashot Danielyan");
         AddRole(L, "Introspective Sad Ambient Piano", "Ashot Danielyan");
         Add(L, Kind.Gap, "", 220f);
@@ -787,6 +903,7 @@ public class EndCredits : MonoBehaviour
         AddRole(L, "源泉圓體 GenSenRounded2 TW", "ButTaiwan");
         AddRole(L, "Mamelon", "MJ-WORK");
         AddRole(L, "宇文天穹 UoqMunThenKhung", "Moonlit Owen");
+        AddRole(L, "霞鶩文楷 LXGW WenKai TC", "LXGW");
         Add(L, Kind.Gap, "", 220f);
 
         Add(L, Kind.Section, "使用素材");
@@ -800,12 +917,14 @@ public class EndCredits : MonoBehaviour
         Add(L, Kind.Name, "Stylized Environment VFX");
         Add(L, Kind.Name, "living birds");
         Add(L, Kind.Name, "EzTornado");
+        Add(L, Kind.Name, "Book Head Monster");
         Add(L, Kind.Gap, "", 220f);
 
         Add(L, Kind.Section, "開發工具");
         Add(L, Kind.Name, "Unity 6");
         Add(L, Kind.Name, "TextMesh Pro　Cinemachine");
         Add(L, Kind.Name, "DOTween　Demigiant");
+        Add(L, Kind.Name, "Hyper3D Rodin");
         Add(L, Kind.Gap, "", 300f);
 
         // ★這一段是規格明訂不可刪的，見《文字施工單_給美術與程式》
@@ -837,5 +956,61 @@ public class EndCredits : MonoBehaviour
         Entry e = new Entry();
         e.kind = Kind.Role; e.left = role; e.right = who; e.gap = 0f;
         L.Add(e);
+    }
+}
+
+/// <summary>
+/// ★1211 片尾 → 主選單的轉場：換場景前蓋一層全黑（跨場景保留），主選單載入好之後慢慢淡開，然後刪掉自己。
+/// 不擋點擊（raycastTarget 關掉），萬一卡住也不會讓主選單按不動；15 秒內沒換到場景也會自己淡開收掉。
+/// </summary>
+public class EndCreditsMenuFade : MonoBehaviour
+{
+    private Image _img;
+    private Color _color;
+    private float _fadeIn;
+    private bool _sceneChanged;
+
+    public static void Begin(Color color, float fadeIn)
+    {
+        GameObject go = new GameObject("★1211_EndCreditsMenuFade");
+        DontDestroyOnLoad(go);
+        Canvas c = go.AddComponent<Canvas>();
+        c.renderMode = RenderMode.ScreenSpaceOverlay;
+        c.sortingOrder = 32000;   // 蓋過名單（10000）和主選單所有 UI
+
+        GameObject imgGo = new GameObject("Black");
+        imgGo.transform.SetParent(go.transform, false);
+        Image img = imgGo.AddComponent<Image>();
+        img.raycastTarget = false;
+        img.color = new Color(color.r, color.g, color.b, 1f);
+        RectTransform r = img.rectTransform;
+        r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
+        r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero;
+
+        EndCreditsMenuFade f = go.AddComponent<EndCreditsMenuFade>();
+        f._img = img; f._color = color; f._fadeIn = fadeIn;
+    }
+
+    private void OnEnable() { SceneManager.activeSceneChanged += OnSceneChanged; }
+    private void OnDisable() { SceneManager.activeSceneChanged -= OnSceneChanged; }
+    private void OnSceneChanged(Scene from, Scene to) { _sceneChanged = true; }
+
+    private IEnumerator Start()
+    {
+        float waited = 0f;
+        while (!_sceneChanged && waited < 15f) { waited += Time.unscaledDeltaTime; yield return null; }
+        // 等主選單自己的 Start 跑完、第一幀畫出來再淡開
+        yield return null;
+        yield return null;
+
+        float t = 0f;
+        while (t < _fadeIn)
+        {
+            t += Time.unscaledDeltaTime;
+            float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / _fadeIn));
+            if (_img != null) _img.color = new Color(_color.r, _color.g, _color.b, a);
+            yield return null;
+        }
+        Destroy(gameObject);
     }
 }

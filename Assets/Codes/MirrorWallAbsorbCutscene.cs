@@ -160,6 +160,55 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
     [Tooltip("預告黑影要等最後那道大白光退到這個亮度以下才開始（不然會被白光蓋住看不到）")]
     [Range(0f, 1f)] public float foreshadowStartFlashAlpha = 0.35f;
 
+    // ══════════════════════════════════════════
+    // ★1211 光球都進了鏡子：她慢慢走到鏡子前 → 鏡中浮出她的倒影 → 對鏡子揮手（倒影跟著揮）→ 揮完才碎
+    // ══════════════════════════════════════════
+    [Header("★1211 走到鏡前揮手，揮完才碎")]
+    [Tooltip("打勾＝光球都進鏡子後，她自己走到鏡子前揮手，鏡中出現倒影，揮完才碎；不打勾＝跟以前一樣直接碎")]
+    public bool walkToMirrorAndWave = true;
+    [Tooltip("走路速度（跟按方向鍵一樣的比例，1＝全速，越小越慢）")]
+    [Range(0.15f, 1f)] public float mirrorWalkInput = 0.38f;
+    [Tooltip("走路時動作放慢到幾倍，腳步才對得上慢慢走的速度")]
+    [Range(0.3f, 1f)] public float mirrorWalkAnimSpeed = 0.7f;
+    [Tooltip("停在鏡面邊緣外幾公尺")]
+    public float mirrorStopGap = 0.55f;
+    [Tooltip("PlayerAnimator 裡揮手的狀態名（用 Tools/★1211 設定鏡前揮手動作 加進去的）")]
+    public string waveStateName = "MirrorWave";
+    [Tooltip("停下來之後，站著喘口氣多久才開始揮手")]
+    public float pauseBeforeWave = 0.45f;
+    [Tooltip("站姿 → 揮手 的淡入秒數")]
+    public float waveBlendIn = 0.35f;
+    [Tooltip("觸發點往前（往她走來的方向，左邊）挪幾公尺：在離鏡子遠一點的地方就開始演出，她再自己走到鏡子前")]
+    public float triggerEarlierMeters = 3.5f;
+    [Tooltip("打勾＝她撫摸鏡面摸到一半，鏡子就突然碎掉（沒有預告）；不打勾＝摸完、放下手、黑影預告之後才碎")]
+    public bool shatterMidStroke = true;
+    [Tooltip("摸到動作的哪裡碎（0~1）。動作裡手大約在 0.13 貼上、0.79 放下，0.46 ≈ 摸到一半")]
+    [Range(0.15f, 0.75f)] public float shatterAtNormalized = 0.46f;
+    [Tooltip("揮手 → 站姿 的淡出秒數（在動作結束前就開始淡，最後一個姿勢不會卡一下）")]
+    public float waveBlendOut = 0.45f;
+    [Tooltip("揮完回到站姿後，多久才開始碎裂前的預告")]
+    public float holdAfterWave = 0.35f;
+    [Tooltip("倒影的顏色（乘在她的材質上，冷一點、暗一點才像在玻璃裡）")]
+    public Color reflectionTint = new Color(0.62f, 0.72f, 0.92f, 1f);
+    [Tooltip("倒影完全浮出來時的不透明度（1＝實心，越小越像隔著玻璃）")]
+    [Range(0f, 1f)] public float reflectionAlpha = 0.72f;
+    [Tooltip("鏡面往畫面裡轉了幾度（繞垂直軸）。圖上鏡面左邊高 1019px、右邊高 1142px、寬 244px，"
+           + "照全身鏡寬高約 1:3.2 去推，約 44°。倒影會照這個角度被壓窄、再照鏡面的透視拉伸。")]
+    [Range(0f, 80f)] public float mirrorTiltDeg = 44f;
+    [Tooltip("鏡面玻璃（不含鏡框）四個角在 mirror wall.png 上的位置（0~1，左上角是 0,0）：左下、右下、右上、左上")]
+    public Vector2 glassBL = new Vector2(0.068f, 0.909f);
+    public Vector2 glassBR = new Vector2(0.821f, 0.962f);
+    public Vector2 glassTR = new Vector2(0.821f, 0.047f);
+    public Vector2 glassTL = new Vector2(0.068f, 0.092f);
+    [Tooltip("揮手動作裡右手舉到鏡子前時，在模型自己座標裡的位置（量動作檔得到的；用來算她要停在哪，伸手剛好碰到鏡面中線）")]
+    public Vector3 touchHandLocal = new Vector3(0.30f, 0.48f, 0.32f);
+    [Tooltip("撫摸鏡面時站的位置再往後退幾公尺：動作原本的手伸到這條線前面就停，IK 只會把手往前拉到鏡面、不會穿過去（越大站得越後面）")]
+    public float touchStandBack = 0.22f;
+    [Tooltip("手腕離鏡面中線多遠（÷ 頭的高度）：手掌的厚度，讓掌心剛好貼在中線上")]
+    public float palmGapRatio = 0.035f;
+    [Tooltip("走近鏡子時把她的模型往鏡頭方向挪多少公尺（正交鏡頭看不出位置變化）：鏡子是 2D 圖片，不挪的話她身體後半會被鏡子的圖蓋住")]
+    public float modelTowardCamera = 1f;
+
     // 全域靜態旗標 (供其他系統即時查詢)
     public static bool IsAnyCutsceneRunning = false;
 
@@ -206,6 +255,14 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
     {
         IsAnyCutsceneRunning = false; // 強制重置全域靜態旗標，防止前次測試殘留
         isCutsceneRunning = false;
+
+        // ★1211 觸發點往前挪：她在離鏡子遠一點的地方就停下、看光球飛進鏡子，再自己慢慢走到鏡子前
+        if (triggerEarlierMeters != 0f)
+        {
+            Vector3 before = transform.position;
+            transform.position = before + Vector3.left * triggerEarlierMeters;   // 她從左邊走過來
+            Debug.Log($"🪞【鏡牆】★1211 觸發點往前挪 {triggerEarlierMeters:F1} 米：X {before.x:F2} → {transform.position.x:F2}");
+        }
 
         // ★ 核心除錯：自動停用場景中殘留的 Timeline PlayableDirector，防止遊戲一開始自動搶播光離開音效
         var directors = Object.FindObjectsByType<UnityEngine.Playables.PlayableDirector>(FindObjectsSortMode.None);
@@ -280,7 +337,7 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
             {
                 cachedPlayer.isCutsceneFrozen = true;
                 Rigidbody prb = cachedPlayer.GetComponent<Rigidbody>();
-                if (prb != null)
+                if (prb != null && !_scriptedWalk)   // ★1211 劇情走向鏡子時不要把她的速度歸零
                 {
                     prb.linearVelocity = new Vector3(0f, prb.linearVelocity.y, 0f);
                 }
@@ -703,8 +760,13 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
             }
         }
 
+        // ★1211 光球都進了鏡子：她慢慢走到鏡子前，鏡中浮出她的倒影，對鏡子揮手，揮完才碎
+        _brokeMidStroke = false;
+        if (walkToMirrorAndWave) yield return WalkToMirrorAndWaveRoutine();
+
         // ★1210g 5.5 碎裂前的預告：鏡中光點變暗、一團黑影閃兩下
-        yield return ForeshadowRoutine();
+        //   ★1211 摸到一半突然碎的版本不要預告（就是要「突然」）
+        if (!_brokeMidStroke) yield return ForeshadowRoutine();
 
         // 6. 全數吸入完成後的結尾碎裂與相機還原
         yield return FinishCutsceneRoutine();
@@ -1059,7 +1121,7 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
 
     private IEnumerator FinishCutsceneRoutine()
     {
-        if (delayBeforeShatter > 0f)
+        if (delayBeforeShatter > 0f && !_brokeMidStroke)   // ★1211 摸到一半就碎：不等，當下碎
         {
             yield return new WaitForSeconds(delayBeforeShatter);
         }
@@ -1068,7 +1130,9 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
         if (triggerShatterAtEnd && mirrorWall != null)
         {
             Debug.Log("💥【鏡牆演出】4 顆光球充能完畢，觸發鏡牆玻璃碎裂特效！");
-            PadRumble.Play(PadRumble.Settings.glassShatter);   // ★1207 手把震動：鏡牆碎裂（結尾只走一次）
+            // ★1211 手把震動：碎的那一瞬間先重重一下（她的手正貼在上面），再接玻璃碎裂的細碎餘震
+            PadRumble.PlayExclusive(PadRumble.Settings.mirrorTouchShatter);
+            PadRumble.Play(PadRumble.Settings.glassShatter);
 
             // 播放鏡牆碎裂音效
             if (mirrorShatterSFX != null)
@@ -1148,6 +1212,7 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
             Debug.Log("📖【鏡牆】過場文字播完，控制權交還玩家，接下來是黑影追逐。");
         }
 
+        ReleaseTouch();   // ★1211 手貼鏡面的 IK、模型位置、鏡牆碰撞還原（鏡牆已經碎了）
         if (cachedPlayer != null)
         {
             cachedPlayer.isCutsceneFrozen = false;
@@ -1197,6 +1262,7 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
             Debug.Log("🔄【鏡牆演出】演出早已完成，重生時保持鏡牆破碎狀態，只收尾殘留狀態。");
 
             StopAllCoroutines();
+            ReleaseScriptedWalk();
             mainCutsceneCoroutine = null;
             flashCoroutine = null;
             isCutsceneRunning = false;
@@ -1235,6 +1301,7 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
 
         // 1. 中止所有演出協程
         StopAllCoroutines();
+        ReleaseScriptedWalk();
         mainCutsceneCoroutine = null;
         flashCoroutine = null;
         isCutsceneRunning = false;
@@ -1743,6 +1810,9 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
         _mirrorSr = null;
         _overlay = null;
         _shadowSr = null;
+        _refl = null;          // ★1211 倒影掛在特效根底下，已經一起刪了
+        _reflSrc = _reflDst = null;
+        ReleaseReflectionCamera();   // ★1211 還原各攝影機的拍攝圖層、倒影攝影機跟著根物件刪了
         _dots.Clear();
         _orbFx.Clear();
         _overlayAlpha = _overlayTarget = 0f;
@@ -2155,6 +2225,619 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
 
     // ───────── 碎裂前的預告：鏡子裡閃過一團黑影 ─────────
 
+    // ══════════════════════════════════════════
+    // ★1211 走到鏡前、鏡中倒影、揮手
+    // ══════════════════════════════════════════
+    private bool _scriptedWalk;            // 劇情走路中：Update 不要把她的速度歸零
+    private Transform _refl;               // 倒影的翻面樞紐（x 縮放 −1），底下是她模型的複製品
+    private Transform _reflModel;
+    private Transform[] _reflSrc, _reflDst; // 她的骨架 → 倒影的骨架（每幀照抄姿勢，動作、淡入淡出完全一樣）
+    private float _reflAlpha;
+    // 倒影的做法：她模型的複製品放在一個只有倒影攝影機看得到的圖層 → 拍成一張貼圖 →
+    //            貼到一片照鏡面透視切好的網格上（四個角對準鏡面玻璃，中間用投影變換算，近大遠小、斜邊都對）。
+    private Camera _reflCam;
+    private RenderTexture _reflRT;
+    private Mesh _reflMesh;
+    private MeshRenderer _reflMr;
+    private Material _reflMat;
+    private Vector3[] _reflVerts;
+    private Color[] _reflCols;
+    private int _reflLayer = -1;
+    private Vector3 _reflStageOffset;      // 複製品擺在哪（有空圖層＝就疊在她身上，光線一樣；沒有＝搬到很遠的地方）
+    private float _reflW, _reflH, _reflFeetRel, _reflBodyRelX;   // 拍攝框（公尺）、腳底和身體中心相對根物件
+    private float _reflZ;
+    private float _hA, _hB, _hC, _hD, _hE, _hF, _hG, _hH;          // 鏡面單位正方形 → 世界座標的投影變換
+    private float _planeW, _planeH;        // 鏡面「攤平」之後的實際寬高（公尺）：寬度已經除掉轉角的壓縮
+    private readonly List<KeyValuePair<Camera, int>> _reflCamMasks = new List<KeyValuePair<Camera, int>>();
+    private const int ReflNX = 10, ReflNY = 24;
+
+    private IEnumerator WalkToMirrorAndWaveRoutine()
+    {
+        if (cachedPlayer == null || _fxRoot == null || _mirrorSr == null) yield break;
+        Transform pt = cachedPlayer.transform;
+        Animator anim = cachedPlayer.animator != null ? cachedPlayer.animator : cachedPlayer.GetComponentInChildren<Animator>();
+
+        // 等最後那道大白光退一些再開始走
+        yield return new WaitForSeconds(flashFadeInDuration + 0.1f);
+        float waited = 0f;
+        while (flashImage != null && flashImage.color.a > 0.45f && waited < whiteFlashDuration) { waited += Time.deltaTime; yield return null; }
+
+        float mirrorX = _mirrorBounds.center.x;
+        float dir = Mathf.Sign(mirrorX - pt.position.x);
+        if (dir == 0f) dir = 1f;
+        _touchDir = dir;
+        BuildReflection();
+        SetReflAlpha(0f);
+
+        // ★1211 她要走到「伸手剛好碰到鏡面中線」的地方：量她頭的高度推算手伸出去多長
+        Transform head = anim != null && anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.Head) : null;
+        Collider pcol = cachedPlayer.GetComponent<Collider>();
+        float feetY = pcol != null ? pcol.bounds.min.y : pt.position.y - 1f;
+        float headH = head != null ? Mathf.Max(0.3f, head.position.y - feetY) : (pcol != null ? pcol.bounds.size.y * 0.9f : 2f);
+        float handY = anim != null ? anim.transform.TransformPoint(touchHandLocal).y : feetY + headH * 0.73f;   // 手舉起來貼著鏡子時的高度
+        float glassX = GlassCenterX(handY);                    // 鏡面正中央（在手的高度）
+        float palm = headH * palmGapRatio;
+        _touchGlassX = glassX;
+
+        // 鏡牆的碰撞先關掉（手要伸到鏡面中間，身體會進到鏡牆的碰撞盒裡），模型往鏡頭挪一點免得被 2D 鏡子蓋住
+        SetMirrorCollisionIgnored(true);
+        if (anim != null) { _touchModel = anim.transform; _touchModelLocal = anim.transform.localPosition; }
+
+        if (anim != null)
+        {
+            _touchIK = anim.GetComponent<MirrorTouchIK>();
+            if (_touchIK == null) _touchIK = anim.gameObject.AddComponent<MirrorTouchIK>();
+            _touchIK.masterWeight = 0f;
+            _touchIK.glassX = glassX - dir * palm;
+            _touchIK.feetY = feetY;
+            _touchIK.headHeight = headH;
+        }
+
+        float startX = pt.position.x;
+        // 停的位置：動作裡手會伸到的地方（照她現在面向換算）停在鏡面中線「前面」touchStandBack 公尺，
+        //   IK 只負責把手往前拉到鏡面上；手淡入淡出、撫摸前後晃的時候都不會越過鏡面（★1211 之前停太前面，手會穿進鏡子）
+        float StopX()
+        {
+            float handOff = anim != null ? anim.transform.TransformPoint(touchHandLocal).x - pt.position.x : dir * headH * 0.5f;
+            return glassX - dir * touchStandBack - handOff;
+        }
+        float total = (StopX() - startX) * dir;   // 要走多遠
+        Debug.Log($"🪞【鏡牆】★1211 鏡面中線 x={glassX:F2}（手高 {handY:F2}），頭高 {headH:F2}，她要停在 x≈{StopX():F2}");
+
+        _camFollowFx = null;
+        if (total > 0.1f)
+        {
+            Debug.Log($"🪞【鏡牆】★1211 她慢慢走向鏡子：{startX:F2} → {StopX():F2}");
+            _scriptedWalk = true;
+            cachedPlayer.scriptedMove = true;
+            float t = 0f, stuck = 0f, lastX = pt.position.x;
+            while (t < 14f)
+            {
+                t += Time.deltaTime;
+                float left = (StopX() - pt.position.x) * dir;
+                if (left <= 0.03f) break;
+
+                // 起步慢慢加速（0.5 秒），最後 1.1 公尺慢慢收步：速度不會一下子有、一下子沒
+                float accel = Mathf.SmoothStep(0.3f, 1f, Mathf.Clamp01(t / 0.5f));
+                float brake = Mathf.Lerp(0.16f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(left / 1.1f)));
+                float input = mirrorWalkInput * accel * brake;
+                cachedPlayer.scriptedMoveInput = dir * Mathf.Max(0.12f, input);   // 0.1 以下會被當成站著，在終點前就切成站姿
+                // 腳步跟著速度放慢：正常走時＝mirrorWalkAnimSpeed，收步時再慢一點（不低於 0.45，不然像慢動作）
+                if (anim != null) anim.speed = Mathf.Max(0.45f, mirrorWalkAnimSpeed * Mathf.Lerp(0.5f, 1f, input) / Mathf.Lerp(0.5f, 1f, mirrorWalkInput));
+
+                float prog = total > 0.01f ? Mathf.Clamp01((pt.position.x - startX) * dir / total) : 1f;
+                _touchZ = -modelTowardCamera * Mathf.SmoothStep(0f, 1f, prog * 2f);
+                SetReflAlpha(reflectionAlpha * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 0.75f, prog)));
+                _camGoal = Vector3.Lerp(pt.position, new Vector3(glassX, _fxCenter.y, _fxCenter.z), 0.5f);
+
+                stuck = Mathf.Abs(pt.position.x - lastX) > 0.004f ? 0f : stuck + Time.deltaTime;
+                lastX = pt.position.x;
+                if (stuck > 0.8f) { Debug.LogWarning($"🪞【鏡牆】★1211 她走到 x={pt.position.x:F2} 就走不動了，在這裡停下"); break; }
+                yield return null;
+            }
+            cachedPlayer.scriptedMoveInput = 0f;
+            _scriptedWalk = false;
+        }
+        _touchZ = -modelTowardCamera;
+        _camGoal = Vector3.Lerp(pt.position, new Vector3(glassX, _fxCenter.y, _fxCenter.z), 0.5f);
+
+        // 停下：動作速度慢慢回到 1，倒影也完全浮出來
+        float s0 = anim != null ? anim.speed : 1f;
+        float g0 = _reflAlpha;
+        for (float t = 0f; t < 0.35f; t += Time.deltaTime)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / 0.35f);
+            if (anim != null) anim.speed = Mathf.Lerp(s0, 1f, k);
+            SetReflAlpha(Mathf.Lerp(g0, reflectionAlpha, k));
+            yield return null;
+        }
+        if (anim != null) anim.speed = 1f;
+        SetReflAlpha(reflectionAlpha);
+        if (pauseBeforeWave > 0.35f) yield return new WaitForSeconds(pauseBeforeWave - 0.35f);
+
+        // 揮手：用 Animator 自己的交叉淡入切進去、結束前就淡回站姿（倒影抄她的骨架，一起揮）
+        if (anim != null && HasState(anim, waveStateName))
+        {
+            int hash = Animator.StringToHash(waveStateName);
+            anim.CrossFadeInFixedTime(waveStateName, waveBlendIn, 0);
+            Debug.Log("🪞【鏡牆】★1211 把手貼到鏡面上");
+            float t = 0f;
+            while (t < 15f)
+            {
+                t += Time.deltaTime;
+                if (_touchIK != null) _touchIK.masterWeight = Mathf.SmoothStep(0f, 1f, t / 0.6f);
+                AnimatorStateInfo cur = anim.GetCurrentAnimatorStateInfo(0);
+                if (cur.shortNameHash == hash && !anim.IsInTransition(0))
+                {
+                    // ★1211 摸到一半：鏡子突然碎掉。手正貼著鏡面，碎的同時手失去支撐、慢慢放回站姿
+                    if (shatterMidStroke && cur.normalizedTime >= shatterAtNormalized)
+                    {
+                        _brokeMidStroke = true;
+                        break;
+                    }
+                    float len = Mathf.Max(0.1f, cur.length);
+                    if (cur.normalizedTime >= 1f - Mathf.Min(0.45f, waveBlendOut / len)) break;
+                }
+                yield return null;
+            }
+            if (_brokeMidStroke)
+            {
+                Debug.Log("🪞【鏡牆】★1211 摸到一半，鏡子突然碎了");
+                StartCoroutine(HandLosesGlassRoutine(anim));
+                cachedPlayer.scriptedMove = false;
+                yield break;   // 直接去碎（不預告、不等）
+            }
+            anim.CrossFadeInFixedTime("Idle", waveBlendOut, 0);   // PlayerMovement 這時記的也是 Idle，不會搶
+            for (float k = 0f; k < waveBlendOut; k += Time.deltaTime)
+            {
+                if (_touchIK != null) _touchIK.masterWeight = 1f - Mathf.SmoothStep(0f, 1f, k / waveBlendOut);
+                yield return null;
+            }
+            if (_touchIK != null) _touchIK.masterWeight = 0f;
+        }
+        else
+        {
+            Debug.LogWarning("🪞【鏡牆】★1211 PlayerAnimator 裡沒有「" + waveStateName + "」狀態，跳過揮手（請在 Unity 執行 Tools/★1211 設定鏡前揮手動作）");
+            yield return new WaitForSeconds(1f);
+        }
+
+        if (holdAfterWave > 0f) yield return new WaitForSeconds(holdAfterWave);
+        cachedPlayer.scriptedMove = false;   // 她仍然被演出凍住，之後照原本流程交還
+    }
+
+    private bool _brokeMidStroke;
+
+    /// <summary>★1211 鏡子在她手底下碎掉：手的 IK 很快放掉（手往前落空一點），身體淡回站姿。</summary>
+    private IEnumerator HandLosesGlassRoutine(Animator anim)
+    {
+        float w0 = _touchIK != null ? _touchIK.masterWeight : 0f;
+        if (anim != null) anim.CrossFadeInFixedTime("Idle", 0.5f, 0);
+        for (float t = 0f; t < 0.18f; t += Time.deltaTime)
+        {
+            if (_touchIK != null) _touchIK.masterWeight = Mathf.Lerp(w0, 0f, t / 0.18f);
+            yield return null;
+        }
+        if (_touchIK != null) _touchIK.masterWeight = 0f;
+    }
+
+    private static bool HasState(Animator a, string state)
+    {
+        if (a == null || a.runtimeAnimatorController == null || string.IsNullOrEmpty(state)) return false;
+        return a.HasState(0, Animator.StringToHash(state))
+            || a.HasState(0, Animator.StringToHash(a.GetLayerName(0) + "." + state));
+    }
+
+    /// <summary>重生或演出被中止時：劇情走路、動作速度全部還原。</summary>
+    private void ReleaseScriptedWalk()
+    {
+        _scriptedWalk = false;
+        if (cachedPlayer == null) return;
+        cachedPlayer.scriptedMove = false;
+        cachedPlayer.scriptedMoveInput = 0f;
+        Animator anim = cachedPlayer.animator != null ? cachedPlayer.animator : cachedPlayer.GetComponentInChildren<Animator>();
+        if (anim != null) anim.speed = 1f;
+        ReleaseTouch();
+    }
+
+    // ★1211 手貼鏡面
+    private MirrorTouchIK _touchIK;
+    private Transform _touchModel;
+    private Vector3 _touchModelLocal;
+    private float _touchZ;                 // 模型往鏡頭挪多少（負＝往鏡頭）
+    private float _touchGlassX = float.NaN;
+    private float _touchDir = 1f;
+    private readonly List<KeyValuePair<Collider, Collider>> _ignoredPairs = new List<KeyValuePair<Collider, Collider>>();
+
+    /// <summary>鏡面玻璃正中央（u＝0.5 那條線）在高度 y 的世界 x。</summary>
+    private float GlassCenterX(float y)
+    {
+        if (_planeH <= 0f) return _mirrorBounds.center.x;
+        Vector2 b = MirrorUV(0.5f, 0f), t = MirrorUV(0.5f, 1f);
+        float k = Mathf.Abs(t.y - b.y) > 1e-4f ? (y - b.y) / (t.y - b.y) : 0.5f;
+        return Mathf.LerpUnclamped(b.x, t.x, k);
+    }
+
+    private void SetMirrorCollisionIgnored(bool ignore)
+    {
+        if (!ignore)
+        {
+            foreach (KeyValuePair<Collider, Collider> kv in _ignoredPairs)
+                if (kv.Key != null && kv.Value != null) Physics.IgnoreCollision(kv.Key, kv.Value, false);
+            _ignoredPairs.Clear();
+            if (cachedPlayer != null) cachedPlayer.scriptedPassThrough.Clear();
+            return;
+        }
+        if (cachedPlayer == null || mirrorWall == null) return;
+        foreach (Collider pc in cachedPlayer.GetComponentsInChildren<Collider>())
+        {
+            if (pc == null || pc.isTrigger) continue;
+            foreach (Collider mc in mirrorWall.GetComponentsInChildren<Collider>(true))
+            {
+                if (mc == null || mc.isTrigger) continue;
+                Physics.IgnoreCollision(pc, mc, true);
+                cachedPlayer.scriptedPassThrough.Add(mc);   // 她自己的前方障礙偵測（射線）也不要把鏡牆當牆
+                _ignoredPairs.Add(new KeyValuePair<Collider, Collider>(pc, mc));
+            }
+        }
+    }
+
+    /// <summary>手貼鏡面相關的狀態全部還原（IK、模型位置、和鏡牆的碰撞）。</summary>
+    private void ReleaseTouch()
+    {
+        if (_touchIK != null) { _touchIK.masterWeight = 0f; Destroy(_touchIK); }
+        _touchIK = null;
+        if (_touchModel != null) _touchModel.localPosition = _touchModelLocal;
+        _touchModel = null;
+        _touchZ = 0f;
+        _touchGlassX = float.NaN;
+        SetMirrorCollisionIgnored(false);
+    }
+
+    /// <summary>
+    /// 鏡中倒影：複製她的模型（拿掉腳本、碰撞、Animator，姿勢每幀從她身上照抄），x 翻面、染冷色，
+    /// 用一台只拍它的攝影機拍成貼圖，再貼到照鏡面透視切好的網格上。
+    /// 鏡面在圖上是斜的（往畫面裡轉了 mirrorTiltDeg 度），倒影跟著被壓窄、近的一邊高、遠的一邊矮。
+    /// </summary>
+    private void BuildReflection()
+    {
+        Animator src = cachedPlayer.animator != null ? cachedPlayer.animator : cachedPlayer.GetComponentInChildren<Animator>();
+        if (src == null || _fxRoot == null || _mirrorSr == null || _mirrorSr.sprite == null) return;
+        if (!BuildMirrorHomography()) return;
+
+        Transform root = cachedPlayer.transform;
+        Collider col = cachedPlayer.GetComponent<Collider>();
+        Bounds bb = col != null ? col.bounds : new Bounds(root.position, new Vector3(1f, 2f, 1f));
+        _reflFeetRel = bb.min.y - root.position.y;
+        _reflBodyRelX = bb.center.x - root.position.x;
+        _reflH = bb.size.y * 1.22f;           // 頭上留空間給舉起來的手
+        _reflW = bb.size.y * 1.4f;            // 左右留空間：手往前伸到鏡面時不會被拍攝框切掉
+
+        // 找一個沒人用的圖層給複製品；找不到就把複製品搬到很遠的地方
+        _reflLayer = -1;
+        for (int l = 31; l >= 8; l--) if (string.IsNullOrEmpty(LayerMask.LayerToName(l))) { _reflLayer = l; break; }
+        _reflStageOffset = _reflLayer >= 0 ? Vector3.zero : new Vector3(0f, -400f, 0f);
+        int layer = _reflLayer >= 0 ? _reflLayer : 31;
+
+        GameObject pivot = new GameObject("★1211_鏡中倒影_模型");
+        pivot.SetActive(false);   // 先關著：複製出來的東西不會 Awake，拿掉多餘元件之後才打開
+        pivot.transform.SetParent(_fxRoot.transform, false);
+        pivot.transform.localScale = Vector3.one;
+
+        GameObject clone = Instantiate(src.gameObject, pivot.transform, false);
+        clone.name = "倒影模型";
+        foreach (MonoBehaviour mb in clone.GetComponentsInChildren<MonoBehaviour>(true)) DestroyImmediate(mb);
+        foreach (Animator a in clone.GetComponentsInChildren<Animator>(true)) DestroyImmediate(a);
+        foreach (Collider c in clone.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+        foreach (Rigidbody r in clone.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(r);
+        foreach (AudioSource s in clone.GetComponentsInChildren<AudioSource>(true)) DestroyImmediate(s);
+        foreach (Light l in clone.GetComponentsInChildren<Light>(true)) DestroyImmediate(l);
+        foreach (ParticleSystem p in clone.GetComponentsInChildren<ParticleSystem>(true)) DestroyImmediate(p.gameObject);
+
+        foreach (Renderer r in clone.GetComponentsInChildren<Renderer>(true))
+        {
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
+            Material[] mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null) continue;
+                Material m = new Material(mats[i]);
+                m.name = mats[i].name + "_倒影";
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.GetColor("_BaseColor") * reflectionTint);
+                if (m.HasProperty("_Color")) m.SetColor("_Color", m.GetColor("_Color") * reflectionTint);
+                _fxObjects.Add(m);
+                mats[i] = m;
+            }
+            r.sharedMaterials = mats;
+        }
+        foreach (Transform t in pivot.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+
+        _reflSrc = src.GetComponentsInChildren<Transform>(true);
+        _reflDst = clone.GetComponentsInChildren<Transform>(true);
+        if (_reflSrc.Length != _reflDst.Length)
+        {
+            Debug.LogWarning("🪞【鏡牆】★1211 倒影骨架對不上（" + _reflSrc.Length + " / " + _reflDst.Length + "），不顯示倒影");
+            Destroy(pivot);
+            _reflSrc = _reflDst = null;
+            return;
+        }
+        _refl = pivot.transform;
+        _reflModel = clone.transform;
+        _reflZ = root.position.z;
+
+        // 拍倒影的攝影機：正交、只拍那個圖層、背景全透明
+        int rtH = 512;
+        int rtW = Mathf.Clamp(Mathf.RoundToInt(rtH * _reflW / _reflH), 64, 512);
+        _reflRT = new RenderTexture(rtW, rtH, 16, RenderTextureFormat.ARGB32) { name = "★1211_倒影", antiAliasing = 2 };
+        _fxObjects.Add(_reflRT);
+
+        GameObject camGo = new GameObject("★1211_倒影攝影機");
+        camGo.transform.SetParent(_fxRoot.transform, false);
+        _reflCam = camGo.AddComponent<Camera>();
+        _reflCam.orthographic = true;
+        _reflCam.orthographicSize = _reflH * 0.5f;
+        _reflCam.aspect = _reflW / _reflH;
+        _reflCam.nearClipPlane = 0.05f;
+        _reflCam.farClipPlane = 40f;
+        _reflCam.clearFlags = CameraClearFlags.SolidColor;
+        _reflCam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+        _reflCam.cullingMask = 1 << layer;
+        _reflCam.targetTexture = _reflRT;
+        _reflCam.allowHDR = false;
+        _reflCam.depth = -100f;                // 比主攝影機先拍，主畫面用到的就是這一幀的倒影
+
+        // 其他攝影機都不要拍到複製品
+        _reflCamMasks.Clear();
+        foreach (Camera c in Camera.allCameras)
+        {
+            if (c == null || c == _reflCam) continue;
+            if ((c.cullingMask & (1 << layer)) == 0) continue;
+            _reflCamMasks.Add(new KeyValuePair<Camera, int>(c, c.cullingMask));
+            c.cullingMask &= ~(1 << layer);
+        }
+
+        // 貼在鏡面上的網格
+        GameObject meshGo = new GameObject("★1211_鏡中倒影");
+        meshGo.transform.SetParent(_fxRoot.transform, false);
+        meshGo.transform.position = Vector3.zero;
+        meshGo.transform.rotation = Quaternion.identity;
+        meshGo.transform.localScale = Vector3.one;
+        _reflMesh = new Mesh { name = "★1211_倒影網格" };
+        _reflMesh.MarkDynamic();
+        _fxObjects.Add(_reflMesh);
+        int vc = (ReflNX + 1) * (ReflNY + 1);
+        _reflVerts = new Vector3[vc];
+        _reflCols = new Color[vc];
+        Vector2[] uv = new Vector2[vc];
+        int[] tri = new int[ReflNX * ReflNY * 6];
+        for (int j = 0, k = 0; j <= ReflNY; j++)
+            for (int i = 0; i <= ReflNX; i++, k++) uv[k] = new Vector2(i / (float)ReflNX, j / (float)ReflNY);
+        for (int j = 0, k = 0; j < ReflNY; j++)
+            for (int i = 0; i < ReflNX; i++)
+            {
+                int v0 = j * (ReflNX + 1) + i, v1 = v0 + 1, v2 = v0 + ReflNX + 1, v3 = v2 + 1;
+                tri[k++] = v0; tri[k++] = v2; tri[k++] = v1;
+                tri[k++] = v1; tri[k++] = v2; tri[k++] = v3;
+            }
+        _reflMesh.vertices = _reflVerts;
+        _reflMesh.uv = uv;
+        _reflMesh.colors = _reflCols;
+        _reflMesh.triangles = tri;
+        meshGo.AddComponent<MeshFilter>().sharedMesh = _reflMesh;
+        _reflMr = meshGo.AddComponent<MeshRenderer>();
+        _reflMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        _reflMr.receiveShadows = false;
+        Material baseMat = GetFxMat();
+        _reflMat = baseMat != null ? new Material(baseMat) : null;
+        if (_reflMat != null)
+        {
+            _reflMat.name = "★1211_倒影";
+            _reflMat.mainTexture = _reflRT;
+            _fxObjects.Add(_reflMat);
+            _reflMr.sharedMaterial = _reflMat;
+        }
+        // Sprites/Default 用在非精靈的 Renderer 上：把精靈才有的顏色、翻面參數補成預設值
+        MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+        mpb.SetColor("_RendererColor", Color.white);
+        mpb.SetVector("_Flip", Vector4.one);
+        _reflMr.SetPropertyBlock(mpb);
+        _reflMr.sortingLayerID = _fxLayerId;
+        _reflMr.sortingOrder = OrderReflection;
+
+        Debug.Log($"🪞【鏡牆】★1211 鏡中倒影：鏡面轉角 {mirrorTiltDeg:F0}°，鏡面攤平後 {_planeW:F2}×{_planeH:F2}m，拍攝框 {_reflW:F2}×{_reflH:F2}m，圖層 {layer}");
+
+        pivot.SetActive(true);
+        SyncReflection();
+    }
+
+    /// <summary>從鏡面圖上的四個玻璃角算出「鏡面單位正方形 → 世界座標」的投影變換，以及鏡面攤平後的寬高。</summary>
+    private bool BuildMirrorHomography()
+    {
+        Vector3 p0 = GlassCornerWorld(glassBL), p1 = GlassCornerWorld(glassBR), p2 = GlassCornerWorld(glassTR), p3 = GlassCornerWorld(glassTL);
+        float dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
+        float dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
+        float den = dx1 * dy2 - dy1 * dx2;
+        if (Mathf.Abs(den) < 1e-6f) { Debug.LogWarning("🪞【鏡牆】★1211 鏡面四個角算不出透視，不顯示倒影"); return false; }
+        _hG = (dx3 * dy2 - dy3 * dx2) / den;
+        _hH = (dx1 * dy3 - dy1 * dx3) / den;
+        _hA = p1.x - p0.x + _hG * p1.x; _hB = p3.x - p0.x + _hH * p3.x; _hC = p0.x;
+        _hD = p1.y - p0.y + _hG * p1.y; _hE = p3.y - p0.y + _hH * p3.y; _hF = p0.y;
+        _planeH = Vector2.Distance(MirrorUV(0.5f, 1f), MirrorUV(0.5f, 0f));
+        // 畫面上看到的寬度＝實際寬度 × cos(轉角)，攤平回去
+        _planeW = Vector2.Distance(MirrorUV(1f, 0.5f), MirrorUV(0f, 0.5f)) / Mathf.Max(0.15f, Mathf.Cos(mirrorTiltDeg * Mathf.Deg2Rad));
+        return _planeH > 0.01f && _planeW > 0.01f;
+    }
+
+    private Vector3 GlassCornerWorld(Vector2 uvTopLeft)
+    {
+        Sprite sp = _mirrorSr.sprite;
+        Rect r = sp.rect;
+        float px = uvTopLeft.x * r.width, py = (1f - uvTopLeft.y) * r.height;
+        Vector2 local = new Vector2((px - sp.pivot.x) / sp.pixelsPerUnit, (py - sp.pivot.y) / sp.pixelsPerUnit);
+        if (_mirrorSr.flipX) local.x = -local.x;
+        if (_mirrorSr.flipY) local.y = -local.y;
+        return _mirrorSr.transform.TransformPoint(local);
+    }
+
+    /// <summary>鏡面座標 (u,v)（0~1，左下是 0,0）→ 世界座標 xy。</summary>
+    private Vector2 MirrorUV(float u, float v)
+    {
+        float w = _hG * u + _hH * v + 1f;
+        if (Mathf.Abs(w) < 1e-5f) w = 1e-5f;
+        return new Vector2((_hA * u + _hB * v + _hC) / w, (_hD * u + _hE * v + _hF) / w);
+    }
+
+    private void SetReflAlpha(float a)
+    {
+        _reflAlpha = a;
+        if (_reflMat != null) _reflMat.color = new Color(1f, 1f, 1f, a);
+    }
+
+    private void ReleaseReflectionCamera()
+    {
+        foreach (KeyValuePair<Camera, int> kv in _reflCamMasks)
+            if (kv.Key != null) kv.Key.cullingMask = kv.Value;
+        _reflCamMasks.Clear();
+        if (_reflCam != null) { _reflCam.targetTexture = null; Destroy(_reflCam.gameObject); }
+        _reflCam = null;
+        _reflRT = null;      // 在 _fxObjects 裡，跟著一起刪
+        _reflMesh = null;
+        _reflMr = null;
+        _reflMat = null;
+        _reflModel = null;
+    }
+
+    private void LateUpdate()
+    {
+        // ★1211 模型往鏡頭挪（世界 z），她轉身時也一樣
+        if (_touchModel != null && cachedPlayer != null)
+        {
+            Vector3 w = cachedPlayer.transform.TransformPoint(_touchModelLocal);
+            w.z += _touchZ;
+            _touchModel.position = w;
+        }
+        if (_refl != null) SyncReflection();
+    }
+
+    /// <summary>每幀：複製品照抄她這一幀的姿勢，攝影機對準它；鏡面上的網格照她在鏡面的位置重新投影。</summary>
+    private void SyncReflection()
+    {
+        if (_refl == null || _reflModel == null || cachedPlayer == null || _reflSrc == null || _reflSrc[0] == null) return;
+        Transform root = cachedPlayer.transform;
+        Vector3 stage = root.position + _reflStageOffset;
+        _refl.position = new Vector3(stage.x, stage.y, root.position.z);
+
+        // ★1211 倒影轉身面對她：她背對鏡頭走向鏡子，倒影就正面朝鏡頭、朝她走過來，伸出的手指向她。
+        //   （實測過：鏡子是 2D 畫的，照物理對 44° 的鏡面鏡射，倒影的手會指向鏡頭、身體剛好被她自己擋住，看起來像沒有倒影；
+        //    單純左右翻則是兩個背影。所以用「繞垂直軸轉半圈」：正面朝外、手伸向她，兩隻手在鏡面中線碰在一起。）
+        Quaternion q = Quaternion.Euler(0f, 180f, 0f);
+        _refl.rotation = Quaternion.identity;
+        Transform model = _reflSrc[0];
+        _reflModel.localPosition = q * (model.position - root.position);
+        _reflModel.localRotation = q * model.rotation;
+        _reflModel.localScale = model.lossyScale;
+
+        for (int i = 1; i < _reflSrc.Length; i++)
+        {
+            Transform s = _reflSrc[i], d = _reflDst[i];
+            if (s == null || d == null) continue;
+            d.localPosition = s.localPosition;
+            d.localRotation = s.localRotation;
+            d.localScale = s.localScale;
+        }
+
+        if (_reflCam == null || _reflMesh == null) return;
+        // 拍攝框：左右以倒影的骨盆為準，下緣在腳底下一點點
+        float margin = _reflH * 0.04f;
+        float feetY = stage.y + _reflFeetRel;
+        Transform cHip = CloneBone(HumanBodyBones.Hips);
+        float camX = cHip != null ? cHip.position.x : stage.x - _reflBodyRelX;
+        _reflCam.transform.position = new Vector3(camX, feetY - margin + _reflH * 0.5f, root.position.z - 15f);
+        _reflCam.transform.rotation = Quaternion.identity;
+
+        // ★1211 倒影的位置：跟她對稱於鏡面中線（她往鏡子走，倒影也往中線走過來）。
+        //   錨點平常用骨盆（走路時手會擺，用手當錨點倒影會跟著晃），手貼上鏡子時換成右手：兩隻手剛好在鏡面中線碰在一起。
+        float realFeetY = root.position.y + _reflFeetRel;
+        float u0, footV;
+        AnchorFor(HumanBodyBones.Hips, camX, feetY, realFeetY, out float uHip, out float vHip);
+        float wHand = _touchIK != null ? _touchIK.AppliedWeight : 0f;
+        if (wHand > 0.001f && AnchorFor(HumanBodyBones.RightHand, camX, feetY, realFeetY, out float uHand, out float vHand))
+        {
+            u0 = Mathf.Lerp(uHip, uHand, wHand);
+            footV = Mathf.Lerp(vHip, vHand, wHand);
+        }
+        else { u0 = uHip; footV = vHip; }
+        float z = _mirrorSr.transform.position.z - 0.03f;
+
+        for (int j = 0, k = 0; j <= ReflNY; j++)
+        {
+            float t = j / (float)ReflNY;
+            float v = footV + (t * _reflH - margin) / _planeH;
+            for (int i = 0; i <= ReflNX; i++, k++)
+            {
+                float sx = i / (float)ReflNX;
+                float u = u0 + (sx - 0.5f) * _reflW / _planeW;
+                Vector2 p = MirrorUV(u, v);
+                _reflVerts[k] = new Vector3(p.x, p.y, z);
+                // 碰到鏡框就淡掉（不會畫到框外），越往上越淡一點點，像玻璃深處
+                float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.07f, u))
+                           * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 0.93f, u))
+                           * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 0.95f, v))
+                           * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.025f, v));
+                _reflCols[k] = new Color(1f, 1f, 1f, edge * Mathf.Lerp(1f, 0.82f, t));
+            }
+        }
+        _reflMesh.vertices = _reflVerts;
+        _reflMesh.colors = _reflCols;
+        _reflMesh.RecalculateBounds();
+    }
+
+    /// <summary>
+    /// 倒影要把她身上的某根骨頭擺在「那根骨頭對鏡面中線的對稱點」上：算出這時倒影的 u0（拍攝框中心的鏡面 u）和腳底的鏡面 v。
+    /// </summary>
+    private bool AnchorFor(HumanBodyBones bone, float camX, float stageFeetY, float realFeetY, out float u0, out float footV)
+    {
+        u0 = 0.5f; footV = 0.02f;
+        Animator a = cachedPlayer.animator != null ? cachedPlayer.animator : cachedPlayer.GetComponentInChildren<Animator>();
+        Transform bt = a != null && a.isHuman ? a.GetBoneTransform(bone) : null;
+        Transform ct = CloneBone(bone);
+        if (bt == null || ct == null) return false;
+        Vector3 P = bt.position;
+        float cx = GlassCenterX(P.y);
+        Vector2 target = new Vector2(2f * cx - P.x, P.y);        // 對稱點
+        if (!InverseMirrorUV(target, out float uT, out float vT)) return false;
+        // 倒影上同一根骨頭在拍攝框裡的位置
+        float xr = ct.position.x - camX;
+        float yf = ct.position.y - stageFeetY;
+        u0 = uT - xr / _planeW;
+        footV = vT - yf / _planeH;
+        return true;
+    }
+
+    /// <summary>倒影複製品上對應的骨頭。</summary>
+    private Transform CloneBone(HumanBodyBones bone)
+    {
+        if (_reflSrc == null || _reflDst == null || cachedPlayer == null) return null;
+        Animator a = cachedPlayer.animator != null ? cachedPlayer.animator : cachedPlayer.GetComponentInChildren<Animator>();
+        Transform bt = a != null && a.isHuman ? a.GetBoneTransform(bone) : null;
+        if (bt == null) return null;
+        int i = System.Array.IndexOf(_reflSrc, bt);
+        return i >= 0 && i < _reflDst.Length ? _reflDst[i] : null;
+    }
+
+    /// <summary>世界座標 xy → 鏡面座標 (u,v)（投影變換反過來解）。</summary>
+    private bool InverseMirrorUV(Vector2 p, out float u, out float v)
+    {
+        float a11 = _hA - _hG * p.x, a12 = _hB - _hH * p.x, b1 = p.x - _hC;
+        float a21 = _hD - _hG * p.y, a22 = _hE - _hH * p.y, b2 = p.y - _hF;
+        float det = a11 * a22 - a12 * a21;
+        if (Mathf.Abs(det) < 1e-7f) { u = v = 0f; return false; }
+        u = (b1 * a22 - a12 * b2) / det;
+        v = (a11 * b2 - b1 * a21) / det;
+        return true;
+    }
+
     private IEnumerator ForeshadowRoutine()
     {
         if (!foreshadowShadow || _fxRoot == null || _mirrorMask == null || _spSmoke == null) yield break;
@@ -2174,7 +2857,8 @@ public class MirrorWallAbsorbCutscene : MonoBehaviour, IResettable
 
         // 黑影：約鏡面寬 70% × 高 55%，稍微偏上
         _shadowBaseScale = new Vector3(_mirrorBounds.size.x * 0.7f, _mirrorBounds.size.y * 0.55f, 1f);
-        _shadowBasePos = new Vector3(_mirrorBounds.center.x, _mirrorBounds.center.y + _mirrorBounds.size.y * 0.08f, _fxCenter.z);
+        // ★1211 黑影擺在倒影前面（離鏡頭近一點）：黑影掠過的是鏡中的她
+        _shadowBasePos = new Vector3(_mirrorBounds.center.x, _mirrorBounds.center.y + _mirrorBounds.size.y * 0.08f, _fxCenter.z - 1.2f);
         _shadowSr = MakeFxSprite("預告黑影", _spSmoke, OrderShadow, true, new Color(0.03f, 0.02f, 0.05f, 0f), _shadowBasePos, _shadowBaseScale);
 
         yield return ShadowFlickerRoutine(0.75f, 0.06f, 0.12f, 0.10f);

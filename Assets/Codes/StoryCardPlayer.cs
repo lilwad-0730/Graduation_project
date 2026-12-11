@@ -1346,8 +1346,8 @@ public class StoryCardPlayer : MonoBehaviour
         Card ending = NewCard("E1", RevealNameAfterTitle
             ? new string[] {
                 "育　言",
-                "育，是她\n言，是陪在她身邊的人",
-                "一路帶她走的那道光\n就是他"
+                "育，是產後憂鬱媽媽\n言，是陪在她身邊的人",   // ★1211 「她」改成「產後憂鬱媽媽」
+                "而一路帶她走的那道光，\n就是伴侶。"   // ★1211 原本「一路帶她走的那道光\n就是他」
             }
             : new string[] {
                 "育　言"

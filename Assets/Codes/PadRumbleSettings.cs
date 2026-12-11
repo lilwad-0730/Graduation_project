@@ -186,6 +186,8 @@ public class PadRumbleSettings : ScriptableObject
     public RumblePreset candleLit = new RumblePreset(0.15f, 0.05f, 0.50f, true);
     [Tooltip("抓住鏡子箱")]
     public RumblePreset mirrorCrateGrab = new RumblePreset(0.10f, 0.15f, 0.08f, true);
+    [Tooltip("★1211 鏡牆在她手底下碎掉的那一瞬間：重重一下（之後接 glassShatter 的餘震）")]
+    public RumblePreset mirrorTouchShatter = new RumblePreset(1.00f, 1.00f, 0.18f, true);
     [Tooltip("鏡牆吸收演出")]
     public RumblePreset mirrorAbsorb = new RumblePreset(0.22f, 0.15f, 0.25f, true);   // ★1210 降低並縮短（原 0.40, 0.30, 0.50）
     [Tooltip("影子怪物撞碎玻璃")]
