@@ -3094,31 +3094,37 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
     [Tooltip("玻璃碎裂、她掉下去、怪物吼叫再轉場重生（GlassHallDeathCinematic）。取消打勾＝原本的原地漸黑")]
     public bool deathCinematic = true;
 
-    /// <summary>★1211 死亡演出：開始吼叫動作，回傳幾秒後該出聲。</summary>
-    public float BeginDeathRoarAnim()
+    /// <summary>★1211 死亡演出：收爪站定（登場也是從待機接吼叫，直接從揮爪硬接看起來不像在吼）。</summary>
+    public void BeginDeathIdle()
     {
-        if (!IntroRoarUsable()) return 0.3f;
-        PlayAnimationByName(roarAnimationName, true, Mathf.Max(0f, introRoarFadeIn));
-        return Mathf.Max(0f, introRoarSfxDelay);
+        if (IntroRoarUsable()) PlayAnimationByName(idleAnimationName, false, 0.45f);
     }
 
-    /// <summary>★1211 死亡演出：跟登場同一聲吼、同一種手把震動（鏡頭震動由演出自己做，鏡頭那時是固定的）。</summary>
-    public void PlayDeathRoarSound()
+    /// <summary>★1211 死亡演出：開始吼叫動作（跟登場同一個）。</summary>
+    public void BeginDeathRoarAnim()
     {
-        AudioClip clip = introRoarSFX;
-        if (clip == null)
-        {
-            if (_introRoarClip == null) _introRoarClip = Resources.Load<AudioClip>("Sfx/Glass_MonsterRoar_Intro");
-            if (_introRoarClip == null && _roarClip == null) _roarClip = Resources.Load<AudioClip>("Sfx/Glass_MonsterRoar");
-            clip = _introRoarClip != null ? _introRoarClip : _roarClip;
-        }
-        if (clip != null)
-        {
-            if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(clip, introRoarVolume);
-            else AudioSource.PlayClipAtPoint(clip, Camera.main != null ? Camera.main.transform.position : transform.position, AudioManager.ScaleSfx(introRoarVolume));
-        }
-        PadRumble.PlayExclusive(PadRumble.Settings.monsterIntroRoar);
+        if (!IntroRoarUsable()) return;
+        _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        PlayAnimationByName(roarAnimationName, true, Mathf.Max(0f, introRoarFadeIn));
     }
+
+    /// <summary>★1211 吼叫動作走到張嘴那一刻了沒（跟登場一樣看動作自己的進度，不是數秒）。since＝動作開始幾秒了。</summary>
+    public bool DeathRoarReady(float since)
+    {
+        if (!IntroRoarUsable()) return since >= 0.3f;
+        bool inTr = _animator.IsInTransition(0);
+        AnimatorStateInfo si = inTr ? _animator.GetNextAnimatorStateInfo(0) : _animator.GetCurrentAnimatorStateInfo(0);
+        if (si.shortNameHash == Animator.StringToHash(roarAnimationName))
+        {
+            AnimatorClipInfo[] ci = inTr ? _animator.GetNextAnimatorClipInfo(0) : _animator.GetCurrentAnimatorClipInfo(0);
+            float clipLen = ci.Length > 0 && ci[0].clip != null ? ci[0].clip.length : si.length;
+            if (si.normalizedTime * clipLen >= Mathf.Max(0f, introRoarSfxDelay)) return true;
+        }
+        return since >= 2.5f;   // 保險：Animator 沒切過去也不能卡住
+    }
+
+    /// <summary>★1211 死亡演出的爆點：跟登場完全同一套（吼聲、畫面震動、手把震動）。</summary>
+    public void PlayDeathRoarFx() { PlayIntroRoarFx(); }
 
     /// <summary> 真實巨爪揮擊判定演出：抬手前搖 ➔ 巨爪揮下碰撞檢測 ➔ 命中定身與震動 ➔ 轉場重生 </summary>
     private IEnumerator ClawAttackSequence()

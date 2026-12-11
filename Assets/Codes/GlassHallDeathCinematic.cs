@@ -5,8 +5,8 @@ using Unity.Cinemachine;
 
 /// <summary>
 /// ★1211 玻璃館被書頭怪抓死的演出：
-///   爪子打中 → 畫面裡的玻璃從她腳下往外一片片碎掉 → 她、燭台、箱子照重力掉下去（怪物與鏡頭不動）
-///   → 畫面安靜一下 → 怪物吼叫、鏡頭跟著震 → 四周壓暗到全黑 → 照原本的流程重生。
+///   爪子打中、頓一下 → 她被打退一小段、身體往後仰 → 落地那下把玻璃砸裂、撐一下 → 整片垮掉，裂痕往外擴散 → 她、燭台、箱子跟碎片一起掉下去
+///   → 怪物收爪站定 → 用登場那套吼叫（動作、吼聲、震動）→ 四周壓暗到全黑 → 照原本的流程重生。
 ///
 /// 不改任何機關的狀態：碎玻璃與掉下去的東西都是「替身」，原本的圖只是暫時不畫，
 /// 全黑之後打開、刪掉替身，才呼叫重生，所以存檔點前後哪些東西要保留的規則完全照舊。
@@ -16,17 +16,24 @@ using Unity.Cinemachine;
 public class GlassHallDeathCinematic : MonoBehaviour
 {
     // ── 時間軸（秒，從爪子打中那一刻起算）──
-    const float BreakAt = 0.45f;       // 玻璃開始碎
-    const float WaveSpeed = 28f;       // 碎裂往外擴散的速度（公尺／秒）
-    const float CrackShake = 0.12f;    // 每片碎掉前抖多久
-    const float RoarAnimAt = 1.7f;     // 怪物開始做吼叫動作（聲音照動作的時間點出）
-    const float RoarShakeSeconds = 2.2f;
-    const float FadeAfterRoar = 1.55f; // 吼聲出來多久後開始壓暗
-    const float FadeSeconds = 1.15f;
+    const float HitStop = 0.07f;       // 打中的瞬間頓一下，力道才出得來
+    const float KnockTime = 0.6f;      // 被打飛在空中的時間
+    const float KnockDistance = 10f;   // 往後飛多遠（公尺），要飛出怪物面前
+    const float KnockHeight = 3.2f;    // 飛起來多高
+    const float KnockTilt = 82f;       // 落地時往後仰幾度
+    const float CrackAt = HitStop + KnockTime;   // 落地：玻璃裂開
+    const float CrackHold = 0.34f;     // 裂開後撐多久才垮
+    const float WaveSpeed = 34f;       // 裂痕往外擴散的速度（公尺／秒）
+    const float IdleAt = 1.25f;        // 怪物收爪站定
+    const float RoarAnimAt = 1.9f;     // 開始吼叫動作（聲音、震動照動作的時間點出）
+    const float FadeAfterRoar = 2.15f; // 吼聲出來多久後開始壓暗（要讓牠把臉轉正吼完）
+    const float FadeSeconds = 1.05f;
 
-    const float Gravity = 24f;
-    const float HerGravity = 13f;      // 她掉得比碎玻璃慢一點，才看得清楚是她掉下去
-    const float HerTumble = 85f;       // 墜落時往後翻（度／秒）
+    const float Gravity = 24f;         // 碎片
+    const float HerGravity = 19f;      // 她有一點空氣阻力，比玻璃慢半拍
+    const float HerMaxFall = 24f;
+    const float HerSpinUp = 150f;      // 失去平衡往後翻：轉速慢慢加上去（度／秒²）
+    const float HerMaxSpin = 110f;
     const int MaxShards = 420;
 
     public static GlassHallDeathCinematic Current { get; private set; }
@@ -35,7 +42,9 @@ public class GlassHallDeathCinematic : MonoBehaviour
     {
         public Transform t;
         public Vector3 vel, spin;
-        public float start;
+        public float start;     // 鬆開（開始掉）的時間；在這之前只是裂著、微微抖
+        public Vector3 home;
+        public Quaternion homeRot;
     }
 
     class Breaking
@@ -60,8 +69,7 @@ public class GlassHallDeathCinematic : MonoBehaviour
     readonly List<Renderer> _hidden = new List<Renderer>();
     readonly List<Light> _lightsOff = new List<Light>();
     readonly List<Renderer> _hints = new List<Renderer>();   // 物件上方的按鍵提示（它們自己管開關，演出時只要壓住）
-    Transform _halo;        // 她身後一圈很淡的光，在怪物前面才認得出是她
-    SpriteRenderer _haloSr;
+    Light _herLight;        // 跟著她的一盞小燈，在怪物前面才認得出是她
     readonly List<Object> _temp = new List<Object>();
 
     float _t;
@@ -70,13 +78,15 @@ public class GlassHallDeathCinematic : MonoBehaviour
     AudioClip _breakClip;
 
     bool _falling, _fell;
+    Vector3 _knockFrom, _knockTo;
+    float _knockDir = 1f;
     Vector3 _fallPos;
     Quaternion _fallRot;
-    float _fallVel, _fallDrift, _fallAngle;
+    float _fallVel, _fallDrift, _fallAngle, _fallSpin;
     Vector3 _fallPivot;     // 翻轉中心（身體中間）相對腳下位置
 
-    bool _roarStarted, _roarSounded;
-    float _roarSoundAt = -1f;
+    bool _idled, _roarStarted;
+    float _roarStartAt, _roarSoundAt = -1f;
 
     Image _vignette, _black;
     bool _handedOff;
@@ -110,7 +120,8 @@ public class GlassHallDeathCinematic : MonoBehaviour
 
     void Prepare()
     {
-        Vector3 origin = _player.position;
+        PlanKnock();
+        Vector3 origin = _knockTo;   // 裂痕從她摔下去的地方往外擴散
         foreach (SpriteRenderer sr in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
         {
             if (sr == null || !sr.enabled || sr.sprite == null || sr.color.a < 0.03f) continue;
@@ -122,7 +133,7 @@ public class GlassHallDeathCinematic : MonoBehaviour
 
             Vector3 near = sr.bounds.ClosestPoint(new Vector3(origin.x, origin.y, sr.bounds.center.z));
             float dist = Vector2.Distance(near, origin);
-            _breaking.Add(new Breaking { src = sr, whole = whole, at = BreakAt + dist / WaveSpeed });
+            _breaking.Add(new Breaking { src = sr, whole = whole, at = CrackAt + dist / WaveSpeed });
         }
         _breaking.Sort((a, b) => a.at.CompareTo(b.at));
 
@@ -134,6 +145,8 @@ public class GlassHallDeathCinematic : MonoBehaviour
                 if (t.name.EndsWith("提示]")) { _hints.Add(sr); break; }
 
         BuildOverlay();
+        FreezeCamera();
+        BeginKnock();
         Debug.Log("💥【玻璃館死亡演出】開始：畫面裡有 " + _breaking.Count + " 個東西會碎／掉下去");
     }
 
@@ -170,11 +183,11 @@ public class GlassHallDeathCinematic : MonoBehaviour
         _t += dt;
         _breakSoundCooldown -= dt;
 
-        if (_t >= BreakAt && !_camFrozen) FreezeCamera();
-        if (_t >= BreakAt + CrackShake && !_falling) BeginFall();
+        if (_t >= CrackAt && !_landed) Land();
+        if (_t >= CrackAt + CrackHold && !_falling) BeginDrop();
 
         foreach (Breaking b in _breaking)
-            if (!b.done && _t >= b.at + CrackShake) Break(b);
+            if (!b.done && _t >= b.at) Break(b);
 
         UpdateShards(dt);
         UpdateRoar();
@@ -188,44 +201,9 @@ public class GlassHallDeathCinematic : MonoBehaviour
         for (int i = 0; i < _hidden.Count; i++) if (_hidden[i] != null) _hidden[i].enabled = false;
         for (int i = 0; i < _hints.Count; i++) if (_hints[i] != null) _hints[i].enabled = false;
 
-        if (_falling && _player != null)
-        {
-            float dt = Time.deltaTime;
-            _fallVel -= HerGravity * dt;
-            _fallPos.y += _fallVel * dt;
-            _fallPos.x += _fallDrift * dt;
-            _fallAngle += HerTumble * dt * Mathf.Sign(_fallDrift);
-            Quaternion tumble = Quaternion.AngleAxis(-_fallAngle, Vector3.forward);
-            Vector3 pos = _fallPos + _fallPivot - tumble * _fallPivot;
-            _player.position = pos;
-            _player.rotation = tumble * _fallRot;
-            Rigidbody rb = _pm.GetComponent<Rigidbody>();
-            if (rb != null) { rb.position = pos; rb.rotation = _player.rotation; }
+        if (_fell && _player != null) MoveHer();
 
-            if (_halo != null)
-            {
-                _halo.position = _fallPos + _fallPivot + new Vector3(0f, 0f, 1.2f);
-                _haloSr.color = new Color(1f, 0.9f, 0.78f, 0.28f * Mathf.Clamp01((_t - BreakAt) / 0.4f));
-            }
-        }
-
-        if (_camFrozen && _cam != null)
-        {
-            Vector3 offset = Vector3.zero;
-            if (_roarSoundAt >= 0f)
-            {
-                float u = (_t - _roarSoundAt) / RoarShakeSeconds;
-                if (u >= 0f && u < 1f)
-                {
-                    // 一開始衝上來、之後慢慢收掉
-                    float k = Mathf.Clamp01(u / 0.08f) * (1f - u) * (1f - u);
-                    float amp = ViewHeight() * 0.016f * k;
-                    offset.x = (Mathf.PerlinNoise(_t * 23f, 0.3f) - 0.5f) * 2f * amp;
-                    offset.y = (Mathf.PerlinNoise(0.7f, _t * 27f) - 0.5f) * 2f * amp;
-                }
-            }
-            _cam.transform.position = _camHome + offset;
-        }
+        if (_camFrozen && _cam != null) _cam.transform.position = _camHome;
     }
 
     void FreezeCamera()
@@ -236,13 +214,31 @@ public class GlassHallDeathCinematic : MonoBehaviour
         if (brain != null && brain.enabled) { brain.enabled = false; _brain = brain; }
     }
 
-    void BeginFall()
+    /// <summary>算她會被打到哪裡：往遠離怪物的方向，而且落點下面要有地板（沒有就飛近一點）。</summary>
+    void PlanKnock()
     {
-        _falling = _fell = true;
-        _fallPos = _player.position;
+        Vector3 from = _player.position;
+        _knockDir = from.x >= _monster.transform.position.x ? 1f : -1f;
+        _knockFrom = _knockTo = from;
+        for (float d = KnockDistance; d > 0.3f; d -= 0.4f)
+        {
+            if (!HasFloor(from + new Vector3(_knockDir * d, 0f, 0f))) continue;
+            _knockTo = from + new Vector3(_knockDir * d, 0f, 0f);
+            break;
+        }
+    }
+
+    bool HasFloor(Vector3 feet)
+    {
+        foreach (RaycastHit h in Physics.RaycastAll(feet + Vector3.up * 1.5f, Vector3.down, 3.5f, ~0, QueryTriggerInteraction.Ignore))
+            if (!h.collider.transform.IsChildOf(_player) && !h.collider.transform.IsChildOf(_monster.transform)) return true;
+        return false;
+    }
+
+    void BeginKnock()
+    {
+        _fell = true;
         _fallRot = _player.rotation;
-        _fallVel = 2.5f;   // 地板一碎先被震起來一點點，再往下掉
-        _fallDrift = Mathf.Sign(_player.position.x - _monster.transform.position.x) * 1.4f;   // 往遠離怪物的方向飄
         Collider col = _pm.GetComponent<Collider>();
         _fallPivot = col != null ? col.bounds.center - _player.position : Vector3.up;
         _fallPivot.z = 0f;
@@ -251,36 +247,84 @@ public class GlassHallDeathCinematic : MonoBehaviour
         float front = _monster.transform.position.z;
         foreach (Renderer r in _monster.GetComponentsInChildren<Renderer>())
             if (r.enabled && !(r is ParticleSystemRenderer)) front = Mathf.Min(front, r.bounds.min.z);
-        if (_cam.orthographic) _fallPos.z = Mathf.Max(front - 1.5f, _cam.transform.position.z + 8f);
+        if (_cam.orthographic) _knockFrom.z = _knockTo.z = Mathf.Max(front - 1.5f, _cam.transform.position.z + 8f);
+        _knockTo.y -= _fallPivot.y * 0.8f;    // 仰躺著落地：身體中心要比站著低，才是貼在地板上
+        _fallPos = _knockFrom;
 
         _respawn.BeginCinematicFall();
-        BuildHalo();
+
+        GameObject go = new GameObject("herLight");
+        _herLight = go.AddComponent<Light>();
+        _herLight.type = LightType.Point;
+        _herLight.color = new Color(1f, 0.9f, 0.78f);
+        _herLight.range = 5f;
+        _herLight.intensity = 3.2f;
+        _temp.Add(go);
+
+        if (ScreenFeedbackManager.Instance != null) ScreenFeedbackManager.Instance.TriggerShake(0.35f, 0.85f);
     }
 
-    void BuildHalo()
+    /// <summary>她這一幀在哪：被打飛的弧線 → 摔在裂開的玻璃上 → 地板垮了往下掉。</summary>
+    void MoveHer()
     {
-        const int size = 64;
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        Color[] px = new Color[size * size];
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float nx = (x + 0.5f) / size * 2f - 1f, ny = (y + 0.5f) / size * 2f - 1f;
-                float a = Mathf.Clamp01(1f - Mathf.Sqrt(nx * nx + ny * ny));
-                px[y * size + x] = new Color(1f, 1f, 1f, a * a);
-            }
-        tex.SetPixels(px);
-        tex.Apply();
-        Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size / 7f);   // 直徑 7 公尺
-        GameObject go = new GameObject("halo");
-        _halo = go.transform;
-        _halo.position = _fallPos + _fallPivot + new Vector3(0f, 0f, 1.2f);
-        _haloSr = go.AddComponent<SpriteRenderer>();
-        _haloSr.sprite = sp;
-        _haloSr.color = Color.clear;
-        _temp.Add(tex);
-        _temp.Add(sp);
-        _temp.Add(go);
+        float dt = Time.deltaTime;
+        if (_falling)
+        {
+            _fallVel = Mathf.Max(_fallVel - HerGravity * dt, -HerMaxFall);
+            _fallPos.y += _fallVel * dt;
+            _fallPos.x += _fallDrift * dt;
+            _fallSpin = Mathf.Min(_fallSpin + HerSpinUp * dt, HerMaxSpin);
+            _fallAngle += _fallSpin * dt;
+        }
+        else if (_t < CrackAt)
+        {
+            float u = Mathf.Clamp01((_t - HitStop) / KnockTime);
+            float x = 1f - (1f - u) * (1f - u);                       // 一開始最快，越飛越慢
+            _fallPos = Vector3.Lerp(_knockFrom, _knockTo, x);
+            _fallPos.y += KnockHeight * 4f * u * (1f - u);
+            _fallAngle = KnockTilt * x;
+        }
+        else
+        {
+            // 摔在玻璃上：往下一沉再彈回一點點
+            float v = Mathf.Clamp01((_t - CrackAt) / 0.16f);
+            _fallPos = _knockTo + new Vector3(0f, -0.18f * Mathf.Sin(v * Mathf.PI), 0f);
+            _fallAngle = KnockTilt;
+        }
+        Pose();
+    }
+
+    void Pose()
+    {
+        // 往右飛就順時針仰、往左飛就逆時針仰
+        Quaternion tumble = Quaternion.AngleAxis(-_fallAngle * _knockDir, Vector3.forward);
+        Vector3 pos = _fallPos + _fallPivot - tumble * _fallPivot;
+        _player.position = pos;
+        _player.rotation = tumble * _fallRot;
+        Rigidbody rb = _pm.GetComponent<Rigidbody>();
+        if (rb != null) { rb.position = pos; rb.rotation = _player.rotation; }
+        if (_herLight != null) _herLight.transform.position = _fallPos + _fallPivot + new Vector3(-0.6f, 1.2f, -2.5f);
+    }
+
+    bool _landed;
+    void Land()
+    {
+        _landed = true;
+        if (ScreenFeedbackManager.Instance != null) ScreenFeedbackManager.Instance.TriggerShake(0.22f, 0.5f);
+        PadRumble.PlayExclusive(PadRumble.Settings.glassShatter);
+    }
+
+    void BeginDrop()
+    {
+        _falling = true;
+        _fallPos = _knockTo;
+        _fallVel = 0f;     // 腳下一空就是往下掉，不往上彈
+        _fallSpin = 0f;
+        _fallDrift = _knockDir * 0.55f;   // 被打飛的餘勢
+
+        // 垮掉的那一下
+        if (_breakClip != null && AudioManager.Instance != null) AudioManager.Instance.PlaySFX(_breakClip, 1f);
+        PadRumble.PlayExclusive(PadRumble.Settings.glassShatter);
     }
 
     // ── 碎裂 ──
@@ -300,12 +344,11 @@ public class GlassHallDeathCinematic : MonoBehaviour
         foreach (Light l in src.GetComponentsInChildren<Light>())
             if (l.enabled) { l.enabled = false; _lightsOff.Add(l); }
 
-        if (!b.whole && _breakSounds < 5 && _breakSoundCooldown <= 0f)
+        if (!b.whole && _breakSounds < 4 && _breakSoundCooldown <= 0f)
         {
             _breakSounds++;
-            _breakSoundCooldown = 0.11f;
-            if (_breakClip != null && AudioManager.Instance != null) AudioManager.Instance.PlaySFX(_breakClip, _breakSounds == 1 ? 1f : 0.6f);
-            if (_breakSounds <= 2) PadRumble.PlayExclusive(PadRumble.Settings.glassShatter);
+            _breakSoundCooldown = 0.16f;
+            if (_breakClip != null && AudioManager.Instance != null) AudioManager.Instance.PlaySFX(_breakClip, _breakSounds == 1 ? 0.5f : 0.35f);
         }
     }
 
@@ -336,9 +379,11 @@ public class GlassHallDeathCinematic : MonoBehaviour
         _shards.Add(new Shard
         {
             t = go.transform,
-            vel = new Vector3(side * Random.Range(0.3f, 1.2f), Random.Range(0.8f, 2.2f), 0f),
-            spin = new Vector3(0f, 0f, -side * Random.Range(40f, 110f)),
-            start = _t
+            vel = new Vector3(side * Random.Range(0.2f, 0.8f), 0f, 0f),
+            spin = new Vector3(0f, 0f, -side * Random.Range(30f, 80f)),
+            start = _t + CrackHold + Random.Range(0.02f, 0.1f),   // 地板垮了它才跟著掉
+            home = go.transform.position,
+            homeRot = go.transform.rotation
         });
     }
 
@@ -392,13 +437,19 @@ public class GlassHallDeathCinematic : MonoBehaviour
                 mr.sortingLayerID = src.sortingLayerID;
                 mr.sortingOrder = src.sortingOrder;
                 _temp.Add(go);
+                // 先裂開：每塊錯開一點點，看得到裂縫，但還沒掉
+                Vector3 home = go.transform.position + new Vector3((c.x - 0.5f) * 0.12f + Random.Range(-0.05f, 0.05f), Random.Range(-0.07f, 0.05f), 0f);
+                Quaternion homeRot = Quaternion.Euler(0f, 0f, Random.Range(-3.5f, 3.5f));
+                go.transform.SetPositionAndRotation(home, homeRot);
 
                 _shards.Add(new Shard
                 {
                     t = go.transform,
-                    vel = new Vector3((c.x - 0.5f) * Random.Range(1f, 4f) + Random.Range(-0.8f, 0.8f), Random.Range(-1f, 3.5f), 0f),
-                    spin = new Vector3(Random.Range(-220f, 220f), Random.Range(-220f, 220f), Random.Range(-180f, 180f)),
-                    start = _t + Random.Range(0f, 0.18f)   // 同一片裡的碎塊不是同時鬆開
+                    vel = new Vector3((c.x - 0.5f) * Random.Range(0.6f, 2.2f) + Random.Range(-0.4f, 0.4f), Random.Range(-2f, 0.3f), 0f),
+                    spin = new Vector3(Random.Range(-140f, 140f), Random.Range(-140f, 140f), Random.Range(-120f, 120f)),
+                    start = _t + CrackHold + Random.Range(0f, 0.2f),   // 同一片裡的碎塊不是同時鬆開
+                    home = home,
+                    homeRot = homeRot
                 });
             }
     }
@@ -408,7 +459,14 @@ public class GlassHallDeathCinematic : MonoBehaviour
         for (int i = 0; i < _shards.Count; i++)
         {
             Shard s = _shards[i];
-            if (s.t == null || _t < s.start) continue;
+            if (s.t == null) continue;
+            if (_t < s.start)
+            {
+                // 裂著快撐不住：越接近垮掉抖得越厲害
+                float k = 1f - Mathf.Clamp01((s.start - _t) / CrackHold);
+                s.t.position = s.home + new Vector3(Mathf.Sin(_t * 71f + i), Mathf.Sin(_t * 83f + i * 2f), 0f) * (0.035f * k);
+                continue;
+            }
             s.vel.y -= Gravity * dt;
             s.t.position += s.vel * dt;
             s.t.Rotate(s.spin * dt, Space.World);
@@ -419,16 +477,21 @@ public class GlassHallDeathCinematic : MonoBehaviour
 
     void UpdateRoar()
     {
+        if (!_idled && _t >= IdleAt)
+        {
+            _idled = true;
+            _monster.BeginDeathIdle();
+        }
         if (!_roarStarted && _t >= RoarAnimAt)
         {
             _roarStarted = true;
-            float delay = _monster.BeginDeathRoarAnim();
-            _roarSoundAt = _t + delay;
+            _roarStartAt = _t;
+            _monster.BeginDeathRoarAnim();
         }
-        if (_roarStarted && !_roarSounded && _t >= _roarSoundAt)
+        if (_roarStarted && _roarSoundAt < 0f && _monster.DeathRoarReady(_t - _roarStartAt))
         {
-            _roarSounded = true;
-            _monster.PlayDeathRoarSound();
+            _roarSoundAt = _t;
+            _monster.PlayDeathRoarFx();
         }
     }
 
@@ -524,7 +587,7 @@ public class GlassHallDeathCinematic : MonoBehaviour
         _hidden.Clear();
         _lightsOff.Clear();
         _hints.Clear();
-        if (_halo != null) Destroy(_halo.gameObject);
+        if (_herLight != null) Destroy(_herLight.gameObject);
         foreach (Shard s in _shards) if (s.t != null) Destroy(s.t.gameObject);
         _shards.Clear();
         if (_camFrozen && _cam != null) _cam.transform.position = _camHome;
