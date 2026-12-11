@@ -1520,6 +1520,7 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         }
         if (ScreenFeedbackManager.Instance != null) ScreenFeedbackManager.Instance.TriggerHitFeedback();
         // ★1207 倒數結束強制抓人：沒有巨爪真的揮中她，所以不震（震動只代表「被打到」，見 ClawAttackSequence 的 isHit）
+        if (deathCinematic && GlassHallDeathCinematic.TryPlay(this, _pm, PlayerRespawnSystem.Instance != null ? PlayerRespawnSystem.Instance : respawnSystem)) yield break;   // ★1211
         yield return new WaitForSeconds(0.85f);
 
         PlayerRespawnSystem rs = PlayerRespawnSystem.Instance != null ? PlayerRespawnSystem.Instance : respawnSystem;
@@ -3089,6 +3090,36 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
         _stateCoroutine = StartCoroutine(ClawAttackSequence());
     }
 
+    [Header("★1211 抓到她之後的演出")]
+    [Tooltip("玻璃碎裂、她掉下去、怪物吼叫再轉場重生（GlassHallDeathCinematic）。取消打勾＝原本的原地漸黑")]
+    public bool deathCinematic = true;
+
+    /// <summary>★1211 死亡演出：開始吼叫動作，回傳幾秒後該出聲。</summary>
+    public float BeginDeathRoarAnim()
+    {
+        if (!IntroRoarUsable()) return 0.3f;
+        PlayAnimationByName(roarAnimationName, true, Mathf.Max(0f, introRoarFadeIn));
+        return Mathf.Max(0f, introRoarSfxDelay);
+    }
+
+    /// <summary>★1211 死亡演出：跟登場同一聲吼、同一種手把震動（鏡頭震動由演出自己做，鏡頭那時是固定的）。</summary>
+    public void PlayDeathRoarSound()
+    {
+        AudioClip clip = introRoarSFX;
+        if (clip == null)
+        {
+            if (_introRoarClip == null) _introRoarClip = Resources.Load<AudioClip>("Sfx/Glass_MonsterRoar_Intro");
+            if (_introRoarClip == null && _roarClip == null) _roarClip = Resources.Load<AudioClip>("Sfx/Glass_MonsterRoar");
+            clip = _introRoarClip != null ? _introRoarClip : _roarClip;
+        }
+        if (clip != null)
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlaySFX(clip, introRoarVolume);
+            else AudioSource.PlayClipAtPoint(clip, Camera.main != null ? Camera.main.transform.position : transform.position, AudioManager.ScaleSfx(introRoarVolume));
+        }
+        PadRumble.PlayExclusive(PadRumble.Settings.monsterIntroRoar);
+    }
+
     /// <summary> 真實巨爪揮擊判定演出：抬手前搖 ➔ 巨爪揮下碰撞檢測 ➔ 命中定身與震動 ➔ 轉場重生 </summary>
     private IEnumerator ClawAttackSequence()
     {
@@ -3147,6 +3178,9 @@ public class ShadowMonsterController : MonoBehaviour, IResettable
             {
                 ScreenFeedbackManager.Instance.TriggerHitFeedback();
             }
+
+            // ★1211 死亡演出接手（它演完會自己重生、重置怪物）
+            if (deathCinematic && GlassHallDeathCinematic.TryPlay(this, _pm, respawnSystem)) yield break;
 
             // 等待完整揮爪後續動態結束 (約 0.85 秒)
             yield return new WaitForSeconds(0.85f);

@@ -638,6 +638,12 @@ public class PlayerRespawnSystem : MonoBehaviour
         StartCoroutine(RespawnSequence(_activeRespawnPos));
     }
 
+    /// <summary>★1211 玻璃館死亡演出用：她開始往下掉（關碰撞、播落下動作）。收尾跟鳥群墜落同一套，重生傳送前會自動還原。</summary>
+    public void BeginCinematicFall() { BeginDeathFall(); }
+
+    /// <summary>★1211 這一關重生黑幕的顏色，演出的黑幕用同一色才接得起來。</summary>
+    public Color CurrentAbyssColor { get { return enableAtmosphericAbyssColor ? GetAtmosphericAbyssColor() : Color.black; } }
+
     /// <summary>★1206 死亡墜落開始：剛體改運動學、關碰撞（穿過地板、不觸發 DeathZone／存檔點）、動作固定在 Falling。</summary>
     private void BeginDeathFall()
     {
