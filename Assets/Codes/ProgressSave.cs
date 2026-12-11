@@ -582,7 +582,7 @@ public class ContinueMenuButton : MonoBehaviour
         float k = Mathf.Lerp(_wSr.transform.localScale.x / _wScale.x, lit ? 1.04f : 1f, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
         _wSr.transform.localScale = _wScale * k;
         if (_wTmp != null) _wTmp.color = lit ? Color.Lerp(_wTxtColor, Color.white, 0.6f) : _wTxtColor;
-        if (over && Input.GetMouseButtonDown(0)) ProgressSave.Continue();
+        if (over && !GameIntro.Blocking && Input.GetMouseButtonDown(0)) ProgressSave.Continue();
     }
 
     private static string BuildLabel() { return "繼續　" + ProgressSave.DescribeScene(); }

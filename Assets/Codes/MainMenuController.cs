@@ -214,6 +214,7 @@ public class MainMenuController : MonoBehaviour
 
     private void Update()
     {
+        if (GameIntro.Blocking) return;   // ★1211 開場動畫還在放：先不收輸入
         HandleMouseClick();
         InputHeartbeat();
 

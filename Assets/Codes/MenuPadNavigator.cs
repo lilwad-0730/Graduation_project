@@ -299,7 +299,7 @@ public sealed class MenuPadNavigator : MonoBehaviour
 
     private void Update()
     {
-        if (!_built) return;
+        if (!_built || GameIntro.Blocking) return;
         MenuPage.Kind page = MenuPage.Current;
         if (page != _shown)
         {

@@ -678,7 +678,7 @@ public class MenuCharacterStoryBook : MonoBehaviour
 
     private void Update()
     {
-        if (!_ready) return;
+        if (!_ready || GameIntro.Blocking) return;
         if (_cam == null) GrabCamera();   // 攝影機換過或一開始還沒好：補抓一次
 
 #if ENABLE_LEGACY_INPUT_MANAGER
