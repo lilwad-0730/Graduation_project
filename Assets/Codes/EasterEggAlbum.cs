@@ -11,7 +11,7 @@ using TMPro;
 /// 照片放 Resources/EasterEgg/egg_photo_1..N（數字＝順序，從 1 開始連號，缺號就停），
 /// 玩家按任一鍵（Esc 除外）／手把 A 才翻下一張，最後一張再按就闔上。翻相簿時世界暫停。
 /// </summary>
-public class EasterEggAlbum : MonoBehaviour
+public partial class EasterEggAlbum : MonoBehaviour
 {
     public static bool IsPlaying { get; private set; }
     public static bool IsEggNote(Component c) { return c != null && c.name.Contains("easter_egg"); }
@@ -31,7 +31,17 @@ public class EasterEggAlbum : MonoBehaviour
     {
         if (IsPlaying) return;
         GameObject go = new GameObject("EasterEggAlbum");
-        go.AddComponent<EasterEggAlbum>().StartCoroutine(go.GetComponent<EasterEggAlbum>().Run(pm));
+        EasterEggAlbum album = go.AddComponent<EasterEggAlbum>();
+        album.StartCoroutine(album.Run(pm));
+    }
+
+    /// <summary>★1211 隱藏版：全自動的華麗播映（EasterEggAlbumShow.cs）。只有玻璃館的隱藏光球會叫（GlassHallSecretRoute）。</summary>
+    public static void OpenShow(PlayerMovement pm)
+    {
+        if (IsPlaying) return;
+        GameObject go = new GameObject("EasterEggAlbum");
+        EasterEggAlbum album = go.AddComponent<EasterEggAlbum>();
+        album.StartCoroutine(album.RunShow(pm));
     }
 
     private IEnumerator Run(PlayerMovement pm)
@@ -64,6 +74,7 @@ public class EasterEggAlbum : MonoBehaviour
                 while (!(t >= MinShow && NextPressed())) { t += Time.unscaledDeltaTime; yield return null; }
                 if (i < count) yield return Fade(_photoGroup, 1f, 0f, 0.25f);
             }
+            yield return FireworksAfterPhotos();   // ★1211 翻完放煙火（EasterEggAlbumFireworks.cs）
             yield return Fade(_root, 1f, 0f, 0.6f);
         }
         finally
