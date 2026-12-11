@@ -112,6 +112,7 @@ public class UnderwaterBreathGuide : MonoBehaviour
             CollectibleNote n = notes[i];
             if (n == null || n.IsCollected || !n.gameObject.activeInHierarchy) continue;
             if (n.GetComponent<SpriteRenderer>() == null) continue;   // 外層容器不算
+            if (EasterEggAlbum.IsEggNote(n)) continue;   // ★1211 彩蛋紙不是路線上的日誌
             float d = Vector2.Distance(p, n.transform.position);
             if (d < bestD) { bestD = d; best = n; }
         }

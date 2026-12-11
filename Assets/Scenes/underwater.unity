@@ -28133,7 +28133,7 @@ GameObject:
   - component: {fileID: 1417918047}
   - component: {fileID: 1417918046}
   m_Layer: 0
-  m_Name: note paper_1
+  m_Name: note paper_easter_egg
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

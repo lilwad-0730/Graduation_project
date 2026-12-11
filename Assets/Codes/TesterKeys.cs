@@ -206,6 +206,7 @@ public class TesterKeys : MonoBehaviour
             {
                 if (n == null || n.IsCollected || !n.gameObject.activeInHierarchy) continue;
                 if (n.GetComponent<SpriteRenderer>() == null) continue;   // 外層容器不算
+                if (EasterEggAlbum.IsEggNote(n)) continue;   // ★1211 彩蛋紙不在傳送清單
                 pts.Add(n.transform.position);   // 直接傳到紙上＝撿到
             }
         }
